@@ -1,0 +1,33 @@
+tests/lantern.test.ts
+  s_2b0097ed820e17::t_90b18531fbf11a 97-98
+tests/motion-wiring.test.ts
+  s_2b0097ed820e17::t_f2de9b35e2302f 45
+tests/motion.test.ts
+  s_2b0097ed820e17::t_870a0f7dff5f07 14
+  s_2b0097ed820e17::t_591149856f640f 315-319
+  s_2b0097ed820e17::t_0859da8b0cb5d4 320
+src/motion/primitives.ts
+  s_2b0097ed820e17::t_7bb057df985aef 29,37-42,47
+src/welcome/lantern.ts
+  s_2b0097ed820e17::t_0e9651a46ca982 134
+src/extension/ui/custom-editor.ts
+  s_2b0097ed820e17::t_d784340ee5597f 320-322
+tests/welcome-motion.test.ts
+  s_2b0097ed820e17::t_3e49ea3ecde9a3 12-15,17,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73549faada5a585beb03ac26bc5574cd6394e66a",
+  "prompts": {},
+  "sessions": {
+    "s_2b0097ed820e17": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "3cb21666-112f-492f-80b7-46bf75d46a96",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
