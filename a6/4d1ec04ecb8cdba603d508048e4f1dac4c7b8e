@@ -1,0 +1,24 @@
+CHANGELOG.md
+  s_2b0097ed820e17::t_c79bc1275c4015 16
+  s_2b0097ed820e17::t_c2033d1cbcd693 17
+package.json
+  s_2b0097ed820e17::t_2c4b6d0aa3b5c3 3,52
+tests/pi-host-rpc.test.ts
+  s_2b0097ed820e17::t_99f2497608aba1 1-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a64d1ec04ecb8cdba603d508048e4f1dac4c7b8e",
+  "prompts": {},
+  "sessions": {
+    "s_2b0097ed820e17": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "3cb21666-112f-492f-80b7-46bf75d46a96",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
