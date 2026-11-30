@@ -39,20 +39,27 @@ Unlike cheap TUIs that stack boxes inside boxes with conflicting borders, the De
 
 ## Route Catalog & Deep Links
 
-| Route | Deep Link Command | Purpose & Main Components |
-| :--- | :--- | :--- |
-| **`Home`** | `/wishcraft` / `Alt+P` | Live session overview, intent card, context bar, recent activity stream. |
-| **`Signal`** | `/signal` | Visual powerline editor, lane assignments, separator picker. |
-| **`Skills`** | `/skills` | Skill catalog, inline creation wizard, health diagnostics. |
-| **`Skills Doctor`**| `/skills doctor` | Deep validation of skill frontmatter, descriptions, and triggers. |
-| **`Ideas`** | `/ideas` | Rapid capture and organization of intent notes and future tasks. |
-| **`Guardrails`** | `/guardrails` | Safety policies, denial logs, execution boundaries. |
-| **`Shell`** | `/shell` | Execution environment inspect, tool binary availability. |
-| **`Usage`** | `/usage` | Detailed token statistics and context window metrics. |
-| **`Appearance`**| `/appearance` | Preset picker, semantic token overrides, layout density. |
-| **`Motion`** | `/motion` | Motion Gallery, Composer, accessibility sensitivity sliders. |
-| **`Shortcuts`** | `/shortcuts` | Keyboard navigation and jump-mode cheat sheet. |
-| **`Diagnostics`**| `/diagnostics` | Terminal capabilities, color support, and encoding checks. |
+The Deck has exactly the twelve routes in `DECK_ROUTES`
+(`src/extension/ui/deck/types.ts`); the jump key is what `g <key>` matches.
+
+| Route | Jump | Deep Link | Purpose & Main Components |
+| :--- | :--- | :--- | :--- |
+| **`Home`** | `h` | `/wishcraft` / `Alt+P` | Session, context bar, right-now state, next intent, quick keys. |
+| **`Signal`** | `s` | `/signal` | Lane identity, active layout, base + motion, where to change them. |
+| **`Skills`** | `k` | `/skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
+| **`Ideas`** | `i` | `/ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |
+| **`Guardrails`** | `r` | `/guardrails` | Policy state, summary, and the declarative rules by verdict. |
+| **`Shell`** | `l` | `/shell` | Sticky-bash state: running, shell, cwd, and the two entry keys. |
+| **`Ports`** | `p` | `/ports` | Listening sockets from the shared probe cache; `r` re-probes. |
+| **`Usage`** | `u` | `/usage` | Context pressure plus in / out / cache / cost for the session. |
+| **`Appearance`** | `a` | `/appearance` | Structural bases with a live Signal preview before applying. |
+| **`Motion`** | `m` | `/motion` | Motion gallery, event assignment, composer, live strip. |
+| **`Shortcuts`** | `c` | `/shortcuts` | Every powerline binding plus the operator keys. |
+| **`Diagnostics`** | `d` | `/diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
+
+`/skills doctor` is a command, not a route: it prints the deep skill validation
+that the Skills route summarises as health. Terminal capability and encoding
+checks live in `/signal doctor`, not in the Diagnostics route.
 
 ---
 
@@ -60,12 +67,10 @@ Unlike cheap TUIs that stack boxes inside boxes with conflicting borders, the De
 
 Wishcraft combines **Posting-style jump shortcuts** with a fast **fuzzy command palette**:
 
-1. **Global Jump Keys**:
-   - `g h` $\rightarrow$ Jump to Home
-   - `g s` $\rightarrow$ Jump to Skills
-   - `g i` $\rightarrow$ Jump to Ideas
-   - `g a` $\rightarrow$ Jump to Appearance
-   - `g m` $\rightarrow$ Jump to Motion
+1. **Global Jump Keys** — `g` then the route's jump key: `g h` Home,
+   `g s` Signal, `g k` Skills, `g i` Ideas, `g r` Guardrails, `g l` Shell,
+   `g p` Ports, `g u` Usage, `g a` Appearance, `g m` Motion, `g c` Shortcuts,
+   `g d` Diagnostics.
 2. **Fuzzy Search Palette (`/`)**:
    - Typing `/` anywhere in the Deck opens the instant search bar.
    - Matches routes, config keys, actions, and skills with real-time highlighted filtering.
