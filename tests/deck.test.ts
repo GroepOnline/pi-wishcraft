@@ -262,3 +262,16 @@ test("appearance route lists structural bases with a cursor", () => {
   assert.match(body, /enter apply/i);
   assert.match(body, /→/);
 });
+
+test("skills rows show a run count, not a hash-bar spark", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    96,
+    snapshot,
+    { ...navState, route: "skills", selectedNav: 2 },
+    DEFAULT_SHORTCUTS,
+  ).join("\n");
+  assert.match(lines, /wishcraft-tui/);
+  assert.match(lines, /4×/, "usage renders as a count");
+  assert.doesNotMatch(lines, /####/, "no fake progress bar");
+});

@@ -247,12 +247,21 @@ export function skillsWorkbenchLines(
   }
   const start = Math.max(0, cursor - 4);
   const end = Math.min(rows.length, start + 8);
+  const paint = (color: ThemeColor, text: string) =>
+    theme ? theme.fg(color, text) : text;
   for (let i = start; i < end; i++) {
     const skill = rows[i]!;
-    const marker = i === cursor ? "→" : " ";
-    const mark = skill.status === "ok" ? "✓" : skill.status === "fail" ? "✗" : "!";
-    const spark = "#".repeat(Math.min(6, skill.usage)) + "·".repeat(Math.max(0, 6 - Math.min(6, skill.usage)));
-    lines.push(`${marker}${mark} ${skill.name} · ${skill.category} ${spark}`);
+    const active = i === cursor;
+    const marker = paint(active ? "accent" : "muted", active ? "→" : " ");
+    const status: ThemeColor =
+      skill.status === "ok" ? "success" : skill.status === "fail" ? "error" : "warning";
+    const mark = paint(status, skill.status === "ok" ? "✓" : skill.status === "fail" ? "✗" : "!");
+    // A run count, not a six-cell hash bar: "####··" read as progress toward
+    // something that does not exist.
+    const used = skill.usage > 0 ? paint("muted", ` ${skill.usage}×`) : "";
+    lines.push(
+      `${marker}${mark} ${active ? paint("text", skill.name) : skill.name} ${paint("muted", "·")} ${skill.category}${used}`,
+    );
   }
   if (selected) {
     lines.push("");
