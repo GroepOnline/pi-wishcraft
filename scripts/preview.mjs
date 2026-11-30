@@ -11,6 +11,11 @@ import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { MOTION_CATALOG } from "../src/motion/catalog.ts";
 import { previewStrip } from "../src/motion/gallery.ts";
 import { draftFromMotion, composerPreview } from "../src/motion/composer.ts";
+import { getStructuralPreset, STRUCTURAL_PRESET_NAMES } from "../src/config/structural-presets.ts";
+import { PRESETS } from "../src/config/presets.ts";
+import { createSignalRuntime } from "../src/signal/controller.ts";
+import { renderStatusLineV2 } from "../src/render/v2-entry.ts";
+import { WelcomeHeader } from "../src/welcome/banner.ts";
 
 const PORT = Number(process.env.WISHCRAFT_PREVIEW_PORT ?? 43147);
 
@@ -29,12 +34,15 @@ const snapshot = {
   policyEnabled: true,
   policyRuleCount: 2,
   shellName: "bash",
+  shellCwd: "/home/joep/Code/GroepOnline/pi-wishcraft/repo",
+  shellRunning: false,
   bashModeActive: false,
   appearanceBase: "lanternwake",
   recentActivity: ["read_file", "ember-relay"],
   nextIntent: "Ship the Motion Gallery",
   motionLevel: "full",
   policySummary: "motion full",
+  usage: { input: 182000, output: 41000, cacheRead: 90000, cost: 1.42 },
   skills: [
     { name: "wishcraft-tui", category: "project", status: "ok", description: "TUI design skill", usage: 4 },
     { name: "review", category: "global", status: "warn", description: "Review checklist", usage: 0 },
@@ -60,12 +68,78 @@ const nav = {
   skillCreateName: "",
 };
 
-const theme = {
-  fg: (_color, text) => text,
-  bold: (text) => text,
+// Pi theme tokens that Wishcraft presets reference by name. The preview has no
+// terminal to ask, so it resolves them against one dark baseline; hex tokens
+// from the preset are used verbatim.
+const NAMED_TOKENS = {
+  text: "#e2e8f0",
+  muted: "#94a3b8",
+  dim: "#64748b",
+  accent: "#fbbf24",
+  warning: "#fb923c",
+  error: "#f87171",
+  success: "#4ade80",
+  background: "#0f172a",
+  borderMuted: "#334155",
+  borderAccent: "#f59e0b",
 };
 
-function frame(route, extras = {}, tick = Date.now()) {
+function colorHex(value) {
+  if (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)) return value;
+  return NAMED_TOKENS[value] ?? NAMED_TOKENS.text;
+}
+
+/** Deck roles → preset tokens, so the preview shows the real palette. */
+function previewTheme(baseName) {
+  const name = STRUCTURAL_PRESET_NAMES.includes(baseName) ? baseName : "lanternwake";
+  const tokens = getStructuralPreset(name).tokens ?? {};
+  const role = {
+    accent: tokens.primary ?? tokens.accent,
+    text: tokens.text,
+    muted: tokens.textMuted,
+    dim: tokens.motionDim,
+    warning: tokens.warning,
+    error: tokens.error,
+    success: tokens.success,
+  };
+  const ansiFor = (color) => {
+    const hex = colorHex(role[color] ?? tokens[color] ?? color);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return `\x1b[38;2;${r};${g};${b}m`;
+  };
+  return {
+    baseName: name,
+    fg: (color, text) => `${ansiFor(color)}${text}\x1b[0m`,
+    bold: (text) => `\x1b[1m${text}\x1b[22m`,
+  };
+}
+
+/** ANSI SGR → spans, so the browser shows what the terminal shows. */
+function ansiToHtml(text) {
+  const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  let html = "";
+  let open = 0;
+  for (const part of text.split(/(\x1b\[[0-9;]*m)/)) {
+    if (!part) continue;
+    if (part.startsWith("\x1b[")) {
+      const codes = part.slice(2, -1).split(";").filter(Boolean).map(Number);
+      if (codes.includes(0) || codes.includes(22)) {
+        html += "</span>".repeat(open);
+        open = 0;
+      } else {
+        const rgb = codes[0] === 38 && codes[1] === 2 ? `color:rgb(${codes[2]},${codes[3]},${codes[4]})` : "";
+        const weight = codes[0] === 1 ? "font-weight:600" : "";
+        html += `<span style="${rgb};${weight}">`;
+        open += 1;
+      }
+    } else {
+      html += escape(part);
+    }
+  }
+  return html + "</span>".repeat(open);
+}
+
+function frame(route, extras = {}, tick = Date.now(), theme = previewTheme()) {
   const state = {
     ...nav,
     route,
@@ -77,15 +151,89 @@ function frame(route, extras = {}, tick = Date.now()) {
   return renderDeckFrame(theme, 100, snapshot, state, DEFAULT_SHORTCUTS, composer, tick).join("\n");
 }
 
-function htmlPage(tick) {
+function statusLine(baseName, width = 120) {
+  const signal = createSignalRuntime(0);
+  signal.activity = "streaming";
+  signal.event = "user.prompt";
+  signal.active = true;
+  signal.tick = 3;
+  const preset = PRESETS[baseName] ?? PRESETS.default ?? Object.values(PRESETS)[0];
+  const theme = previewTheme(baseName);
+  const ctx = {
+    model: { id: "gpt-5.6", name: "GPT-5.6", reasoning: true, contextWindow: 200000 },
+    thinkingLevel: "high",
+    sessionId: "session",
+    sessionName: "craft pass",
+    cwd: "/workspace/pi-wishcraft",
+    usageStats: { input: 182000, output: 41000, cacheRead: 90000, cacheWrite: 0, cost: 1.42, subagentCost: 0 },
+    lastRequestCache: { cacheRead: 90000, cacheWrite: 0, input: 92000 },
+    contextTokens: 94000,
+    contextPercent: 47,
+    contextApproximate: false,
+    contextWindow: 200000,
+    autoCompactEnabled: true,
+    customCompactionEnabled: false,
+    usingSubscription: false,
+    queueSummary: { queueCount: 2, ideaCount: 3, blockedCount: 0, compacting: false, leadingText: null, leadingIntent: null, leadingStatus: null },
+    sessionStartTime: Date.now() - 3720000,
+    shellModeActive: false,
+    shellRunning: false,
+    shellName: null,
+    shellCwd: null,
+    git: { branch: "feat/craft", dirty: true },
+    extensionStatuses: new Map(),
+    hiddenExtensionStatusKeys: new Set(),
+    customItemsById: new Map(),
+    effectiveCustomItems: [],
+    options: preset.segmentOptions ?? {},
+    segmentLabels: new Map(),
+    tokenBudget: { dailyLimit: null, dailyUsed: 0 },
+    theme,
+    colors: preset.colors ?? {},
+  };
+  return renderStatusLineV2(ctx, preset, signal, width, {
+    separatorStyle: preset.separator,
+    signal: getStructuralPreset(baseName).signal,
+    ascii: false,
+  });
+}
+
+function welcomeFrame() {
+  const header = new WelcomeHeader(
+    "GPT-5.6",
+    "openai",
+    [
+      { name: "craft pass on the deck", timeAgo: "12m ago" },
+      { name: "signal motion sweep", timeAgo: "2h ago" },
+      { name: "release 1.28.0", timeAgo: "yesterday" },
+    ],
+    { contextFiles: 3, extensions: 6, skills: 42, promptTemplates: 4 },
+    9400,
+    2,
+    true,
+    [
+      "Deck: right rail now tracks the active route",
+      "Signal: keyword paint stays on the cached rows",
+      "Skills: doctor table keeps duplicate names apart",
+    ],
+    "Make the Deck worth opening",
+  );
+  header.setArt("lantern", false);
+  return header.render(120).join("\n");
+}
+
+function htmlPage(tick, theme) {
   const routes = DECK_ROUTES.map((route) => {
-    const body = escapeHtml(frame(route, {}, tick));
+    const body = ansiToHtml(frame(route, {}, tick, theme));
     return `<section id="${route}"><h2>${route}</h2><pre>${body}</pre></section>`;
   }).join("\n");
-  const gallery = escapeHtml(previewStrip(MOTION_CATALOG[0], Math.floor(tick / 90), 36));
-  const composer = escapeHtml(composerPreview(draftFromMotion(MOTION_CATALOG[0]), Math.floor(tick / 90), 36));
-  const composerDeck = escapeHtml(frame("motion", { composerOpen: true }, tick));
-  const skillCreate = escapeHtml(frame("skills", { skillCreate: true, skillCreateName: "lantern" }, tick));
+  const gallery = ansiToHtml(previewStrip(MOTION_CATALOG[0], Math.floor(tick / 90), 36));
+  const composer = ansiToHtml(composerPreview(draftFromMotion(MOTION_CATALOG[0]), Math.floor(tick / 90), 36));
+  const composerDeck = ansiToHtml(frame("motion", { composerOpen: true }, tick, theme));
+  const skillCreate = ansiToHtml(frame("skills", { skillCreate: true, skillCreateName: "lantern" }, tick, theme));
+  const signal = statusLine(theme.baseName, 120);
+  const status = `<pre>${ansiToHtml(signal.topContent)}</pre>`;
+  const welcome = `<pre>${ansiToHtml(welcomeFrame())}</pre>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -111,24 +259,19 @@ function htmlPage(tick) {
     <nav>${DECK_ROUTES.map((route) => `<a href="#${route}">${route}</a>`).join("")}</nav>
   </header>
   <div class="meta">
-    <div>Catalog: ${MOTION_CATALOG.length} motions · tick ${tick}</div>
+    <div>Base: ${theme.baseName} · catalog: ${MOTION_CATALOG.length} motions · tick ${tick}</div>
     <div>Gallery strip: ${gallery}</div>
     <div>Composer: ${composer}</div>
   </div>
   <main>
+    <section id="signal"><h2>signal · status line</h2>${status}</section>
+    <section id="welcome"><h2>welcome</h2>${welcome}</section>
     ${routes}
     <section id="composer"><h2>composer</h2><pre>${composerDeck}</pre></section>
     <section id="skill-create"><h2>skill create</h2><pre>${skillCreate}</pre></section>
   </main>
 </body>
 </html>`;
-}
-
-function escapeHtml(text) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
 }
 
 const server = http.createServer((req, res) => {
@@ -139,7 +282,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(htmlPage(Date.now()));
+  res.end(htmlPage(Date.now(), previewTheme(url.searchParams.get("base") ?? undefined)));
 });
 
 server.listen(PORT, "0.0.0.0", () => {
