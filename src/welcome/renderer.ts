@@ -1,4 +1,4 @@
-import { visibleWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { ansi, colorEnabled, fgOnly, getFgAnsiCode } from "../theme/colors.ts";
 import { tr } from "../i18n/index.ts";
 import { centerText, fitToWidth, getBoxLayout } from "./layout.ts";
@@ -134,7 +134,16 @@ export function renderWelcomeBox(
     lines.push(v + left + v + right + v);
   }
 
-  lines.push(bl + bottomLine + br);
+  // The bottom edge must close at every width: a short label (header mode
+  // passes a hint, the overlay passes a full rule) used to leave the frame
+  // open, and an over-long one pushed the corner past the box.
+  const innerWidth = boxWidth - 2;
+  const bottomVisible = visibleWidth(bottomLine);
+  const bottom =
+    bottomVisible > innerWidth
+      ? truncateToWidth(bottomLine, innerWidth, "…")
+      : bottomLine + dim(hChar.repeat(innerWidth - bottomVisible));
+  lines.push(bl + bottom + br);
 
   return lines;
 }

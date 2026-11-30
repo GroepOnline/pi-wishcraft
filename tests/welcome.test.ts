@@ -370,3 +370,28 @@ test("welcome cockpit: arrows clamp inside a section instead of wrapping", () =>
   welcome.moveFocus(1);
   assert.deepEqual(welcome.getFocus(), { section: "sessions", index: 0 });
 });
+
+test("renderWelcomeBox closes the frame whatever the bottom line is", async () => {
+  const { renderWelcomeBox } = await import("../src/welcome/renderer.ts");
+  const { visibleWidth } = await import("@earendil-works/pi-tui");
+  const data = {
+    modelName: "GPT-5.6",
+    providerName: "openai",
+    recentSessions: [{ name: "craft pass", timeAgo: "12m ago" }],
+    loadedCounts: { contextFiles: 1, extensions: 1, skills: 2, promptTemplates: 0 },
+    initialContextTokens: 900,
+    whatsNew: ["Deck: rail tracks the route"],
+    art: "normal" as const,
+    animateArt: false,
+  };
+
+  for (const bottom of ["alt+p deck · # idea", "", "x".repeat(400)]) {
+    const lines = renderWelcomeBox(data, 96, bottom);
+    assert.ok(lines.length > 2, "box renders");
+    const widths = new Set(lines.map((line) => visibleWidth(line)));
+    assert.equal(widths.size, 1, `ragged box for bottom line of ${bottom.length}`);
+    const plain = lines.map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""));
+    assert.ok(plain.at(-1)?.endsWith("╯"), "bottom-right corner closes");
+    assert.ok(plain[0]?.endsWith("╮"), "top-right corner closes");
+  }
+});
