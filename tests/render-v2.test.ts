@@ -92,3 +92,40 @@ test("layout: empty input returns an empty layout with no thrown", () => {
   assert.equal(out.secondary.length, 0);
   assert.equal(out.dropped.length, 0);
 });
+
+test("layout: the Signal rail keeps its reserved slot under width pressure", () => {
+  const withRail: LayoutConfig = {
+    primary: ["model", "session", "queue", "signal", "token_in"],
+    secondary: [],
+    separator: " > ",
+    maxWidth: 120,
+  };
+  const out = computeLaneLayout(segments([
+    ["model", "GPT-5.6", 10_000],
+    ["session", "a very long session title that eats the lane", 9_999],
+    ["queue", "q 2 · ideas 3 · blocked 1", 9_998],
+    ["signal", "◇━╾◌◎◈⬡────────╼━◇ streaming", 5_000],
+    ["token_in", "in: 182k", 1_000],
+  ]), 76, withRail);
+  const kept = out.primary.map((s) => s.id);
+  assert.ok(kept.includes("signal"), "the rail must survive ordinary widths");
+  assert.ok(!kept.includes("token_in"), "low-priority counters yield first");
+  const width = out.primary.reduce((sum, seg, i) =>
+    sum + (i > 0 ? withRail.separator.length : 0) + seg.text.length, 0);
+  assert.ok(width <= 76, `primary lane overflowed: ${width}`);
+});
+
+test("layout: a very narrow terminal still drops the rail rather than the model", () => {
+  const withRail: LayoutConfig = {
+    primary: ["model", "signal"],
+    secondary: [],
+    separator: " > ",
+    maxWidth: 40,
+  };
+  const out = computeLaneLayout(segments([
+    ["model", "GPT-5.6", 10_000],
+    ["signal", "◇━╾◌◎◈⬡────────╼━◇ streaming", 5_000],
+  ]), 20, withRail);
+  assert.equal(out.primary.map((s) => s.id).join(","), "model");
+  assert.ok(out.dropped.some((s) => s.id === "signal"));
+});

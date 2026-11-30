@@ -47,6 +47,12 @@ function widthClassFor(width: number): WidthClass {
   return "wide";
 }
 
+/** Segment id of the animated Signal rail inside the primary lane. */
+const RAIL_ID = "signal";
+
+/** Below this many cells left for everything else, the rail stops reserving. */
+const RAIL_MIN_REMAINDER = 28;
+
 function segmentLineWidth(seg: LayoutSegment): number {
   let max = 0;
   for (const line of seg.text.split("\n")) {
@@ -83,6 +89,21 @@ export function computeLaneLayout(
   const dropped: LayoutSegment[] = [];
   // Sort by priority desc once; then assign by lane membership and width.
   const sorted = [...segments].sort((a, b) => b.priority - a.priority);
+
+  // The Signal rail is the product's signature element, so it gets a reserved
+  // slot instead of competing with the left lane: without this, a long model
+  // name or session title drops the rail at ordinary widths while low-priority
+  // right-lane counters still render (their lane has its own budget).
+  const rail = sorted.find(
+    (seg) => seg.id === RAIL_ID && laneFor(seg, config) === "primary",
+  );
+  const railWidth = rail ? segmentLineWidth(rail) : 0;
+  const reservedRail =
+    railWidth > 0 && cap - (railWidth + separatorWidth) >= RAIL_MIN_REMAINDER
+      ? railWidth + separatorWidth
+      : 0;
+  const primaryCap = Math.max(0, cap - reservedRail);
+
   let primaryUsed = 0;
   let secondaryUsed = 0;
   for (const seg of sorted) {
@@ -95,13 +116,19 @@ export function computeLaneLayout(
       dropped.push(seg);
       continue;
     }
+    if (seg === rail && reservedRail > 0) {
+      primary.push(seg);
+      continue;
+    }
     const w = segmentLineWidth(seg);
     // Each lane owns its own budget: a primary segment must not push a
     // secondary segment off the line. Separator width is charged only when
-    // a segment follows another in the same lane.
+    // a segment follows another in the same lane. The primary budget excludes
+    // the reserved rail slot so the line never overflows the terminal.
     const used = lane === "primary" ? primaryUsed : secondaryUsed;
+    const laneCap = lane === "primary" ? primaryCap : cap;
     const addedWidth = used === 0 ? w : separatorWidth + w;
-    if (used + addedWidth > cap) {
+    if (used + addedWidth > laneCap) {
       dropped.push(seg);
       continue;
     }
