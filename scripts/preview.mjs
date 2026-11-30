@@ -114,6 +114,20 @@ function previewTheme(baseName) {
   };
 }
 
+/** xterm-256 code → rgb triple, so 256-colour chrome renders faithfully. */
+function ansi256(code) {
+  if (code >= 232) {
+    const v = 8 + (code - 232) * 10;
+    return [v, v, v];
+  }
+  if (code >= 16) {
+    const c = code - 16;
+    const step = [0, 95, 135, 175, 215, 255];
+    return [step[Math.floor(c / 36)], step[Math.floor((c % 36) / 6)], step[c % 6]];
+  }
+  return [200, 200, 200];
+}
+
 /** ANSI SGR → spans, so the browser shows what the terminal shows. */
 function ansiToHtml(text) {
   const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -127,7 +141,13 @@ function ansiToHtml(text) {
         html += "</span>".repeat(open);
         open = 0;
       } else {
-        const rgb = codes[0] === 38 && codes[1] === 2 ? `color:rgb(${codes[2]},${codes[3]},${codes[4]})` : "";
+        const triple =
+          codes[0] === 38 && codes[1] === 2
+            ? [codes[2], codes[3], codes[4]]
+            : codes[0] === 38 && codes[1] === 5
+              ? ansi256(codes[2])
+              : null;
+        const rgb = triple ? `color:rgb(${triple[0]},${triple[1]},${triple[2]})` : "";
         const weight = codes[0] === 1 ? "font-weight:600" : "";
         html += `<span style="${rgb};${weight}">`;
         open += 1;
