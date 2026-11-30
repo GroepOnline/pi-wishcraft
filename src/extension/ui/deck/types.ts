@@ -53,13 +53,25 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   queueCount: number;
   ideaCount: number;
   shellName: string | null;
+  /** Working directory of the sticky shell, when one is alive. */
+  shellCwd: string | null;
+  shellRunning: boolean;
   bashModeActive: boolean;
   appearanceBase: string;
   recentActivity: string[];
   nextIntent: string | null;
   motionLevel: string;
   policySummary: string;
+  /** Session usage as the status line sees it, so /usage has real numbers. */
+  usage: DeckUsageRow;
   ideas: DeckIdeaRow[];
+}
+
+export interface DeckUsageRow {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cost: number;
 }
 
 export interface DeckSkillRow {

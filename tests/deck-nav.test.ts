@@ -54,16 +54,16 @@ function makeHarness(initialRoute: any) {
   return { component, frame, closed: () => closed };
 }
 
-/** Row index of the → cursor among the appearance preset rows. */
-function appearanceCursorIndex(body: string): number {
-  const lines = body.split("\n");
-  const rows = STRUCTURAL_PRESET_NAMES.map((name) =>
-    lines.findIndex((line) => line.includes(name)),
+/** Preset name the → cursor sits on. The list windows around the cursor, so
+ *  a fixed row index would go stale as soon as it scrolls. */
+function appearanceCursorName(body: string): string {
+  const marked = body.split("\n").find((line) => line.includes("→"));
+  assert.ok(marked, "cursor marker sits on a preset row");
+  const name = STRUCTURAL_PRESET_NAMES.find((entry) =>
+    marked.toLowerCase().includes(entry.replaceAll("-", " ")),
   );
-  const marked = lines.findIndex((line) => line.includes("→"));
-  const row = rows.indexOf(marked);
-  assert.notEqual(row, -1, "cursor marker sits on a preset row");
-  return row;
+  assert.ok(name, `no preset named on cursor row: ${marked}`);
+  return name;
 }
 
 test("↓ on home walks the nav routes (never sideways)", () => {
@@ -143,12 +143,12 @@ test("↑↓ moves the appearance cursor and clamps at the ends", () => {
   const h = makeHarness("appearance");
   const last = STRUCTURAL_PRESET_NAMES.length - 1;
   for (let i = 0; i < STRUCTURAL_PRESET_NAMES.length; i++) h.component.handleInput(DOWN);
-  assert.equal(appearanceCursorIndex(h.frame()), last);
+  assert.equal(appearanceCursorName(h.frame()), STRUCTURAL_PRESET_NAMES[last]);
   // Extra ↓ stays clamped instead of jumping panes.
   h.component.handleInput(DOWN);
-  assert.equal(appearanceCursorIndex(h.frame()), last);
+  assert.equal(appearanceCursorName(h.frame()), STRUCTURAL_PRESET_NAMES[last]);
   for (let i = 0; i < STRUCTURAL_PRESET_NAMES.length; i++) h.component.handleInput(UP);
-  assert.equal(appearanceCursorIndex(h.frame()), 0);
+  assert.equal(appearanceCursorName(h.frame()), STRUCTURAL_PRESET_NAMES[0]);
 });
 
 test("stale cursor after narrowing clamps instead of sticking", () => {
@@ -157,5 +157,8 @@ test("stale cursor after narrowing clamps instead of sticking", () => {
   // clamped position must still move one row, not jump out of range.
   for (let i = 0; i < STRUCTURAL_PRESET_NAMES.length; i++) h.component.handleInput(DOWN);
   h.component.handleInput(UP);
-  assert.equal(appearanceCursorIndex(h.frame()), STRUCTURAL_PRESET_NAMES.length - 2);
+  assert.equal(
+    appearanceCursorName(h.frame()),
+    STRUCTURAL_PRESET_NAMES[STRUCTURAL_PRESET_NAMES.length - 2],
+  );
 });

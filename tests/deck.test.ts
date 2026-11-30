@@ -32,12 +32,15 @@ const snapshot: DeckSessionSnapshot = {
   policyEnabled: true,
   policyRuleCount: 3,
   shellName: "bash",
+  shellCwd: "/home/joep/Code/GroepOnline/pi-wishcraft/repo",
+  shellRunning: false,
   bashModeActive: false,
   appearanceBase: "lanternwake",
   recentActivity: ["read_file", "grep_pattern"],
   nextIntent: "Improve Signal motion engine",
   motionLevel: "full",
   policySummary: "motion full",
+  usage: { input: 182_000, output: 41_000, cacheRead: 90_000, cost: 1.42 },
   skills: [
     { name: "wishcraft-tui", category: "project", status: "ok", description: "TUI design skill", usage: 4 },
     { name: "review", category: "global", status: "warn", description: "Review checklist", usage: 0 },
@@ -65,8 +68,10 @@ const navState: DeckNavState = {
   navMode: false,
 };
 
+// Identity theme: the Deck measures visible width, so a theme that injects
+// visible markers would truncate every column it colours.
 const theme = {
-  fg: (color: string, text: string) => `[${color}]${text}[/]`,
+  fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
 };
 
@@ -108,7 +113,7 @@ test("renderDeckFrame draws a single continuous outer frame", () => {
   assert.ok(lines.at(-1)?.includes("╯"));
   assert.ok(lines.some((line) => line.includes("GPT-5.6")));
   assert.ok(lines.some((line) => line.includes("NEXT INTENT")));
-  assert.ok(lines.some((line) => line.includes("ACTIVITY FEED")));
+  assert.ok(lines.some((line) => line.includes("ACTIVITY")));
 });
 
 test("home route shows context bar without raw cost counters", () => {
@@ -252,8 +257,6 @@ test("appearance route lists structural bases with a cursor", () => {
     DEFAULT_SHORTCUTS,
   );
   const body = lines.join("\n");
-  assert.match(body, /hexforge/);
-  assert.match(body, /lanternwake/);
   assert.match(body, /Hexforge/);
   assert.match(body, /Lanternwake/);
   assert.match(body, /enter apply/i);

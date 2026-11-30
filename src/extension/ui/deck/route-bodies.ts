@@ -3,7 +3,8 @@
  * Pure: given snapshot + nav + optional composer draft, return lines.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
+import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import {
   COMPOSER_FIELDS,
   composerPreview,
@@ -30,11 +31,14 @@ import {
 } from "../../../segments/ports.ts";
 import type { DeckNavState, DeckSessionSnapshot, DeckSkillRow } from "./types.ts";
 
-/** Localised review-status badge for an idea row. */
+/**
+ * Review status as a single glyph: a bracketed word ate a third of the row
+ * and pushed the idea text into a mid-word ellipsis.
+ */
 function ideaStatusBadge(status: string): string {
-  if (status === "done") return tr("deck.ideas.statusDone", "[done]");
-  if (status === "in-progress") return tr("deck.ideas.statusDoing", "[in-progress]");
-  return tr("deck.ideas.statusIdea", "[idea]");
+  if (status === "done") return tr("deck.ideas.statusDone", "✓");
+  if (status === "in-progress") return tr("deck.ideas.statusDoing", "▸");
+  return tr("deck.ideas.statusIdea", "·");
 }
 
 export function filterSkillRows(skills: readonly DeckSkillRow[], query: string): DeckSkillRow[] {
@@ -55,6 +59,7 @@ export function appearanceRailPreview(
   snapshot: DeckSessionSnapshot,
   state: DeckNavState,
   tick = Date.now(),
+  width = 80,
 ): string | null {
   const selected = STRUCTURAL_PRESET_NAMES[state.selectedAppearance];
   if (!selected) return null;
@@ -66,12 +71,14 @@ export function appearanceRailPreview(
   runtime.activity = appearanceDisplayName(selected);
   runtime.active = true;
   runtime.tick = frameTick;
-  return renderActivity(runtime, spec, false, 80, 0);
+  return renderActivity(runtime, spec, false, Math.max(24, width), 0);
 }
 
 export function appearanceLines(
   snapshot: DeckSessionSnapshot,
   state: DeckNavState,
+  width = 80,
+  theme?: Theme,
 ): string[] {
   const query = state.route === "appearance" ? state.searchQuery.trim() : "";
   if (query) {
@@ -89,19 +96,37 @@ export function appearanceLines(
   }
   const selected = STRUCTURAL_PRESET_NAMES[state.selectedAppearance];
   const selectedDef = selected ? getStructuralPreset(selected) : null;
+  const paint = (color: ThemeColor, text: string) =>
+    theme ? theme.fg(color, text) : text;
   const lines = [
-    `Active: ${appearanceDisplayName(snapshot.appearanceBase)}`,
-    `Cursor: ${selected ? appearanceDisplayName(selected) : "—"} · enter applies`,
-    `Layout ${config.preset} · motion ${snapshot.motionLevel}`,
-    selectedDef ? selectedDef.description : "Enter applies the structural base to Signal.",
+    `${paint("muted", "active")} ${appearanceDisplayName(snapshot.appearanceBase)}`,
+    `${paint("muted", "cursor")} ${selected ? appearanceDisplayName(selected) : "—"} ${paint("muted", "· enter applies")}`,
   ];
+  if (selectedDef) {
+    // Wrap instead of cutting the description mid-word: the preset copy is
+    // the only explanation of what the base actually changes.
+    for (const line of wrapTextWithAnsi(selectedDef.description, Math.max(20, width - 2))) {
+      lines.push(paint("muted", line));
+    }
+  }
+  lines.push(paint("muted", `layout ${config.preset} · motion ${snapshot.motionLevel}`));
+  lines.push("");
   const cursor = state.selectedAppearance;
-  for (let i = 0; i < STRUCTURAL_PRESET_NAMES.length; i++) {
+  const window = 5;
+  const start = Math.max(0, Math.min(STRUCTURAL_PRESET_NAMES.length - window, cursor - 2));
+  const end = Math.min(STRUCTURAL_PRESET_NAMES.length, start + window);
+  for (let i = start; i < end; i++) {
     const name = STRUCTURAL_PRESET_NAMES[i]!;
     const preset = getStructuralPreset(name);
-    const marker = i === cursor ? "→" : " ";
-    const star = name === snapshot.appearanceBase ? "*" : " ";
-    lines.push(`${marker}${star} ${preset.displayName.padEnd(14)} ${name}`);
+    const active = i === cursor;
+    const marker = paint(active ? "accent" : "muted", active ? "→" : " ");
+    const star = name === snapshot.appearanceBase ? paint("success", "* ") : "  ";
+    const key = name === preset.displayName.toLowerCase() ? "" : paint("muted", ` ${name}`);
+    lines.push(`${marker} ${star}${active ? paint("accent", preset.displayName) : preset.displayName}${key}`);
+  }
+  if (start > 0) lines.push(paint("muted", `… ${start} above`));
+  if (end < STRUCTURAL_PRESET_NAMES.length) {
+    lines.push(paint("muted", `… ${STRUCTURAL_PRESET_NAMES.length - end} below`));
   }
   return lines;
 }
@@ -123,7 +148,10 @@ export function motionGalleryLines(
   const counts = GALLERY_CATEGORIES.map((category) => {
     const n = motions.filter((entry) => entry.category === category).length;
     return n > 0 ? `${category} ${n}` : "";
-  }).filter(Boolean);
+  })
+    .filter(Boolean)
+    // Three counts fit one line; the rest would truncate mid-number.
+    .slice(0, 3);
   const frameTick = Math.floor(tick / (selected ? (selected.generator?.intervalMs ?? 100) : 100));
   const lines = [
     `${motions.length} motions · ${counts.join(" · ")}`,
@@ -133,17 +161,21 @@ export function motionGalleryLines(
       : "No motions match",
     "↑↓ select · t event · e composer · enter apply",
   ];
-  const window = 8;
-  const start = Math.max(0, cursor - 3);
+  const window = 6;
+  const start = Math.max(0, cursor - 2);
   const end = Math.min(motions.length, start + window);
   for (let i = start; i < end; i++) {
     const def = motions[i]!;
     const marker = i === cursor ? "→" : " ";
-    lines.push(`${marker} ${def.category.padEnd(10)} ${def.name}`);
+    // The category counts are already in the header; repeating it on every
+    // row spends the column on identical text.
+    lines.push(`${marker} ${def.name}`);
   }
   if (selected) {
     lines.push("");
-    lines.push(selected.description);
+    for (const line of wrapTextWithAnsi(selected.description, Math.max(20, width - 2))) {
+      lines.push(line);
+    }
   }
   return lines;
 }
@@ -204,7 +236,9 @@ export function skillsWorkbenchLines(
     ];
   }
   const lines = [
-    `WORKBENCH · ${snapshot.skillsTotal} skills · ${snapshot.skillsWarnings} warnings`,
+    `WORKBENCH · ${snapshot.skillsTotal} skills · ${snapshot.skillsWarnings} ${
+      snapshot.skillsWarnings === 1 ? "warning" : "warnings"
+    }`,
     "↑↓ select · enter insert · n new skill",
   ];
   if (rows.length === 0) {
@@ -222,7 +256,14 @@ export function skillsWorkbenchLines(
   }
   if (selected) {
     lines.push("");
-    lines.push(`${selected.name} [${selected.status}]`);
+    lines.push(
+      theme
+        ? `${theme.fg("muted", selected.category.padEnd(8))} ${theme.fg(
+            selected.status === "ok" ? "success" : "warning",
+            `[${selected.status}]`,
+          )}`
+        : `${selected.category} [${selected.status}]`,
+    );
     lines.push(selected.description || "No description");
   }
   return lines;
@@ -262,7 +303,11 @@ export function filteredIdeas(
  * cursor (the window *is* the scroll — ↑↓ moves it), and bounded so a long
  * queue cannot grow the frame past the screen.
  */
-export function ideasLines(snapshot: DeckSessionSnapshot, state: DeckNavState): string[] {
+export function ideasLines(
+  snapshot: DeckSessionSnapshot,
+  state: DeckNavState,
+  theme?: Theme,
+): string[] {
   const query = state.route === "ideas" ? state.searchQuery.trim().toLowerCase() : "";
   const ideas = filteredIdeas(snapshot, state);
 
@@ -292,10 +337,18 @@ export function ideasLines(snapshot: DeckSessionSnapshot, state: DeckNavState): 
   if (start > 0) {
     lines.push(tr("deck.ideas.above", "… {n} above", { n: start }));
   }
+  const paint = (color: ThemeColor, text: string) =>
+    theme ? theme.fg(color, text) : text;
   for (let i = start; i < end; i++) {
     const idea = ideas[i]!;
-    const marker = i === cursor ? "→" : " ";
-    lines.push(`${marker}${ideaStatusBadge(idea.reviewStatus)} ${idea.text}`);
+    const active = i === cursor;
+    const marker = paint(active ? "accent" : "muted", active ? "→" : " ");
+    const status = idea.reviewStatus;
+    const badge = paint(
+      status === "done" ? "success" : status === "in-progress" ? "accent" : "muted",
+      ideaStatusBadge(status),
+    );
+    lines.push(`${marker}${badge} ${active ? paint("text", idea.text) : idea.text}`);
   }
   if (end < ideas.length) {
     lines.push(tr("deck.ideas.below", "… {n} below", { n: ideas.length - end }));
@@ -303,7 +356,9 @@ export function ideasLines(snapshot: DeckSessionSnapshot, state: DeckNavState): 
   return lines;
 }
 
-export function guardrailLines(snapshot: DeckSessionSnapshot): string[] {
+export function guardrailLines(snapshot: DeckSessionSnapshot, theme?: Theme): string[] {
+  const paint = (color: ThemeColor, text: string) =>
+    theme ? theme.fg(color, text) : text;
   const lines = [
     tr("deck.guard.policy", "Policy: {state} ({n} rules)", {
       state: tr(
@@ -312,7 +367,7 @@ export function guardrailLines(snapshot: DeckSessionSnapshot): string[] {
       ),
       n: snapshot.policyRuleCount,
     }),
-    snapshot.policySummary,
+    paint("muted", snapshot.policySummary),
     "",
   ];
   if (snapshot.guardrailRules.length === 0) {
@@ -321,7 +376,11 @@ export function guardrailLines(snapshot: DeckSessionSnapshot): string[] {
   }
   const shown = snapshot.guardrailRules.slice(0, GUARDRAIL_MAX);
   for (const rule of shown) {
-    lines.push(`${rule.action} ${rule.tool} · ${rule.reason}`);
+    const tone: ThemeColor =
+      rule.action === "deny" ? "error" : rule.action === "ask" ? "warning" : "success";
+    lines.push(
+      `${paint(tone, rule.action.padEnd(6))}${rule.tool} ${paint("muted", "·")} ${rule.reason}`,
+    );
   }
   if (snapshot.guardrailRules.length > shown.length) {
     lines.push(

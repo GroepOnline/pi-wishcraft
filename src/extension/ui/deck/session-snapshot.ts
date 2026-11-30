@@ -104,12 +104,20 @@ export function buildDeckSessionSnapshot(
     queueCount: queue.queueCount,
     ideaCount: queue.ideaCount,
     shellName: rt.shellSession?.state.shellName ?? null,
+    shellCwd: rt.shellSession?.state.cwd ?? null,
+    shellRunning: rt.shellSession?.state.running ?? false,
     bashModeActive: rt.bashModeActive,
     appearanceBase: appearance.base,
     recentActivity: recentActivity.slice(0, 5),
     nextIntent: queue.leadingText,
     motionLevel: config.motionLevel,
     policySummary: describePolicy(rt.motionPolicy),
+    usage: {
+      input: segmentCtx?.usageStats.input ?? 0,
+      output: segmentCtx?.usageStats.output ?? 0,
+      cacheRead: segmentCtx?.usageStats.cacheRead ?? 0,
+      cost: segmentCtx?.usageStats.cost ?? 0,
+    },
     ideas: rt.queueStore
       .list()
       .filter((item) => item.intent === "idea")
