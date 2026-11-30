@@ -7,7 +7,7 @@ export const QueueWidget: WelcomeWidget = {
     const { data, dim, color } = ctx;
     const lines: string[] = [];
 
-    const prefix = dim("- ");
+    const prefix = dim("• ");
     const idea = data.nextIdeaText?.trim();
     if (idea) {
       const singleLine = idea.replace(/\s+/g, " ");

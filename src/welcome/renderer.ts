@@ -19,6 +19,11 @@ export function dim(text: string): string {
   return getFgAnsiCode("sep") + text + (colorEnabled() ? ansi.reset : "");
 }
 
+/** Section rules: dimmer than the frame so headings keep the contrast. */
+function rule(text: string): string {
+  return getFgAnsiCode("rule") + text + (colorEnabled() ? ansi.reset : "");
+}
+
 function buildLeftColumn(ctx: WidgetRenderContext): string[] {
   const art = renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
     now: Date.now(),
@@ -39,7 +44,7 @@ function buildRightColumn(
   widgets: WelcomeWidget[]
 ): string[] {
   const hChar = "─";
-  const separator = ` ${dim(hChar.repeat(Math.max(1, ctx.width - 2)))}`;
+  const separator = ` ${rule(hChar.repeat(Math.max(1, ctx.width - 2)))}`;
   const lines: string[] = [];
 
   lines.push(

@@ -12,7 +12,7 @@ export const ShortcutsWidget: WelcomeWidget = {
     const focused =
       data.focus?.section === "shortcuts" ? data.focus.index : null;
 
-    lines.push(` ${bold(color("accent", tr("welcome.shortcuts", "Quick Launch / Tactical")))}`);
+    lines.push(` ${bold(color("accent", tr("welcome.shortcuts", "Quick Keys")))}`);
 
     quickLaunchItems().forEach((item, index) => {
       const marker = focused === index ? color("accent", "▸") : " ";

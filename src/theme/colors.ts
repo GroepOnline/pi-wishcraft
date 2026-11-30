@@ -35,6 +35,8 @@ function hexToRgb(hex: string): [number, number, number] {
 
 export const PALETTE: Record<string, string | number> = {
   sep: 244,
+  // Section rules inside overlays: present but never louder than the content.
+  rule: 240,
   model: "#d787af",
   path: "#00afaf",
   gitClean: "#5faf5f",
