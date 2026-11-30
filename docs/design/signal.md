@@ -38,6 +38,13 @@ In other words: **one renderer, two compatible preset contracts**. A future chan
 
 Width pressure is resolved inside Signal; lanes may compact or omit optional detail, but their semantic order stays identity → activity → context.
 
+The activity rail is the signature element, so layout reserves its cells before the
+left lane spends the line. Without that reservation a long model name or session
+title dropped the rail at ordinary widths while low-priority right-lane counters
+still rendered — their lane has its own budget. Right-lane counters now yield
+first, then left-lane detail, and the rail keeps its slot down to the width where
+the rest of the line no longer fits.
+
 ## Motion lifecycle
 
 Signal owns no timer. It leases the shared MotionScheduler only while a motion channel needs frames.

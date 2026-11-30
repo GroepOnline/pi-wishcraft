@@ -449,6 +449,9 @@ export const PRESETS: Record<StatusLinePreset, PresetDef> = {
     separator: "powerline",
     colors: deriveColorSchemeFromTokens(LANTERNWAKE_TOKENS),
     tokens: LANTERNWAKE_TOKENS,
+    // The dedicated thinking segment already names the level; the model
+    // segment repeating it as `[high]` reads as a second state.
+    segmentOptions: { model: { showThinkingLevel: false } },
     motion: {
       streaming: "ember-relay",
       thinking: "ember-relay",
@@ -527,5 +530,6 @@ export const PRESETS: Record<StatusLinePreset, PresetDef> = {
     separator: "block",
     colors: deriveColorSchemeFromTokens(CRUCIBLE_TOKENS),
     tokens: CRUCIBLE_TOKENS,
+    segmentOptions: { model: { showThinkingLevel: false } },
   },
 };
