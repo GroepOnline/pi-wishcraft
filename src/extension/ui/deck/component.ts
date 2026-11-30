@@ -36,10 +36,10 @@ import {
 import { tr } from "../../../i18n/index.ts";
 import {
   deckPortsOptions,
-  filterSkillRows,
   filteredIdeas,
   selectedGalleryMotion,
 } from "./route-bodies.ts";
+import { filterSkillRows } from "./skills-body.ts";
 import {
   buildDeckSessionSnapshot,
   buildDeckStaticSnapshot,

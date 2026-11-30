@@ -12,7 +12,7 @@ import {
   filterDeckRoutes,
   renderDeckFrame,
 } from "../src/extension/ui/deck/render.ts";
-import { filterSkillRows } from "../src/extension/ui/deck/route-bodies.ts";
+import { filterSkillRows } from "../src/extension/ui/deck/skills-body.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
