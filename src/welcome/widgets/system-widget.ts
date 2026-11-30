@@ -8,7 +8,7 @@ export const SystemWidget: WelcomeWidget = {
     const { data, dim, bold, color } = ctx;
     const lines: string[] = [];
 
-    const prefix = dim("- ");
+    const prefix = dim("• ");
     lines.push(` ${bold(color("accent", tr("welcome.system", "Active Horizon")))}`);
 
     lines.push(
