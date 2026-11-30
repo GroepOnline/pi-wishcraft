@@ -106,7 +106,7 @@ bun run boundaries
 # Full package contract verification (for publish preparation)
 bun run verify:package
 
-# Local preview server (Deck/Signal/motion surfaces)
+# Local preview server (Deck/Signal/welcome surfaces, truecolor, ?base=<preset>)
 bun run preview
 
 # Enable the pre-commit hook (typecheck + lint + staged tests)
