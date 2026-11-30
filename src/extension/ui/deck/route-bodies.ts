@@ -31,6 +31,18 @@ import {
 } from "../../../segments/ports.ts";
 import type { DeckNavState, DeckSessionSnapshot, DeckSkillRow } from "./types.ts";
 
+/** Tone a string when a theme is present; route bodies also render headless. */
+function paintWith(theme: Theme | undefined, color: ThemeColor, text: string): string {
+  return theme ? theme.fg(color, text) : text;
+}
+
+/** Status glyph for a skill row, toned by verdict. */
+function skillGlyph(status: string, theme?: Theme): string {
+  if (status === "ok") return paintWith(theme, "success", "✓");
+  if (status === "fail") return paintWith(theme, "error", "✗");
+  return paintWith(theme, "warning", "!");
+}
+
 /**
  * Review status as a single glyph: a bracketed word ate a third of the row
  * and pushed the idea text into a mid-word ellipsis.
@@ -247,21 +259,8 @@ export function skillsWorkbenchLines(
   }
   const start = Math.max(0, cursor - 4);
   const end = Math.min(rows.length, start + 8);
-  const paint = (color: ThemeColor, text: string) =>
-    theme ? theme.fg(color, text) : text;
   for (let i = start; i < end; i++) {
-    const skill = rows[i]!;
-    const active = i === cursor;
-    const marker = paint(active ? "accent" : "muted", active ? "→" : " ");
-    const status: ThemeColor =
-      skill.status === "ok" ? "success" : skill.status === "fail" ? "error" : "warning";
-    const mark = paint(status, skill.status === "ok" ? "✓" : skill.status === "fail" ? "✗" : "!");
-    // A run count, not a six-cell hash bar: "####··" read as progress toward
-    // something that does not exist.
-    const used = skill.usage > 0 ? paint("muted", ` ${skill.usage}×`) : "";
-    lines.push(
-      `${marker}${mark} ${active ? paint("text", skill.name) : skill.name} ${paint("muted", "·")} ${skill.category}${used}`,
-    );
+    lines.push(skillRowLine(rows[i]!, i === cursor, theme));
   }
   if (selected) {
     lines.push("");
@@ -276,6 +275,22 @@ export function skillsWorkbenchLines(
     lines.push(selected.description || "No description");
   }
   return lines;
+}
+
+/**
+ * One skill row: cursor marker, toned status glyph, name, category, and a run
+ * count. A six-cell hash bar ("####··") read as progress toward a goal that
+ * does not exist, so usage is a plain number or nothing.
+ */
+function skillRowLine(
+  skill: DeckSkillRow,
+  active: boolean,
+  theme?: Theme,
+): string {
+  const marker = paintWith(theme, active ? "accent" : "muted", active ? "→" : " ");
+  const name = active ? paintWith(theme, "text", skill.name) : skill.name;
+  const used = skill.usage > 0 ? paintWith(theme, "muted", ` ${skill.usage}×`) : "";
+  return `${marker}${skillGlyph(skill.status, theme)} ${name} ${paintWith(theme, "muted", "·")} ${skill.category}${used}`;
 }
 
 const IDEA_WINDOW = 8;
