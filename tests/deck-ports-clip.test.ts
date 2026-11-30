@@ -124,8 +124,8 @@ test("ideas window around the cursor instead of dumping the whole list", () => {
   const joined = middle.join("\n");
   assert.match(joined, /… 16 above/);
   assert.match(joined, /… 16 below/);
-  // The 1-char marker replaces the leading space so columns stay aligned.
-  assert.match(joined, /→\[idea\] Idea number 20/);
+  // Status is a single glyph now; the idea text keeps its full width.
+  assert.match(joined, /→· Idea number 20/);
   assert.doesNotMatch(joined, /Idea number 0\b/);
 
   const bottom = ideasLines(
@@ -210,7 +210,7 @@ test("the right rail only spends space on alerts when there is one", () => {
     DEFAULT_SHORTCUTS,
   ).join("\n");
   assert.doesNotMatch(quiet, /ATTENTION/);
-  assert.match(quiet, /ACTIVITY FEED/);
+  assert.match(quiet, /ACTIVITY/);
 
   const loud = renderDeckFrame(
     theme as never,
@@ -225,7 +225,33 @@ test("the right rail only spends space on alerts when there is one", () => {
   ).join("\n");
   assert.match(loud, /ATTENTION/);
   // The right rail is ~22 columns wide, so match on the surviving prefix.
-  assert.match(loud, /3 skills need/);
   assert.match(loud, /guardrails are/);
   assert.match(loud, /context 95%/);
+  // Skill warnings have their own block instead of being repeated in ATTENTION.
+  assert.equal(loud.match(/! 3 warning/g)?.length, 1);
+});
+
+test("a narrow terminal drops the rail instead of colliding columns", async () => {
+  const { visibleWidth } = await import("@earendil-works/pi-tui");
+  const narrow = renderDeckFrame(
+    theme as never,
+    60,
+    snapshotWith(),
+    navState({ route: "home" }),
+    DEFAULT_SHORTCUTS,
+  );
+  const body = narrow.join("\n");
+  assert.doesNotMatch(body, /ACTIVITY|GUARDRAILS/, "rail is gone below the threshold");
+  assert.match(body, /CURRENT SESSION/);
+  const widths = new Set(narrow.map((line) => visibleWidth(line)));
+  assert.equal(widths.size, 1, "narrow frame stays a rectangle");
+  // The rail returns as soon as the three columns fit.
+  const wide = renderDeckFrame(
+    theme as never,
+    100,
+    snapshotWith(),
+    navState({ route: "home" }),
+    DEFAULT_SHORTCUTS,
+  ).join("\n");
+  assert.match(wide, /ACTIVITY/);
 });

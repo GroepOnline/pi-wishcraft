@@ -1,4 +1,3 @@
-import { stripAnsi } from "../../../tools/text.ts";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { MOTION_CATALOG } from "../../../motion/catalog.ts";
@@ -10,6 +9,19 @@ import { tr } from "../../../i18n/index.ts";
 import { BUILTIN_DECK_ROUTE_DEFS, localizedRouteDefs } from "./routes.ts";
 import { configDiagnosticLines } from "./config-diagnostic-lines.ts";
 import { portsLines, deckPortsOptions } from "./route-bodies.ts";
+import {
+  bar,
+  clipKey,
+  contextColor,
+  field,
+  formatK,
+  headerLine,
+  padCol,
+  sectionRule,
+  shortenHome,
+} from "./chrome.ts";
+import { rightRail } from "./rail.ts";
+import { homeLines } from "./home-body.ts";
 import type { DeckNavState, DeckRoute, DeckSessionSnapshot } from "./types.ts";
 import {
   appearanceLines,
@@ -29,6 +41,9 @@ import {
 const MAX_CENTER_ROWS = 16;
 const MAX_RIGHT_ROWS = 16;
 
+/** Below this inner width the Deck drops the rail instead of colliding. */
+const RAIL_MIN_INNER = 76;
+
 function clipBody(
   lines: string[],
   maxRows: number,
@@ -38,10 +53,6 @@ function clipBody(
   return [...lines.slice(0, maxRows), tail(lines.length - maxRows)];
 }
 
-function bar(percent: number, width: number): string {
-  const filled = Math.round((Math.max(0, Math.min(100, percent)) / 100) * width);
-  return `${"█".repeat(filled)}${"░".repeat(Math.max(0, width - filled))}`;
-}
 
 function routeTitle(route: DeckRoute): string {
   return localizedRouteDefs().find((entry) => entry.id === route)?.label ?? "Home";
@@ -109,38 +120,43 @@ export function renderDeckFrame(
   tick = Date.now(),
 ): string[] {
   const inner = Math.max(40, width - 2);
-  const border = (text: string) => theme.fg("dim", text);
+  const border = (text: string) => theme.fg("borderMuted", text);
   const wrap = (text: string) =>
     `${border("│")}${truncateToWidth(text, inner, "…", true)}${border("│")}`;
 
+  // Three columns need room to breathe; below this the rail would collide with
+  // the center pane, so a narrow terminal gets nav + body only.
+  const showRail = inner >= RAIL_MIN_INNER;
   const leftW = Math.max(14, Math.floor(inner * 0.18));
-  const rightW = Math.max(18, Math.floor(inner * 0.24));
-  const centerW = Math.max(20, inner - leftW - rightW - 4);
+  const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
+  const centerW = Math.max(20, inner - leftW - rightW - (showRail ? 4 : 2));
 
-  const header = ` ◈ ${snapshot.modelLabel}   ${snapshot.branchLabel}   context ${snapshot.contextPercent}%   ${snapshot.signalActivity.toUpperCase()} `;
+  const header = headerLine(theme, snapshot, inner);
   const lines: string[] = [];
   lines.push(border(`╭${"─".repeat(inner)}╮`));
-  lines.push(wrap(theme.fg("accent", theme.bold(truncateToWidth(header, inner, "…", true)))));
+  lines.push(wrap(header));
   lines.push(border(`├${"─".repeat(inner)}┤`));
 
   const nav = navLines(snapshot, state, theme, leftW, state.navMode);
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, tick, inner),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, tick),
     MAX_CENTER_ROWS,
-    (overflow) => tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow }),
+    (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
-  const right = clipBody(
-    rightRail(snapshot, theme, rightW),
-    MAX_RIGHT_ROWS,
-    (overflow) => tr("deck.moreHidden", "… {n} hidden", { n: overflow }),
-  );
+  const right = showRail
+    ? clipBody(
+        rightRail(snapshot, theme, rightW, state.route),
+        MAX_RIGHT_ROWS,
+        (overflow) => theme.fg("dim", tr("deck.moreHidden", "… {n} hidden", { n: overflow })),
+      )
+    : [];
 
   const rowCount = Math.max(nav.length, center.length, right.length, 8);
   for (let i = 0; i < rowCount; i++) {
     const left = padCol(nav[i] ?? "", leftW);
     const mid = padCol(center[i] ?? "", centerW);
-    const rightCol = padCol(right[i] ?? "", rightW);
-    lines.push(wrap(`${left} ${mid} ${rightCol}`));
+    const rightCol = showRail ? ` ${padCol(right[i] ?? "", rightW)}` : "";
+    lines.push(wrap(`${left} ${mid}${rightCol}`));
   }
 
   lines.push(border(`├${"─".repeat(inner)}┤`));
@@ -150,6 +166,7 @@ export function renderDeckFrame(
   return lines;
 }
 
+/** ~/ for the operator's home directory, so the cwd row stays short. */
 function navLines(
   snapshot: DeckSessionSnapshot,
   state: DeckNavState,
@@ -167,16 +184,17 @@ function navLines(
     : theme.fg("muted", `○ ${tr("deck.nav", "NAVIGATION")}`);
   const lines: string[] = [header];
   for (const route of localizedRouteDefs()) {
+    // One breath between "what the session holds" and "how it looks".
+    if (route.id === "appearance") lines.push("");
     const active = route.id === state.route;
-    const marker = active ? "◉" : "◇";
+    const marker = theme.fg(active ? "accent" : "dim", active ? "◉" : "◇");
     let suffix = "";
     if (route.id === "skills") suffix = ` ${snapshot.skillsTotal}`;
     if (route.id === "ideas") suffix = ` ${snapshot.ideaCount}`;
+    const label = theme.fg(active ? "accent" : "muted", route.label);
+    const tail = suffix ? theme.fg("dim", suffix) : "";
     lines.push(
-      theme.fg(
-        active ? "accent" : "muted",
-        truncateToWidth(`${marker} ${route.label}${suffix}`, width, "…", true),
-      ),
+      truncateToWidth(`${marker} ${label}${tail}`, width, "…", true),
     );
   }
   return lines;
@@ -190,7 +208,6 @@ function centerRouteBody(
   shortcuts: PowerlineShortcuts,
   composer: ComposerDraft | null = null,
   tick = Date.now(),
-  inner = width,
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -200,95 +217,7 @@ function centerRouteBody(
   const body: string[] = [title, ""];
   switch (state.route) {
     case "home":
-      body.push(theme.fg("text", tr("deck.home.currentSession", "CURRENT SESSION")));
-      body.push(
-        theme.fg(
-          "accent",
-          truncateToWidth(`◆ ${snapshot.signalActivity}`, width, "…", true),
-        ),
-      );
-      body.push(
-        truncateToWidth(
-          `${bar(snapshot.contextPercent, Math.min(18, width - 12))} ${snapshot.contextPercent}% (${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)})`,
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push(
-        truncateToWidth(
-          `${appearanceDisplayName(snapshot.appearanceBase)} · ${snapshot.signalMotion} · ${snapshot.motionLevel}`,
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push("");
-      // Right-now state: everything an operator glances at before deciding
-      // what to do next, kept to one short line per concern.
-      body.push(theme.fg("text", tr("deck.home.rightNow", "RIGHT NOW")));
-      body.push(
-        truncateToWidth(
-          tr("deck.home.workload", "ideas {ideas} · queue {queue}", {
-            ideas: snapshot.ideaCount,
-            queue: snapshot.queueCount,
-          }),
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push(
-        truncateToWidth(
-          `${tr("deck.home.bash", "bash")} ${snapshot.bashModeActive
-            ? tr("common.on", "on")
-            : tr("common.off", "off")} · ${tr("deck.home.policy", "policy")} ${snapshot.policyEnabled
-            ? tr("common.on", "on")
-            : tr("common.off", "off")} (${snapshot.policyRuleCount})`,
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push(
-        truncateToWidth(
-          `${tr("deck.home.shell", "shell")}: ${snapshot.shellName ?? tr("deck.home.shellIdle", "not started")}`,
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push("");
-      body.push(
-        theme.fg("text", tr("deck.home.nextIntent", "NEXT INTENT")),
-      );
-      body.push(
-        truncateToWidth(
-          snapshot.nextIntent ??
-            tr("deck.home.noIntent", "No queued intent"),
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push("");
-      body.push(theme.fg("text", tr("deck.home.quickKeys", "QUICK KEYS")));
-      body.push(
-        truncateToWidth(
-          `${shortcuts.menu ?? "alt+p"} ${tr("deck.home.keyDeck", "deck")} · ${shortcuts.ideaCapture ?? "#"} ${tr("deck.home.keyIdea", "idea")}`,
-          width,
-          "…",
-          true,
-        ),
-      );
-      body.push(
-        truncateToWidth(
-          `! ${tr("deck.home.keyBash", "bash command")} · ${shortcuts.info ?? "alt+i"} ${tr("deck.home.keyInfo", "info")}`,
-          width,
-          "…",
-          true,
-        ),
-      );
+      body.push(...homeLines(snapshot, shortcuts, theme, width));
       break;
     case "signal":
       body.push("THREE LANES");
@@ -304,30 +233,96 @@ function centerRouteBody(
       body.push(...skillsWorkbenchLines(snapshot, state, width, theme));
       break;
     case "ideas":
-      body.push(...ideasLines(snapshot, state));
+      body.push(...ideasLines(snapshot, state, theme));
       break;
     case "guardrails":
-      body.push(...guardrailLines(snapshot));
+      body.push(...guardrailLines(snapshot, theme));
       break;
-    case "shell":
-      body.push(`Bash mode: ${snapshot.bashModeActive ? "on" : "off"}`);
-      body.push(`Shell: ${snapshot.shellName ?? "not started"}`);
-      body.push("Toggle with /bash-mode");
-      break;
-    case "usage":
+    case "shell": {
+      body.push(sectionRule(theme, tr("deck.shell.mode", "BASH MODE"), width));
       body.push(
-        `Context ${snapshot.contextPercent}% · ${formatK(snapshot.contextTokens)} tokens`,
+        field(
+          theme,
+          tr("deck.shell.state", "state"),
+          snapshot.bashModeActive
+            ? theme.fg("success", tr("common.on", "on"))
+            : theme.fg("muted", tr("common.off", "off")),
+          width,
+        ),
       );
-      body.push("Open /usage for detailed overlay");
+      body.push(
+        field(
+          theme,
+          tr("deck.shell.running", "running"),
+          snapshot.shellRunning
+            ? theme.fg("accent", tr("deck.shell.busy", "command in flight"))
+            : theme.fg("muted", tr("deck.shell.idle", "idle")),
+          width,
+        ),
+      );
+      body.push(
+        field(
+          theme,
+          tr("deck.shell.shell", "shell"),
+          snapshot.shellName ?? theme.fg("muted", tr("deck.home.shellIdle", "not started")),
+          width,
+        ),
+      );
+      body.push(
+        field(
+          theme,
+          tr("deck.shell.cwd", "cwd"),
+          snapshot.shellCwd ? shortenHome(snapshot.shellCwd) : theme.fg("muted", "—"),
+          width,
+        ),
+      );
+      body.push("");
+      body.push(sectionRule(theme, tr("deck.shell.keys", "KEYS"), width));
+      body.push(field(theme, "!", tr("deck.home.keyBash", "bash command"), width, 12));
+      body.push(field(theme, "/bash-mode", tr("deck.shell.toggle", "toggle the session"), width, 12));
       break;
+    }
+    case "usage": {
+      const tone = contextColor(snapshot.contextPercent);
+      const barWidth = Math.max(6, Math.min(16, width - 26));
+      body.push(sectionRule(theme, tr("deck.usage.context", "CONTEXT"), width));
+      body.push(
+        field(
+          theme,
+          tr("deck.usage.used", "used"),
+          `${theme.fg(tone, `${snapshot.contextPercent}%`)} ${theme.fg(tone, bar(snapshot.contextPercent, barWidth))} ${theme.fg("muted", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`,
+          width,
+        ),
+      );
+      body.push("");
+      body.push(sectionRule(theme, tr("deck.usage.tokens", "TOKENS"), width));
+      body.push(
+        field(theme, tr("deck.usage.input", "in"), formatK(snapshot.usage.input), width),
+      );
+      body.push(
+        field(theme, tr("deck.usage.output", "out"), formatK(snapshot.usage.output), width),
+      );
+      body.push(
+        field(
+          theme,
+          tr("deck.usage.cache", "cache"),
+          `${formatK(snapshot.usage.cacheRead)} ${theme.fg("muted", tr("deck.usage.read", "read"))}`,
+          width,
+        ),
+      );
+      body.push(
+        field(theme, tr("deck.usage.cost", "cost"), `$${snapshot.usage.cost.toFixed(2)}`, width),
+      );
+      break;
+    }
     case "appearance": {
-      body.push(...appearanceLines(snapshot, state));
+      body.push(...appearanceLines(snapshot, state, width, theme));
       // Live rail preview of the preset under the cursor — see what the
       // base looks like on the signal rail before applying it.
-      const railPreview = appearanceRailPreview(snapshot, state, tick);
+      const railPreview = appearanceRailPreview(snapshot, state, tick, width);
       if (railPreview) {
         body.push("");
-        body.push(truncateToWidth(railPreview, inner, "…", true));
+        body.push(truncateToWidth(railPreview, width, "…", true));
       }
       break;
     }
@@ -337,12 +332,32 @@ function centerRouteBody(
     case "motion":
       body.push(...motionGalleryLines(snapshot, state, width, composer, tick));
       break;
-    case "shortcuts":
-      body.push(`Menu: ${shortcuts.menu ?? "alt+p"}`);
-      body.push(`Queue: ${shortcuts.queueOpen ?? "ctrl+alt+q"}`);
-      body.push(`Info: ${shortcuts.info ?? "alt+i"}`);
-      body.push("g <key> jumps inside the Deck");
+    case "shortcuts": {
+      body.push(sectionRule(theme, tr("deck.keys.powerline", "POWERLINE"), width));
+      const keys: Array<[string, string]> = [
+        [shortcuts.menu ?? "alt+p", tr("deck.home.keyDeck", "deck")],
+        [shortcuts.info ?? "alt+i", tr("deck.home.keyInfo", "info")],
+        [shortcuts.queueOpen ?? "ctrl+alt+q", tr("deck.keys.queue", "queue")],
+        [shortcuts.stashHistory ?? "ctrl+alt+h", tr("deck.keys.stash", "stash history")],
+        [
+          clipKey(shortcuts.copyEditor ?? "ctrl+alt+c", shortcuts.cutEditor ?? "ctrl+alt+x"),
+          tr("deck.keys.clipboard", "copy · cut prompt"),
+        ],
+        [shortcuts.editorStart ?? "super+shift+up", tr("deck.keys.editorStart", "editor top")],
+        [shortcuts.editorEnd ?? "super+shift+down", tr("deck.keys.editorEnd", "editor bottom")],
+      ];
+      for (const [key, label] of keys) body.push(field(theme, key, label, width, 18));
+      body.push("");
+      body.push(sectionRule(theme, tr("deck.keys.operator", "OPERATOR"), width));
+      const operator: Array<[string, string]> = [
+        [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
+        ["!", tr("deck.home.keyBash", "bash command")],
+        ["g h · g s · g i", tr("deck.keys.jumps", "jump to Home · Signal · Ideas")],
+        ["/ · ? · esc", tr("deck.keys.deck", "search · help · close")],
+      ];
+      for (const [key, label] of operator) body.push(field(theme, key, label, width, 18));
       break;
+    }
     case "diagnostics":
       body.push(
         tr(
@@ -360,115 +375,6 @@ function centerRouteBody(
       break;
   }
   return body.map((line) => truncateToWidth(line, width, "…", true));
-}
-
-function rightRail(snapshot: DeckSessionSnapshot, theme: Theme, width: number): string[] {
-  const fit = (text: string) => truncateToWidth(text, width, "…", true);
-  const lines: string[] = [
-    theme.fg("accent", tr("deck.rail.activity", "ACTIVITY FEED")),
-    "",
-  ];
-
-  // Lead with what is happening *now* instead of an undifferentiated list.
-  const [latest, ...recent] = snapshot.recentActivity;
-  if (latest) {
-    lines.push(theme.fg("text", fit(`◆ ${latest}`)));
-    for (const item of recent.slice(0, 2)) lines.push(fit(`· ${item}`));
-  } else {
-    lines.push(theme.fg("muted", tr("deck.rail.noActivity", "No recent activity")));
-  }
-  lines.push("");
-  lines.push(
-    fit(
-      tr("deck.rail.workload", "ideas {ideas} · queue {queue}", {
-        ideas: snapshot.ideaCount,
-        queue: snapshot.queueCount,
-      }),
-    ),
-  );
-  lines.push(
-    fit(
-      `${tr("deck.rail.bash", "bash")} ${snapshot.bashModeActive
-        ? tr("common.on", "on")
-        : tr("common.off", "off")}`,
-    ),
-  );
-
-  // Alerts only when there is something to act on — an always-green rail is
-  // noise, so the block is absent until it earns its space.
-  const alerts: string[] = [];
-  if (snapshot.skillsWarnings > 0) {
-    alerts.push(
-      tr("deck.rail.alertSkills", "{n} skills need attention", {
-        n: snapshot.skillsWarnings,
-      }),
-    );
-  }
-  if (!snapshot.policyEnabled) {
-    alerts.push(tr("deck.rail.alertPolicy", "guardrails are OFF"));
-  }
-  if (snapshot.contextPercent >= 90) {
-    alerts.push(
-      tr("deck.rail.alertContext", "context {pct}% full", {
-        pct: snapshot.contextPercent,
-      }),
-    );
-  }
-  if (alerts.length > 0) {
-    lines.push("");
-    lines.push(theme.fg("warning", tr("deck.rail.alerts", "ATTENTION")));
-    for (const alert of alerts) {
-      lines.push(theme.fg("warning", fit(`! ${alert}`)));
-    }
-  }
-
-  lines.push("");
-  lines.push(
-    theme.fg("accent", tr("deck.rail.skills", "SKILLS HEALTH")),
-  );
-  lines.push(
-    tr(
-      "deck.rail.healthy",
-      "{n} healthy",
-      { n: snapshot.skillsTotal - snapshot.skillsWarnings },
-    ).replace(/^/, `✓ `),
-  );
-  if (snapshot.skillsWarnings > 0) {
-    lines.push(
-      theme.fg(
-        "warning",
-        tr("deck.rail.warnings", "{n} warnings", {
-          n: snapshot.skillsWarnings,
-        }).replace(/^/, `! `),
-      ),
-    );
-  }
-  lines.push("");
-  lines.push(theme.fg("accent", tr("deck.rail.guardrails", "GUARDRAILS")));
-  lines.push(
-    fit(
-      tr("deck.rail.policy", "Policy: {state} ({n})", {
-        state: tr(
-          snapshot.policyEnabled ? "common.on" : "common.off",
-          snapshot.policyEnabled ? "ON" : "OFF",
-        ),
-        n: snapshot.policyRuleCount,
-      }),
-    ),
-  );
-  return lines;
-}
-
-function padCol(text: string, width: number): string {
-  const plain = stripAnsi(text);
-  if (plain.length >= width) return truncateToWidth(text, width, "…", true);
-  return text + " ".repeat(width - plain.length);
-}
-
-
-function formatK(value: number): string {
-  if (value >= 1000) return `${Math.round(value / 1000)}k`;
-  return String(value);
 }
 
 export function filterDeckRoutes(query: string): DeckRoute[] {
