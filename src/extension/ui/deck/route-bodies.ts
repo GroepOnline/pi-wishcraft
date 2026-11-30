@@ -16,7 +16,6 @@ import { filterMotions, GALLERY_CATEGORIES, previewStrip } from "../../../motion
 import { getMotion } from "../../../motion/catalog.ts";
 import { STRUCTURAL_PRESET_NAMES } from "../../../config/types.ts";
 import { searchAppearanceConfig } from "./appearance-search.ts";
-import { renderSkillWizard } from "../../skills/workbench.ts";
 import {
   appearanceDisplayName,
   getStructuralPreset,
@@ -29,25 +28,8 @@ import {
   portsTableLines,
   summarizePorts,
 } from "../../../segments/ports.ts";
-import type { DeckNavState, DeckSessionSnapshot, DeckSkillRow } from "./types.ts";
+import type { DeckNavState, DeckSessionSnapshot } from "./types.ts";
 
-/**
- * Review status as a single glyph: a bracketed word ate a third of the row
- * and pushed the idea text into a mid-word ellipsis.
- */
-function ideaStatusBadge(status: string): string {
-  if (status === "done") return tr("deck.ideas.statusDone", "✓");
-  if (status === "in-progress") return tr("deck.ideas.statusDoing", "▸");
-  return tr("deck.ideas.statusIdea", "·");
-}
-
-export function filterSkillRows(skills: readonly DeckSkillRow[], query: string): DeckSkillRow[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...skills];
-  return skills.filter((skill) =>
-    `${skill.name} ${skill.category} ${skill.description}`.toLowerCase().includes(q),
-  );
-}
 
 /**
  * Live signal preview for the appearance route: renders the candidate
@@ -213,62 +195,6 @@ function composerLines(
   return lines;
 }
 
-export function skillsWorkbenchLines(
-  snapshot: DeckSessionSnapshot,
-  state: DeckNavState,
-  width: number,
-  theme?: Theme,
-): string[] {
-  if (state.skillWizard) {
-    const paint = theme ?? { fg: (_color: string, text: string) => text };
-    return renderSkillWizard(paint as Theme, width, state.skillWizard);
-  }
-  const query = state.route === "skills" ? state.searchQuery : "";
-  const rows = filterSkillRows(snapshot.skills, query);
-  const cursor = Math.min(state.selectedSkill, Math.max(0, rows.length - 1));
-  const selected = rows[cursor];
-  if (state.skillCreate) {
-    return [
-      "NEW SKILL",
-      `Name: ${state.skillCreateName}_`,
-      "Writes ~/.pi/agent/skills/<name>/SKILL.md from the standard template.",
-      "type a name · enter create · esc cancel",
-    ];
-  }
-  const lines = [
-    `WORKBENCH · ${snapshot.skillsTotal} skills · ${snapshot.skillsWarnings} ${
-      snapshot.skillsWarnings === 1 ? "warning" : "warnings"
-    }`,
-    "↑↓ select · enter insert · n new skill",
-  ];
-  if (rows.length === 0) {
-    lines.push(query ? "No skills match this search" : "No skills loaded");
-    return lines;
-  }
-  const start = Math.max(0, cursor - 4);
-  const end = Math.min(rows.length, start + 8);
-  for (let i = start; i < end; i++) {
-    const skill = rows[i]!;
-    const marker = i === cursor ? "→" : " ";
-    const mark = skill.status === "ok" ? "✓" : skill.status === "fail" ? "✗" : "!";
-    const spark = "#".repeat(Math.min(6, skill.usage)) + "·".repeat(Math.max(0, 6 - Math.min(6, skill.usage)));
-    lines.push(`${marker}${mark} ${skill.name} · ${skill.category} ${spark}`);
-  }
-  if (selected) {
-    lines.push("");
-    lines.push(
-      theme
-        ? `${theme.fg("muted", selected.category.padEnd(8))} ${theme.fg(
-            selected.status === "ok" ? "success" : "warning",
-            `[${selected.status}]`,
-          )}`
-        : `${selected.category} [${selected.status}]`,
-    );
-    lines.push(selected.description || "No description");
-  }
-  return lines;
-}
-
 const IDEA_WINDOW = 8;
 const GUARDRAIL_MAX = 10;
 
@@ -303,6 +229,16 @@ export function filteredIdeas(
  * cursor (the window *is* the scroll — ↑↓ moves it), and bounded so a long
  * queue cannot grow the frame past the screen.
  */
+/**
+ * Review status as a single glyph: a bracketed word ate a third of the row
+ * and pushed the idea text into a mid-word ellipsis.
+ */
+function ideaStatusBadge(status: string): string {
+  if (status === "done") return tr("deck.ideas.statusDone", "✓");
+  if (status === "in-progress") return tr("deck.ideas.statusDoing", "▸");
+  return tr("deck.ideas.statusIdea", "·");
+}
+
 export function ideasLines(
   snapshot: DeckSessionSnapshot,
   state: DeckNavState,

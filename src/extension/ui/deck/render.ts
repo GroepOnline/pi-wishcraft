@@ -29,8 +29,8 @@ import {
   guardrailLines,
   ideasLines,
   motionGalleryLines,
-  skillsWorkbenchLines,
 } from "./route-bodies.ts";
+import { skillsWorkbenchLines } from "./skills-body.ts";
 
 /**
  * The Deck receives a width but no viewport height, so the frame bounds its own

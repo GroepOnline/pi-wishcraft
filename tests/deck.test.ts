@@ -12,7 +12,7 @@ import {
   filterDeckRoutes,
   renderDeckFrame,
 } from "../src/extension/ui/deck/render.ts";
-import { filterSkillRows } from "../src/extension/ui/deck/route-bodies.ts";
+import { filterSkillRows } from "../src/extension/ui/deck/skills-body.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
@@ -261,4 +261,17 @@ test("appearance route lists structural bases with a cursor", () => {
   assert.match(body, /Lanternwake/);
   assert.match(body, /enter apply/i);
   assert.match(body, /→/);
+});
+
+test("skills rows show a run count, not a hash-bar spark", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    96,
+    snapshot,
+    { ...navState, route: "skills", selectedNav: 2 },
+    DEFAULT_SHORTCUTS,
+  ).join("\n");
+  assert.match(lines, /wishcraft-tui/);
+  assert.match(lines, /4×/, "usage renders as a count");
+  assert.doesNotMatch(lines, /####/, "no fake progress bar");
 });
