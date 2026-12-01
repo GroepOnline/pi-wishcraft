@@ -98,14 +98,6 @@
     ],
     "hub-to-leaf": [],
     "standalone-to-src": [],
-    "src-to-extension-leaf": [
-      "src/config/structural-presets.ts -> src/extension/contrib/appearance.ts",
-      "src/render/v2-entry.ts -> src/extension/contrib/registry.ts",
-      "src/studio/actions.ts -> src/extension/skills/skill-doctor.ts",
-      "src/studio/actions.ts -> src/extension/skills/skill-templates.ts",
-      "src/studio/component.ts -> src/extension/skills/skill-registry.ts",
-      "src/studio/list.ts -> src/extension/skills/skill-registry.ts",
-      "src/studio/open.ts -> src/extension/skills/skill-registry.ts"
-    ]
+    "src-to-extension-leaf": []
   }
 }

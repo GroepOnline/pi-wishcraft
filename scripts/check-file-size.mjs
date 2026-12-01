@@ -39,8 +39,6 @@ export const SCAN_DIRS = ["src", "bash-mode", "queue"];
 // entries for new files — a new file over the limit should be split before it
 // lands, not exempted.
 export const GRANDFATHERED = new Map([
-  // src/extension/skills/skill-registry.ts — discovery + usage ledger + body IO; split pending.
-  ["src/extension/skills/skill-registry.ts", 557],
   // queue/store.ts — persistence class + normalizers + parsers; split pending.
   ["queue/store.ts", 555],
   // src/extension/ui/deck/component.ts — deck component factory for all routes; split pending.

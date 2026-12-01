@@ -8,7 +8,8 @@ import {
   filterListRows,
 } from "./list.ts";
 import { resolveReferences, type ResolvedReference } from "./inspect.ts";
-import { readSkillBody, type SkillEntry, type SkillUsage } from "../extension/skills/skill-registry.ts";
+import { readSkillBody } from "../skills/body.ts";
+import type { SkillEntry, SkillUsage } from "../skills/types.ts";
 import type { AdvicePane } from "./advice-pane.ts";
 import type { AdviseMode } from "./advise/prompts.ts";
 import {

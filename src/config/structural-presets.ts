@@ -13,7 +13,7 @@ import type { MotionEvent } from "../motion/types.ts";
 import { STRUCTURAL_PRESET_NAMES } from "./types.ts";
 
 import { defaultMotionFor } from "../motion/catalog.ts";
-import { resolveAppearance } from "../extension/contrib/appearance.ts";
+import { resolveAppearance } from "../contrib/appearance.ts";
 import { STRUCTURAL_PRESETS } from "./structural-preset-table.ts";
 
 export { STRUCTURAL_PRESET_NAMES };

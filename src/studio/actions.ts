@@ -12,8 +12,8 @@ import {
   SkillNameError,
   writeSkillFromTemplate,
   type SkillTemplateId,
-} from "../extension/skills/skill-templates.ts";
-import { collectSkillDoctorInputs, diagnoseSkills } from "../extension/skills/skill-doctor.ts";
+} from "../skills/templates.ts";
+import { collectSkillDoctorInputs, diagnoseSkills } from "../skills/doctor.ts";
 
 export type StudioAction =
   | {

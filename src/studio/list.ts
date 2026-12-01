@@ -4,7 +4,7 @@
  * and provide a substring filter used by the filter mode in studio state.
  */
 
-import type { SkillCategory, SkillEntry } from "../extension/skills/skill-registry.ts";
+import type { SkillCategory, SkillEntry } from "../skills/types.ts";
 
 export interface ListRow {
   name: string;
