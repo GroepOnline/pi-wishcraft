@@ -102,13 +102,7 @@
       "src/extension/core/state.ts -> src/extension/shortcuts/shortcuts-config.ts",
       "src/extension/core/state.ts -> src/extension/welcome/welcome-control.ts"
     ],
-    "standalone-to-src": [
-      "bash-mode/editor.ts -> src/extension/core/debug-log.ts",
-      "bash-mode/editor.ts -> src/shortcuts/matching.ts",
-      "bash-mode/history.ts -> src/extension/core/debug-log.ts",
-      "bash-mode/history.ts -> src/paths/agent-dirs.ts",
-      "queue/store.ts -> src/paths/agent-dirs.ts"
-    ],
+    "standalone-to-src": [],
     "src-to-extension-leaf": [
       "src/config/structural-presets.ts -> src/extension/contrib/appearance.ts",
       "src/render/v2-entry.ts -> src/extension/contrib/registry.ts",

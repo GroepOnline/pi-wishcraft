@@ -6,8 +6,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { getAgentPath, getHomeDir } from "../src/paths/agent-dirs.ts";
-import { debugLog } from "../src/extension/core/debug-log.ts";
+import { getAgentPath, getHomeDir } from "./paths.ts";
+import { debugLog } from "./debug-log.ts";
 
 interface PersistedHistoryEntry {
   command: string;

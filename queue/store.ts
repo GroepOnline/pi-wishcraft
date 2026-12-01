@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { getAgentPath } from "../src/paths/agent-dirs.ts";
+import { getAgentPath } from "./paths.ts";
 import type {
   CreateQueueItemInput,
   IdeaReviewStatus,
