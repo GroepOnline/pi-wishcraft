@@ -294,7 +294,9 @@ test("ASCII idle remains a static marker even when ambient animation is active",
   signal.tick = 48;
   const later = activityRail(signal, true, 120);
 
-  assert.equal(first, "------.-----");
+  // Compact idle marker (see the rail-width note in motion-rail.ts): the point
+  // of this test is that it stays static, not how wide it is.
+  assert.equal(first, "---.--");
   assert.equal(later, first);
 });
 
