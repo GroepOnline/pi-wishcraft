@@ -1,0 +1,41 @@
+tests/lifecycle-leak.test.ts
+  s_0f6d2c6c408237::t_2af9b6a1d42a21 1-141
+src/extension/core/state.ts
+  s_0f6d2c6c408237::t_b55adf83646d96 25,101
+src/extension/core/types.ts
+  s_0f6d2c6c408237::t_f87932ed243fdd 3,52-57
+src/extension/session/session-compaction-events.ts
+  s_0f6d2c6c408237::t_a44719786a25a1 1-89
+src/extension/session/session-context-events.ts
+  s_0f6d2c6c408237::t_483a53357e6f9a 1-137
+src/extension/session/session-lifecycle.ts
+  s_0f6d2c6c408237::t_7f53fc86e9fbee 4-19,24-29
+src/extension/session/session-shutdown.ts
+  s_0f6d2c6c408237::t_f58a8b80bdcc9b 1-57
+src/extension/session/session-start.ts
+  s_0f6d2c6c408237::t_e63e0ac82e0ef5 1-161
+src/extension/session/session-stream-events.ts
+  s_0f6d2c6c408237::t_3af8fabfbbe5ff 1-160
+src/extension/session/startup-welcome.ts
+  s_0f6d2c6c408237::t_c44919e3aaa460 1-11
+tests/peer-guard.test.ts
+  s_0f6d2c6c408237::t_5fc5d19f01642e 385-386,388,393
+tests/remaining-regressions.test.ts
+  s_0f6d2c6c408237::t_7c304584487b2c 14-15,17,226-230,232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "17bbf512ee4594623dddf57bf3070c00e57f790d",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
