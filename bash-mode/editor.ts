@@ -7,7 +7,7 @@ import {
   matchesKey,
 } from "@earendil-works/pi-tui";
 import type { AutocompleteProvider } from "@earendil-works/pi-tui";
-import { matchesConfiguredShortcut } from "../src/shortcuts/matching.ts";
+import { matchesConfiguredShortcut } from "./matching.ts";
 import { getOneOffBashCommandContext } from "./completion.ts";
 import {
   DEFAULT_EDITOR_BOUNDARY_SHORTCUTS,
@@ -30,7 +30,7 @@ import type {
   BashModeEditorOptions,
   GhostSuggestion,
 } from "./types.ts";
-import { debugLog } from "../src/extension/core/debug-log.ts";
+import { debugLog } from "./debug-log.ts";
 
 const BRACKETED_PASTE_START = "\x1b[200~";
 const BRACKETED_PASTE_END = "\x1b[201~";
