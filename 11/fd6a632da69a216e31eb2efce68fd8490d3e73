@@ -1,0 +1,23 @@
+src/render/motion-rail.ts
+  s_0f6d2c6c408237::t_f2428cd03cb879 119-123
+tests/motion-smoothness.test.ts
+  s_0f6d2c6c408237::t_5d65d3c3aecab0 134-136
+tests/signal.test.ts
+  s_0f6d2c6c408237::t_1544440afa4754 297-299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11fd6a632da69a216e31eb2efce68fd8490d3e73",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
