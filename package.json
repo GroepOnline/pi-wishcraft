@@ -7,6 +7,10 @@
   "engines": {
     "node": ">=22.19"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "minimatch": "^11.0.3"
+  },
   "files": [
     "*.ts",
     "*.md",
