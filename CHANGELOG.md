@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-12-01
+
 ### Added
 - **The status bar has a right lane.** Preset `default` has always declared one (`token_in … time_spent`), but `buildStatusLineParts` pushed those ids into `primary`, so tokens, cost, context and time trailed the model name and the row below the editor stayed empty. `buildStatusLineParts` now returns a separate `right` lane, `computeLaneLayout` reserves up to 45% of the top row for it (a long branch name can no longer eat the status side) and pins it to the edge when `rightAlign` is set. `paintLayout` measures the gap from the painted strings, so the separator is never counted twice and the row lands exactly on the width: 72/100/140 columns render 72/100/140 wide.
 - **`scripts/statusline-preview.mjs`** renders the bar offline at any width (`bun scripts/statusline-preview.mjs 60 100 140`, `NO_COLOR=1` for plain text), so spacing, glyph and label tuning is a one-second loop instead of a live session.
