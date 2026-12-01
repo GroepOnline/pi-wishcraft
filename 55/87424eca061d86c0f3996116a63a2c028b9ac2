@@ -1,0 +1,40 @@
+src/render/layout.ts
+  s_0f6d2c6c408237::t_8c5ec6e83fcea5 136-138,140-142,146,164-184,189-195
+  s_0f6d2c6c408237::t_96831778ed2fd6 11-13,31-37,59,61-62,95-98,100,113,131-135,139,143,196-198,207-208,210-211,213-215,218-219,229,236
+src/render/paint.ts
+  s_0f6d2c6c408237::t_c970365d5f845e 20-23,35-57,64,83
+src/render/v2-adapter.ts
+  s_0f6d2c6c408237::t_c8a7828feb6eeb 19-20,54,68-69
+src/render/v2-entry.ts
+  s_0f6d2c6c408237::t_60bc4f2880cfb1 76-77,102,122-134,153,169,172-173
+src/segments/usage.ts
+  s_0f6d2c6c408237::t_449726e8b98648 112,291-293
+src/theme/icons.ts
+  s_0f6d2c6c408237::t_22615dee23f820 79-82,93-98
+tests/bash-mode.test.ts
+  s_0f6d2c6c408237::t_7f2fd84d1b7c84 148
+tests/context-estimate.test.ts
+  s_0f6d2c6c408237::t_0feed883aed86b 415,426
+tests/remaining-regressions.test.ts
+  s_0f6d2c6c408237::t_01ca133ffac742 212
+tests/status-bar-layout.test.ts
+  s_0f6d2c6c408237::t_0837bccb113ed6 17,24-25,28-33,36,43-44,46-47,57-58,61-63
+tests/usage-display.test.ts
+  s_0f6d2c6c408237::t_60fb5d3e0e3bb1 101,163,182,201,220,238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5587424eca061d86c0f3996116a63a2c028b9ac2",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
