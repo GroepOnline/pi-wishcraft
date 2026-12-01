@@ -14,36 +14,37 @@ import { gitSegment } from "../src/segments/core.ts";
 
 const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
-test("right-aligned lanes pin the secondary line to the right edge", () => {
+test("right-aligned lanes pin the right side to the top row's edge", () => {
   const segments: V2Segment[] = [
     { id: "model", text: "gpt-5.6-sol", priority: 10 },
     { id: "cost", text: "$0.46", priority: 5 },
   ];
   const out = renderPowerlineV2(segments, 40, {
     primary: ["model"],
-    secondary: ["cost"],
+    right: ["cost"],
+    secondary: [],
     rightAlign: true,
   });
-  // The primary line stays a left-anchored chip row; the secondary line (below
-  // the editor) is what gets pushed to the right edge.
-  assert.equal(strip(out.topContent), "gpt-5.6-sol");
-  const secondary = strip(out.secondaryContent);
-  assert.equal(secondary.length, 40, `expected ${secondary.length} to be 40`);
-  assert.equal(secondary.trimStart(), "$0.46");
-  assert.equal(secondary.startsWith(" "), true);
+  // One row: the left lane starts at column 0, the right lane ends at the edge.
+  assert.equal(strip(out.secondaryContent), "");
+  const top = strip(out.topContent);
+  assert.equal(top.length, 40, `expected ${top.length} to be 40`);
+  assert.ok(top.startsWith("gpt-5.6-sol"), top);
+  assert.ok(top.endsWith("$0.46"), top);
 });
 
-test("without rightAlign the secondary line keeps the old packed behaviour", () => {
+test("without rightAlign the right lane trails the left lane", () => {
   const segments: V2Segment[] = [
     { id: "model", text: "gpt-5.6-sol", priority: 10 },
     { id: "cost", text: "$0.46", priority: 5 },
   ];
   const out = renderPowerlineV2(segments, 40, {
     primary: ["model"],
-    secondary: ["cost"],
+    right: ["cost"],
+    secondary: [],
   });
-  assert.equal(strip(out.topContent), "gpt-5.6-sol");
-  assert.equal(strip(out.secondaryContent), "$0.46");
+  assert.equal(strip(out.topContent), "gpt-5.6-sol | $0.46");
+  assert.equal(strip(out.secondaryContent), "");
 });
 
 test("right-align never falls back to negative padding on a tight width", () => {
@@ -53,14 +54,13 @@ test("right-align never falls back to negative padding on a tight width", () => 
   ];
   const out = renderPowerlineV2(segments, 12, {
     primary: ["model"],
-    secondary: ["cost"],
+    right: ["cost"],
+    secondary: [],
     rightAlign: true,
   });
-  // Only `$0.46` fits; it still lands on the right edge and never gets a
-  // negative or doubled gap.
-  const secondary = strip(out.secondaryContent);
-  assert.equal(secondary.length, 12);
-  assert.equal(secondary.trimStart(), "$0.46");
+  // Only `$0.46` fits; with no left lane to align against it starts at column 0
+  // and never gets a negative or doubled gap.
+  assert.equal(strip(out.topContent), "$0.46");
 });
 
 const ctxFor = (ahead: number, behind: number): Parameters<typeof gitSegment.render>[0] =>

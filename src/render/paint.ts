@@ -17,8 +17,10 @@ export interface PaintedLayout {
   widthClass: "small" | "medium" | "wide";
   primaryRowCount?: number;
   secondaryRowCount?: number;
-  /** Spaces before the first secondary segment (right alignment). */
-  rightPad?: number;
+  /** Width the top row is aligned against (right alignment). */
+  alignWidth?: number;
+  /** How many top-row segments belong to the right lane. */
+  rightCount?: number;
 }
 
 const RESET = "\x1b[0m";
@@ -30,12 +32,36 @@ export function paintLane(lane: PaintedLane): string {
 export function paintLayout(layout: PaintedLayout, separator: string): string {
   const rows = layout.primaryRowCount ?? 1;
   const sepPad = " ".repeat(visibleWidth(separator));
+  // Right alignment turns the unused tail of the top row into one gap, so the
+  // right lane sits on the edge instead of trailing the left lane. The pad is
+  // measured from the painted strings, so the separator is never counted twice.
+  const laneBreak = layout.primary.length - (layout.rightCount ?? 0);
+  const laneWidth = (lanes: PaintedLane[]): number =>
+    lanes.reduce((sum, lane, i) => {
+      const w = Math.max(
+        ...lane.text.split("\n").map((line) => visibleWidth(line)),
+      );
+      return sum + (i === 0 ? w : visibleWidth(separator) + w);
+    }, 0);
+  const rightPad =
+    (layout.alignWidth ?? 0) > 0 && laneBreak > 0 && laneBreak < layout.primary.length
+      ? " ".repeat(
+          Math.max(
+            0,
+            layout.alignWidth! -
+              laneWidth(layout.primary.slice(0, laneBreak)) -
+              visibleWidth(separator) -
+              laneWidth(layout.primary.slice(laneBreak)),
+          ),
+        )
+      : "";
   const out: string[] = [];
   for (let r = 0; r < rows; r++) {
     const rowOut: string[] = [];
     for (let i = 0; i < layout.primary.length; i++) {
       if (i > 0 && r === 0) rowOut.push(separator);
       if (i > 0 && r > 0) rowOut.push(sepPad);
+      if (i === laneBreak && r === 0 && rightPad) rowOut.push(rightPad);
       rowOut.push(paintLaneRow(layout.primary[i]!, r));
     }
     out.push(rowOut.join(""));
@@ -46,7 +72,6 @@ export function paintLayout(layout: PaintedLayout, separator: string): string {
 export function paintSecondary(layout: PaintedLayout, separator: string): string {
   const rows = layout.secondaryRowCount ?? 1;
   const sepPad = " ".repeat(visibleWidth(separator));
-  const rightPad = " ".repeat(Math.max(0, layout.rightPad ?? 0));
   const out: string[] = [];
   for (let r = 0; r < rows; r++) {
     const rowOut: string[] = [];
@@ -55,9 +80,7 @@ export function paintSecondary(layout: PaintedLayout, separator: string): string
       if (i > 0 && r > 0) rowOut.push(sepPad);
       rowOut.push(paintLaneRow(layout.secondary[i]!, r));
     }
-    // The secondary string is the same row without the left lane, so its right
-    // alignment starts at column zero.
-    out.push(rightPad + rowOut.join(""));
+    out.push(rowOut.join(""));
   }
   return out.join("\n");
 }

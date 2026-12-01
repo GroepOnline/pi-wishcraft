@@ -73,6 +73,8 @@ function styledSeparator(separator: string): string {
 export interface StatusLineParts {
   segments: V2Segment[];
   primary: string[];
+  /** Right side of the top row, pinned to the edge instead of trailing `primary`. */
+  right: string[];
   secondary: string[];
 }
 
@@ -97,6 +99,7 @@ export function buildStatusLineParts(
 
   const segments: V2Segment[] = [];
   const primary: string[] = [];
+  const right: string[] = [];
 
   const pushSegment = (id: StatusLineSegmentId, priority: number): void => {
     try {
@@ -116,7 +119,19 @@ export function buildStatusLineParts(
   segments.push({ id: "signal", text: "", priority: 5_000 });
   primary.push("signal");
 
-  merged.rightSegments.forEach((id, i) => pushSegment(id, 1_000 - i));
+  // Right-lane ids travel separately from `primary` so the layout can pin them to
+  // the right edge; pushing them into `primary` is what made the bar a single
+  // growing line.
+  merged.rightSegments.forEach((id, i) => {
+    try {
+      const rendered = renderSegment(id, ctx);
+      if (!rendered.visible || !rendered.content) return;
+      segments.push({ id, text: rendered.content, priority: 1_000 - i });
+      right.push(id);
+    } catch {
+      // Same per-segment fault boundary as the other lanes.
+    }
+  });
   contributedTexts(ctx).forEach((text, i) => {
     const id = `contrib:${i}`;
     segments.push({ id, text, priority: 900 - i });
@@ -135,7 +150,7 @@ export function buildStatusLineParts(
     }
   });
 
-  return { segments, primary, secondary };
+  return { segments, primary, right, secondary };
 }
 
 /** Pure assembly: cached parts + fresh rail text → painted strings. */
@@ -151,9 +166,11 @@ export function composeStatusLine(
   const separatorGlyph = getSeparator(options.separatorStyle).left;
   return renderPowerlineV2(segments, width, {
     primary: parts.primary,
+    right: parts.right,
     secondary: parts.secondary,
     separator: styledSeparator(separatorGlyph),
-    ...(options.rightAlign === true ? { rightAlign: true } : {}),
+    // Default on: the right lane is the status side of the bar.
+    rightAlign: options.rightAlign !== false,
   });
 }
 

@@ -98,7 +98,7 @@ test("context_pct defaults to the full tokens/window rendering", () => {
   );
 
   const rendered = renderSegment("context_pct", ctx);
-  assert.equal(stripAnsi(rendered.content), "◫ 12k/200k (6.2%) AC ░░░░░░░░");
+  assert.equal(stripAnsi(rendered.content), "◫ 6% 12k/200k A ░░░░░░░░");
 });
 
 test("context_pct percent format renders a bare rounded percentage", () => {
@@ -160,7 +160,7 @@ test("cache_read defaults to raw token count", () => {
   );
 
   const rendered = renderSegment("cache_read", ctx);
-  assert.equal(stripAnsi(rendered.content), "cache in: 12k");
+  assert.equal(stripAnsi(rendered.content), "⟳ 12k");
 });
 
 test("cache_read percent format renders the cache hit rate", () => {
@@ -179,7 +179,7 @@ test("cache_read percent format renders the cache hit rate", () => {
   );
 
   const rendered = renderSegment("cache_read", ctx);
-  assert.equal(stripAnsi(rendered.content), "cache 80%");
+  assert.equal(stripAnsi(rendered.content), "⟳ 80%");
 });
 
 test("cache_read both format renders raw token count and cache hit rate", () => {
@@ -198,7 +198,7 @@ test("cache_read both format renders raw token count and cache hit rate", () => 
   );
 
   const rendered = renderSegment("cache_read", ctx);
-  assert.equal(stripAnsi(rendered.content), "cache in: 8.0k (80%)");
+  assert.equal(stripAnsi(rendered.content), "⟳ 8.0k (80%)");
 });
 
 test("cache_read percent and both formats handle zero input without NaN", () => {
@@ -217,7 +217,7 @@ test("cache_read percent and both formats handle zero input without NaN", () => 
   );
   assert.equal(
     stripAnsi(renderSegment("cache_read", percentCtx).content),
-    "cache 100%",
+    "⟳ 100%",
   );
 
   const bothCtx = createSegmentContext(
@@ -235,7 +235,7 @@ test("cache_read percent and both formats handle zero input without NaN", () => 
   );
   assert.equal(
     stripAnsi(renderSegment("cache_read", bothCtx).content),
-    "cache in: 5 (100%)",
+    "⟳ 5 (100%)",
   );
 
   const hidden = createSegmentContext({ cache_read: { format: "both" } });

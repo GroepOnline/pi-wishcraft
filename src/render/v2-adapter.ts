@@ -16,6 +16,8 @@ export interface V2Segment extends LayoutSegment {}
 
 export interface V2LaneConfig {
   primary: string[];
+  /** Right side of the top row; pinned to the edge when `rightAlign` is set. */
+  right?: string[];
   secondary: string[];
   /** Separator between painted lanes; styled separators carry ANSI. */
   separator?: string;
@@ -49,6 +51,7 @@ export function renderPowerlineV2(
   const separator = config.separator ?? SEPARATOR;
   const layout = computeLaneLayout(segments, width, {
     primary: config.primary,
+    right: config.right ?? [],
     secondary: config.secondary,
     separator,
     maxWidth: width,
@@ -62,7 +65,8 @@ export function renderPowerlineV2(
     widthClass: layout.widthClass,
     primaryRowCount: layout.primaryRowCount,
     secondaryRowCount: layout.secondaryRowCount,
-    rightPad: layout.rightPad,
+    rightCount: layout.rightCount,
+    alignWidth: config.rightAlign === true ? width : 0,
   };
 
   return {

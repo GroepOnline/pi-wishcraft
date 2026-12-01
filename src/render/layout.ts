@@ -8,6 +8,9 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 
 export type WidthClass = "small" | "medium" | "wide";
 
+/** Ceiling on the share of the top row the right lane may reserve. */
+const RIGHT_LANE_MAX_SHARE = 0.45;
+
 export interface LayoutSegment {
   id: string;
   text: string;
@@ -25,6 +28,13 @@ export interface LayoutSegment {
 
 export interface LayoutConfig {
   primary: string[];
+  /**
+   * Right side of the top row (tokens, cost, context, time). Kept apart from
+   * `primary` so it can be pinned to the right edge instead of growing out of
+   * the left lane, and apart from `secondary`, which is the row below the
+   * editor.
+   */
+  right?: string[];
   secondary: string[];
   separator: string;
   maxWidth: number;
@@ -46,8 +56,10 @@ export interface LayoutResult {
   primaryRowCount: number;
   /** Max visual row count across rendered secondary segments (>=1). */
   secondaryRowCount: number;
-  /** Spaces inserted before the first secondary segment to reach the right edge. */
+  /** Spaces inserted before the first right-lane segment to reach the right edge. */
   rightPad: number;
+  /** How many of the painted top-row segments belong to the right lane. */
+  rightCount: number;
 }
 
 function widthClassFor(width: number): WidthClass {
@@ -80,8 +92,12 @@ function segmentHeight(seg: LayoutSegment): number {
   return Math.max(1, nonEmpty.length);
 }
 
-function laneFor(seg: LayoutSegment, config: LayoutConfig): "primary" | "secondary" | null {
+function laneFor(
+  seg: LayoutSegment,
+  config: LayoutConfig,
+): "primary" | "right" | "secondary" | null {
   if (config.primary.includes(seg.id)) return "primary";
+  if (config.right?.includes(seg.id)) return "right";
   if (config.secondary.includes(seg.id)) return "secondary";
   return null;
 }
@@ -94,6 +110,7 @@ export function computeLaneLayout(
   const cap = Math.max(0, Math.min(width, config.maxWidth));
   const separatorWidth = visibleWidth(config.separator);
   const primary: LayoutSegment[] = [];
+  const right: LayoutSegment[] = [];
   const secondary: LayoutSegment[] = [];
   const dropped: LayoutSegment[] = [];
   // Sort by priority desc once; then assign by lane membership and width.
@@ -111,9 +128,22 @@ export function computeLaneLayout(
     railWidth > 0 && cap - (railWidth + separatorWidth) >= RAIL_MIN_REMAINDER
       ? railWidth + separatorWidth
       : 0;
-  const primaryCap = Math.max(0, cap - reservedRail);
+  // The right lane is the status side of the bar, so it gets a reserved share of
+  // the top row instead of the leftovers of a long branch name. Capped so it can
+  // never crowd the left lane out on a narrow terminal.
+  const rightIds = config.right ?? [];
+  const rightNatural = rightIds.reduce((sum, id) => {
+    const seg = segments.find((candidate) => candidate.id === id);
+    const w = seg ? segmentLineWidth(seg) : 0;
+    return w > 0 ? sum + (sum === 0 ? w : separatorWidth + w) : sum;
+  }, 0);
+  const rightReserve = config.rightAlign === true && rightNatural > 0
+    ? Math.min(rightNatural, Math.floor(cap * RIGHT_LANE_MAX_SHARE))
+    : 0;
+  const primaryCap = Math.max(0, cap - reservedRail - rightReserve);
 
   let primaryUsed = 0;
+  let rightUsed = 0;
   let secondaryUsed = 0;
   for (const seg of sorted) {
     const lane = laneFor(seg, config);
@@ -131,19 +161,41 @@ export function computeLaneLayout(
     }
     const w = segmentLineWidth(seg);
     // Each lane owns its own budget: a primary segment must not push a
-    // secondary segment off the line. Separator width is charged only when
-    // a segment follows another in the same lane. The primary budget excludes
-    // the reserved rail slot so the line never overflows the terminal.
-    const used = lane === "primary" ? primaryUsed : secondaryUsed;
-    const laneCap = lane === "primary" ? primaryCap : cap;
-    const addedWidth = used === 0 ? w : separatorWidth + w;
+    // secondary segment off the line. The right lane shares the top row with the
+    // primary lane, so it spends what is left of that row after the rails and the
+    // separators already used there. Separator width is charged only when a
+    // segment follows another in the same lane. The primary budget excludes the
+    // reserved rail slot so the line never overflows the terminal.
+    const used =
+      lane === "primary"
+        ? primaryUsed
+        : lane === "right"
+          ? primaryUsed + rightUsed
+          : secondaryUsed;
+    // The right lane shares the top row but not the primary budget: it may use
+    // everything the rail does not reserve.
+    const laneCap =
+      lane === "secondary" ? cap : lane === "right" ? cap - reservedRail : primaryCap;
+    const addedWidth =
+      lane === "right" && rightUsed > 0
+        ? separatorWidth + w
+        : used === 0
+          ? w
+          : separatorWidth + w;
     if (used + addedWidth > laneCap) {
       dropped.push(seg);
       continue;
     }
-    (lane === "primary" ? primary : secondary).push(seg);
-    if (lane === "primary") primaryUsed += addedWidth;
-    else secondaryUsed += addedWidth;
+    if (lane === "primary") {
+      primary.push(seg);
+      primaryUsed += addedWidth;
+    } else if (lane === "right") {
+      right.push(seg);
+      rightUsed += addedWidth;
+    } else {
+      secondary.push(seg);
+      secondaryUsed += addedWidth;
+    }
   }
 
   // Honor the original primary/secondary order in the config so callers
@@ -152,16 +204,19 @@ export function computeLaneLayout(
   primary.sort((a, b) => (primaryOrder.get(a.id) ?? 0) - (primaryOrder.get(b.id) ?? 0));
   const secondaryOrder = new Map(config.secondary.map((id, i) => [id, i]));
   secondary.sort((a, b) => (secondaryOrder.get(a.id) ?? 0) - (secondaryOrder.get(b.id) ?? 0));
+  const rightOrder = new Map((config.right ?? []).map((id, i) => [id, i]));
+  right.sort((a, b) => (rightOrder.get(a.id) ?? 0) - (rightOrder.get(b.id) ?? 0));
 
-  // The secondary lane renders on its own row below the editor, so it is aligned
-  // against the full width, not against the primary lane. Negative padding is
-  // never an option.
+  // Right alignment pins the right lane to the edge of the top row: the space the
+  // left lane did not use becomes one gap. Negative padding is never an option.
   const rightPad =
-    config.rightAlign === true && secondary.length > 0
-      ? Math.max(0, cap - secondaryUsed)
+    config.rightAlign === true && right.length > 0
+      // rightUsed already carries the separator it needed.
+      ? Math.max(0, cap - primaryUsed - rightUsed)
       : 0;
 
-  const primaryRowCount = primary.reduce(
+  const topRow = [...primary, ...right];
+  const primaryRowCount = topRow.reduce(
     (m, s) => Math.max(m, segmentHeight(s)),
     1,
   );
@@ -171,12 +226,13 @@ export function computeLaneLayout(
   );
 
   return {
-    primary,
+    primary: topRow,
     secondary,
     dropped,
     widthClass: widthClassFor(width),
     primaryRowCount,
     secondaryRowCount,
     rightPad,
+    rightCount: right.length,
   };
 }

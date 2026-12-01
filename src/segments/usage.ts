@@ -109,7 +109,7 @@ export const contextPctSegment: StatusLineSegment = {
         ? `${approx}${Math.round(contextPercent)}%`
         : "?"
       : hasKnown
-        ? `${approx}${formatTokens(contextTokens)}/${formatTokens(contextWindow)} (${contextPercent.toFixed(1)}%)${autoIcon}`
+        ? `${approx}${Math.round(contextPercent)}% ${formatTokens(contextTokens)}/${formatTokens(contextWindow)}${autoIcon}`
         : `?/${formatTokens(contextWindow)}`;
 
     // Icon outside color, text inside - use semantic colors for thresholds
@@ -288,9 +288,9 @@ export const cacheReadSegment: StatusLineSegment = {
       content = [icons.cache, hitRate].filter(Boolean).join(" ");
       return { content: colorHitRate(ctx, rate, content), visible: true };
     }
-    const tokens = [icons.cache, icons.input, formatTokens(cacheRead)]
-      .filter(Boolean)
-      .join(" ");
+    // One mark, not two: `⟳ ↑ 96k` spent a second icon saying what the cache
+    // mark already says.
+    const tokens = [icons.cache, formatTokens(cacheRead)].filter(Boolean).join(" ");
     content = format === "both" ? `${tokens} (${hitRate})` : tokens;
     return { content: color(ctx, "tokens", content), visible: true };
   },

@@ -412,7 +412,7 @@ test("context_pct marks the estimate with ~ and unknown context with ?", () => {
   });
   assert.equal(
     stripAnsi(renderSegment("context_pct", approximate).content),
-    "◫ ~1.1k/100k (1.1%) AC ░░░░░░░░",
+    "◫ ~1% 1.1k/100k A ░░░░░░░░",
   );
 
   const measured = segmentCtx({
@@ -423,7 +423,7 @@ test("context_pct marks the estimate with ~ and unknown context with ?", () => {
   });
   assert.equal(
     stripAnsi(renderSegment("context_pct", measured).content),
-    "◫ 1.1k/100k (1.1%) AC ░░░░░░░░",
+    "◫ 1% 1.1k/100k A ░░░░░░░░",
   );
 
   const unknown = segmentCtx({ contextWindow: 100000 });
