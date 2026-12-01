@@ -207,12 +207,17 @@ test("boundaries: auditBoundaries buckets edges by class", () => {
 
 // --- live end-to-end (mirrors audit-gate.test.ts' live gate run) ------------
 
-test("ci guardrails: the file-size gate and boundary audit run green on this tree", () => {
+test("ci guardrails: the file-size gate and boundary ratchet run green on this tree", () => {
   for (const script of ["check-file-size.mjs", "check-boundaries.mjs"]) {
     const out = execFileSync(process.execPath, [join(root, "scripts", script)], {
       cwd: root,
       encoding: "utf8",
     });
-    assert.match(out, script === "check-file-size.mjs" ? /gate OK/ : /Boundary audit/);
+    // check-boundaries became a ratchet: its green line names the tolerated count
+    // instead of the old informational "Boundary audit" heading.
+    assert.match(
+      out,
+      script === "check-file-size.mjs" ? /gate OK/ : /Boundary ratchet OK/,
+    );
   }
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Boundary audit — informational, not a gate.
+// Boundary audit — a ratchet gate, like check-file-size.mjs.
 //
 // `bun run circular` (madge) proves the import graph is acyclic, but cycles are
 // not the layering rule this repository is organized around. AGENTS.md makes
@@ -16,12 +16,17 @@
 //                            leaf, the same coupling smell across
 //                            the directory boundary
 //
-// This script re-measures those classes against the current tree and prints
-// every edge, grouped so the aggregation hubs stand out. It exits 0 even when
-// it finds violations: the inventory is paying-down debt, and gating on the
-// absolute count would fail today. The file-size gate (check-file-size.mjs)
-// and madge are the gates; this audit is the map for the cleanup lanes. If a
-// class ever reaches zero, wiring `runAudit` into a gate is a one-line change.
+// This script re-measures those classes against the current tree and compares
+// them with `scripts/boundaries-baseline.json`:
+//
+//   - an edge that is not in the baseline fails the gate ("new coupling"),
+//   - an edge in the baseline that the tree no longer has fails too, because a
+//     stale baseline silently stops describing reality and lets the same edge
+//     come back unnoticed,
+//   - `--update` rewrites the baseline from the tree (the only way to raise it).
+//
+// Edges are keyed by `importer -> target`, not by line number: moving code must
+// not churn the baseline, only changing the import graph may.
 //
 // Sanctioned edges are not flagged: leaf -> core is the designed direction,
 // index.ts is the package barrel, and external/node: specifiers never resolve
@@ -31,7 +36,7 @@
 // Run it directly (`node scripts/check-boundaries.mjs`) or via
 // `bun run boundaries`. The CI lane is `boundaries` in .github/workflows/test.yml.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -248,6 +253,84 @@ function printClass(entry, edges) {
   console.log("");
 }
 
+/** Stable baseline key for one edge: the pair, never the line number. */
+export function edgeKey(edge) {
+  return `${edge.importer} -> ${edge.target}`;
+}
+
+/**
+ * Compare the measured edges against the recorded baseline.
+ *
+ * Returns the drift in both directions: `added` edges are new coupling that the
+ * gate must reject, `removed` edges are paid-down debt that the baseline must
+ * drop. A class that reached zero therefore fails as `removed` until its entry
+ * is cleared, which is what keeps the baseline honest.
+ */
+export function compareToBaseline(classes, baseline) {
+  const added = [];
+  const removed = [];
+  for (const entry of VIOLATION_CLASSES) {
+    const current = new Set((classes.get(entry.id) ?? []).map(edgeKey));
+    const recorded = new Set(baseline.classes?.[entry.id] ?? []);
+    for (const key of current) {
+      if (!recorded.has(key)) added.push({ classId: entry.id, key });
+    }
+    for (const key of recorded) {
+      if (!current.has(key)) removed.push({ classId: entry.id, key });
+    }
+  }
+  return { added, removed, ok: added.length === 0 && removed.length === 0 };
+}
+
+/** Serialise the current tree as a baseline document. */
+export function buildBaseline(classes) {
+  const out = {};
+  for (const entry of VIOLATION_CLASSES) {
+    out[entry.id] = (classes.get(entry.id) ?? []).map(edgeKey).sort();
+  }
+  return {
+    "$comment": "Boundary edges the gate tolerates, one array per violation class. Paying one down means deleting its line here in the same commit: a stale entry fails the gate, so this file cannot drift out of date.",
+    version: 1,
+    classes: out,
+  };
+}
+
+function readBaseline(file) {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new Error(`cannot read ${file}: ${error.message}`);
+  }
+}
+
+function printDrift(label, drift) {
+  if (drift.length === 0) return;
+  console.log(label);
+  for (const item of drift) console.log(`  ${item.classId}: ${item.key}`);
+  console.log("");
+}
+
+export function runGate(rootDir = root, baselinePath = path.join(root, "scripts", "boundaries-baseline.json")) {
+  const corpus = readCorpus(rootDir);
+  const classes = auditBoundaries(corpus);
+  const baseline = readBaseline(baselinePath);
+  const drift = compareToBaseline(classes, baseline);
+  if (drift.ok) {
+    // Count only the gated classes: src-to-hub is context, not debt.
+    const total = VIOLATION_CLASSES.reduce(
+      (sum, entry) => sum + (classes.get(entry.id) ?? []).length,
+      0,
+    );
+    console.log(`Boundary ratchet OK: ${total} tolerated edge(s) across ${VIOLATION_CLASSES.length} classes.`);
+    return 0;
+  }
+  console.error("Boundary ratchet FAILED");
+  printDrift("new coupling (add the import to the hub, or lower the baseline deliberately):", drift.added);
+  printDrift("paid-down debt still in the baseline (delete these lines):", drift.removed);
+  console.error("Run `bun run boundaries --update` only when the new edges are intended.");
+  return 1;
+}
+
 export function runAudit(rootDir = root, out = console.log) {
   const corpus = readCorpus(rootDir);
   const classes = auditBoundaries(corpus);
@@ -273,7 +356,20 @@ function isDirectEntrypoint() {
 
 if (isDirectEntrypoint()) {
   try {
-    runAudit();
+    if (process.argv.includes("--update")) {
+      const corpus = readCorpus();
+      const baseline = buildBaseline(auditBoundaries(corpus));
+      writeFileSync(
+        path.join(root, "scripts", "boundaries-baseline.json"),
+        JSON.stringify(baseline, null, 2) + "\n",
+      );
+      const total = Object.values(baseline.classes).reduce((sum, edges) => sum + edges.length, 0);
+      console.log(`Boundary baseline updated: ${total} tolerated edge(s).`);
+    } else if (process.argv.includes("--report")) {
+      runAudit();
+    } else {
+      process.exitCode = runGate();
+    }
   } catch (error) {
     console.error(`boundary audit: cannot scan the tree: ${error.message}`);
     process.exit(2);
