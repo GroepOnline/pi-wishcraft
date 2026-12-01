@@ -1,0 +1,27 @@
+.github/actions/bun-setup/action.yml
+  s_0f6d2c6c408237::t_56e37a4ea2bf84 20
+.github/workflows/deprecate-old-name.yml
+  s_0f6d2c6c408237::t_d1fadbdab89f05 17
+.github/workflows/preview.yml
+  s_0f6d2c6c408237::t_4c08f9384c4feb 19
+.github/workflows/release.yml
+  s_0f6d2c6c408237::t_c0085a27f1d62c 62,137,140,169,209,220,235
+.github/workflows/test.yml
+  s_0f6d2c6c408237::t_3b259c234cf0c4 26,42,52,62,67,82,92,105,115,125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ace81b790ff01f6a37d6741e7e82f7982aca646e",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
