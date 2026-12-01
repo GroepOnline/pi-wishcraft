@@ -1,0 +1,35 @@
+tests/standalone-boundary-parity.test.ts
+  s_0f6d2c6c408237::t_35f2514f0368bc 1-87
+bash-mode/debug-log.ts
+  s_0f6d2c6c408237::t_e49041383f17c0 1-10
+bash-mode/editor.ts
+  s_0f6d2c6c408237::t_ff3fb77e6825ff 10,33
+bash-mode/history.ts
+  s_0f6d2c6c408237::t_88d14797eb4b73 9-10
+bash-mode/matching.ts
+  s_0f6d2c6c408237::t_1f74d6642791a3 1-62
+bash-mode/paths.ts
+  s_0f6d2c6c408237::t_b454b2caf7e605 1-51
+queue/paths.ts
+  s_0f6d2c6c408237::t_070ef66a5b1b73 1-42
+queue/store.ts
+  s_0f6d2c6c408237::t_24fec239511944 12
+scripts/boundaries-baseline.json
+  s_0f6d2c6c408237::t_e760ecbc8887be 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ab3fee22aa13dd0556b31189fb44f175b43218e",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
