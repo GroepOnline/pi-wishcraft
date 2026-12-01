@@ -1,0 +1,26 @@
+tests/boundaries-ratchet.test.ts
+  s_0f6d2c6c408237::t_27cb4118f0fda6 1-127
+  s_0f6d2c6c408237::t_e849baadcb31d4 128-132
+scripts/boundaries-baseline.json
+  s_0f6d2c6c408237::t_b7ec5103e2cfda 1-122
+scripts/check-boundaries.mjs
+  s_0f6d2c6c408237::t_5785a15165037f 2,19-29,39,256-333,359-372
+tests/ci-guardrails.test.ts
+  s_0f6d2c6c408237::t_4b8a05f7638bfa 210,216-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ec28321189da266cbbe60343509389f89b948d1e",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
