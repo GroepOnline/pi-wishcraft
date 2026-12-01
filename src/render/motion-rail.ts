@@ -116,7 +116,11 @@ export function renderActivity(
   const track = ascii ? "-" : "─";
   // A footer rail is state indication, not a hero animation. Keep it readable
   // on wide terminals and leave enough room for actual operational segments.
-  const railWidth = Math.max(12, Math.min(22, Math.round(width * 0.1)));
+  const activeRailWidth = Math.max(12, Math.min(22, Math.round(width * 0.1)));
+  // At rest there is nothing to indicate, and a 22-cell dashed track reads as a
+  // progress bar that got stuck. Idle keeps a compact marker; the wide track
+  // returns the moment there is motion to show.
+  const railWidth = runtime.active ? activeRailWidth : Math.min(6, activeRailWidth);
   const def = getMotion(runtime.motionId);
   const direction = def?.generator?.direction === "reverse" ? "reverse" : "forward";
   const ease = def?.generator?.ease ?? "linear";
