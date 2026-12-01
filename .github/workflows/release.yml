@@ -59,7 +59,7 @@ jobs:
       actions: write
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -134,10 +134,10 @@ jobs:
       # OIDC-only publish dies with ENEEDAUTH. See RELEASE.md.
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org" # writes .npmrc with ${NODE_AUTH_TOKEN}
@@ -166,7 +166,7 @@ jobs:
           sha256sum ./*.tgz > SHA256SUMS
           cat SHA256SUMS
       - name: Upload artifact evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v4
         with:
           name: pi-wishcraft-${{ github.ref_name }}
           path: |
@@ -206,7 +206,7 @@ jobs:
             exit 1
           fi
           echo "tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0
         with:
           ref: ${{ steps.rel.outputs.tag }}
           fetch-depth: 0
@@ -217,7 +217,7 @@ jobs:
           SHA="$(git rev-parse HEAD)"
           echo "PI_WISHCRAFT_BUILD_SHA=${SHA}" >> "$GITHUB_ENV"
           printf '{"source_sha":"%s"}\n' "$SHA" > build-stamp.json
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version: 24
       - uses: ./.github/actions/bun-setup
@@ -232,7 +232,7 @@ jobs:
           sha256sum ./*.tgz > SHA256SUMS
           cat SHA256SUMS
       - name: Upload artifact evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v4
         with:
           name: pi-wishcraft-${{ steps.rel.outputs.tag }}
           path: |
