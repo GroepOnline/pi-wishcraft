@@ -22,6 +22,7 @@ import {
   EDITOR_STATUS_DEFER_MS,
   STATUS_RENDER_DEBOUNCE_MS,
 } from "./constants.ts";
+import { SessionScope } from "../../core/disposable.ts";
 import type { RuntimeState } from "./types.ts";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -97,6 +98,7 @@ export function createRuntimeState(
     enabled: true,
     sessionStartTime: Date.now(),
     sessionGeneration: 0,
+    sessionScope: new SessionScope(0),
     currentCtx: null,
     footerDataRef: null,
     getThinkingLevelFn: null,

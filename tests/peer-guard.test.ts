@@ -382,12 +382,14 @@ test("the /vibe call site fails with the guard's message, not a TypeError", () =
 });
 
 test("session lifecycle surfaces the warning through the UI", () => {
+  // The start handler owns the notify after the lifecycle split; the composer no
+  // longer holds handler bodies.
   const source = readFileSync(
-    join(root, "src", "extension", "session", "session-lifecycle.ts"),
+    join(root, "src", "extension", "session", "session-start.ts"),
     "utf8",
   );
   assert.ok(
     source.includes("maybeNotifyPeerGuard(ctx)"),
-    "session-lifecycle.ts must notify the operator at session start",
+    "session-start.ts must notify the operator at session start",
   );
 });

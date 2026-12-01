@@ -1,5 +1,6 @@
 import type { ReadonlyFooterDataProvider } from "@earendil-works/pi-coding-agent";
 
+import type { SessionScope } from "../../core/disposable.ts";
 import type { BashModeSettings } from "../../../bash-mode/types.ts";
 import type { BashTranscriptStore } from "../../../bash-mode/transcript.ts";
 import type { BashCompletionEngine } from "../../../bash-mode/completion.ts";
@@ -48,6 +49,12 @@ export interface RuntimeState {
   enabled: boolean;
   sessionStartTime: number;
   sessionGeneration: number;
+  /**
+   * Resources owned by the current session (timers, subscriptions, hooks). The
+   * start handler opens a fresh scope and registers what it creates; shutdown
+   * disposes it LIFO so nothing outlives the session it belongs to.
+   */
+  sessionScope: SessionScope;
   currentCtx: any;
   footerDataRef: ReadonlyFooterDataProvider | null;
   getThinkingLevelFn: (() => string) | null;

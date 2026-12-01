@@ -53,8 +53,6 @@ export const GRANDFATHERED = new Map([
   ["src/config/preset-table.ts", 531],
   // src/extension/settings/config-diagnostics.ts — detector internals beside orchestrator; split pending.
   ["src/extension/settings/config-diagnostics.ts", 512],
-  // src/extension/session/session-lifecycle.ts — composition wiring; split only when next touched.
-  ["src/extension/session/session-lifecycle.ts", 494],
   // src/extension/queue/queue-integration.ts — capture/delivery/pick/handoff mixed; split pending.
   ["src/extension/queue/queue-integration.ts", 474],
   // bash-mode/editor.ts — editor class + bracketed-paste handling; split pending.
