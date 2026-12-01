@@ -20,7 +20,22 @@ import {
   formatPeerGuardWarning,
 } from "../core/peer-guard.ts";
 
-export default function powerlineFooter(pi: ExtensionAPI) {
+/**
+ * Leaf behaviours the hub needs at construction, supplied by the package barrel.
+ *
+ * `index.ts` is the one module allowed to reach every leaf, so the wiring lives
+ * there and arrives here as an argument — `activate.ts` is itself a leaf and may
+ * not import sibling leaves.
+ */
+export interface ActivationDeps {
+  readStashedPromptHistory: () => string[];
+  dismissWelcome: (rt: unknown, ctx: unknown) => void;
+}
+
+export default function powerlineFooter(
+  pi: ExtensionAPI,
+  deps: ActivationDeps,
+) {
   // peerDependencies are "*" by contract, so the manifest cannot express the
   // real SDK floor. Check the imported symbol set up front and say what is
   // missing, instead of letting an under-floor host fail at first use.
@@ -38,7 +53,10 @@ export default function powerlineFooter(pi: ExtensionAPI) {
   registerCustomSegments(config.segments);
   registerCustomPresets(config.presets);
 
-  const rt = createRuntimeState(startupSettings);
+  const rt = createRuntimeState(startupSettings, {
+    readStashedPromptHistory: deps.readStashedPromptHistory,
+    dismissWelcome: (runtime, ctx) => deps.dismissWelcome(runtime, ctx),
+  });
   rt.queueStore.setSentRetentionMs(config.queue.retentionHours * 60 * 60 * 1000);
 
   registerSessionLifecycle(pi, rt);

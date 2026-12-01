@@ -13,7 +13,7 @@ import {
 } from "../../config/powerline-config.ts";
 import { getDefaultColors } from "../../theme/theme.ts";
 import { getGitStatus } from "../../git/status.ts";
-import { getQueueContext } from "../queue/queue-context.ts";
+import { getQueueContext } from "./queue-context.ts";
 import { getUsageTokenTotal } from "../../usage/ledger.ts";
 import { resolveDisplayContextUsage } from "../../usage/context.ts";
 import type { SessionAssistantUsage } from "../../usage/ledger.ts";

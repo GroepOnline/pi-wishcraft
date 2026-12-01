@@ -1,12 +1,8 @@
-import { currentQueueContext } from "../../../queue/store.ts";
-
-export function getQueueSessionId(ctx: any): string | undefined {
-  const sessionId = ctx.sessionManager?.getSessionId?.();
-  return typeof sessionId === "string" && sessionId.trim()
-    ? sessionId
-    : undefined;
-}
-
-export function getQueueContext(ctx: any) {
-  return currentQueueContext(ctx.cwd ?? process.cwd(), getQueueSessionId(ctx));
-}
+/**
+ * Compatibility shim.
+ *
+ * The adapter lives in the hub now (`../core/queue-context.ts`) because
+ * `core/segment-context.ts` needs it and the hub may not import a leaf. Leaf code
+ * may keep importing this path; hub code imports the real module.
+ */
+export { getQueueContext, getQueueSessionId } from "../core/queue-context.ts";
