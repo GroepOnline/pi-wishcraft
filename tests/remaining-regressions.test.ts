@@ -11,8 +11,10 @@ import {
 import { renderSegment } from "../src/segments/index.ts";
 import type { SegmentContext } from "../src/config/types.ts";
 
+// The agent_end handler moved out of session-lifecycle.ts into its own module when
+// the lifecycle was split; the guard assertion follows the code, not the filename.
 const source = readFileSync(
-  new URL("../src/extension/session/session-lifecycle.ts", import.meta.url),
+  new URL("../src/extension/session/session-stream-events.ts", import.meta.url),
   "utf-8",
 );
 const originalNerdFonts = process.env.POWERLINE_NERD_FONTS;
@@ -221,8 +223,13 @@ test("startup welcome predicate respects powerline.welcome false", () => {
   assert.equal(shouldShowStartupWelcome("startup", true), true);
   assert.equal(shouldShowStartupWelcome("startup", false), false);
   assert.equal(shouldShowStartupWelcome("resume", true), false);
+  // The startup-welcome wiring lives in the start handler module after the split.
+  const startSource = readFileSync(
+    new URL("../src/extension/session/session-start.ts", import.meta.url),
+    "utf-8",
+  );
   assert.match(
-    source,
+    startSource,
     /setupCustomEditor\(pi, rt, ctx\);\r?\n\s+if \(shouldShowStartupWelcome\(event\.reason, config\.welcome\)\)/,
   );
 });
