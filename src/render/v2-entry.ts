@@ -23,7 +23,7 @@ import type {
 } from "../config/types.ts";
 import { mergeSegmentsWithCustomItems } from "../config/powerline-config.ts";
 import { renderSegment } from "../segments/index.ts";
-import { getContributedSignalSources } from "../extension/contrib/registry.ts";
+import { getContributedSignalSources } from "../contrib/registry.ts";
 import { getSeparator } from "../theme/separators.ts";
 import { ansi, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
 import { renderActivity } from "./motion-rail.ts";

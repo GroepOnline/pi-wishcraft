@@ -11,9 +11,9 @@ import {
   getSkillUsage,
   invalidateSkillCache,
   loadSkillStudioCatalog,
-  readSkillBody,
   type SkillEntry,
-} from "../extension/skills/skill-registry.ts";
+} from "../skills/catalog.ts";
+import { readSkillBody } from "../skills/body.ts";
 import { runStudioAction } from "./actions.ts";
 import { createAdvicePane, advicePaneInsert } from "./advice-pane.ts";
 import { createStudioComponent } from "./component.ts";
