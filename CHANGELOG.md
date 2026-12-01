@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Added
+- **The status bar has a right lane.** Preset `default` has always declared one (`token_in … time_spent`), but `buildStatusLineParts` pushed those ids into `primary`, so tokens, cost, context and time trailed the model name and the row below the editor stayed empty. `buildStatusLineParts` now returns a separate `right` lane, `computeLaneLayout` reserves up to 45% of the top row for it (a long branch name can no longer eat the status side) and pins it to the edge when `rightAlign` is set. `paintLayout` measures the gap from the painted strings, so the separator is never counted twice and the row lands exactly on the width: 72/100/140 columns render 72/100/140 wide.
+- **`scripts/statusline-preview.mjs`** renders the bar offline at any width (`bun scripts/statusline-preview.mjs 60 100 140`, `NO_COLOR=1` for plain text), so spacing, glyph and label tuning is a one-second loop instead of a live session.
+- **Truecolor preview frames.** The contributor preview now paints Deck, Signal and welcome in 256-colour chrome as well as truecolor.
+- **One craft vocabulary across every Deck route**, with skill rows that read as status instead of a fake progress bar.
+
+### Fixed
+- **`↑2 ↓0` is gone.** The git segment prints only the ahead/behind side that has commits; the zero side spent width on a number that is zero almost always.
+- **ASCII icons are marks, not words.** `dir`, `in:`, `out:`, `cache in:`, `id` and `AC` spent width without adding information — one mark per lane now (`↑ ↓ ⟳ A`), and the folder/session/host words are gone.
+- **`cache_read` printed two marks for one field** (`⟳ ↑ 96k`).
+- **Context leads with the percentage it is coloured by**: `◫ 47% 94k/200k A ▓▓▓▓░░░░` instead of `◫ 94k/200k (47.0%) AC ▓▓▓▓░░░░`.
+- **The Signal rail keeps its reserved slot** instead of being dropped at ordinary widths by a long model name or session title.
+- **The welcome frame closes** whatever the bottom line turns out to be.
+
+### Changed
+- **Dependency audit is clean, not exempted.** `cross-spawn@7.0.6` arrived twice, both times transitively (`@earendil-works/pi-coding-agent@1.5.0`, `@earendil-works/pi-mcp@1.5.0`), inside `GHSA-ghv9-86vm-4v8m`. `bun overrides` pin `cross-spawn ^7.1.2` (one copy at 7.1.2) and `minimatch ^11.0.3` (clears `GHSA-g3hv-75wg-m249` through the madge dev chain). `audit-baseline.json` stays `accepted: []`; `bun audit` reports **no vulnerabilities** and madge still walks 227 files with 0 cycles.
+- **GitHub Actions move to node24 runtimes.** `actions/cache` v4 → v5.1.0 and `actions/upload-artifact` v4 → v5.0.0 in the composite `bun-setup` and the release lane; `actions/checkout` normalised to the v7.0.1 SHA and `actions/setup-node` to v7.1.0, both pinned.
+- **Structural splits along existing seams.** `route-bodies.ts` → `skills-body.ts` (skills workbench + filter ownership) and the home body out of the route switch; `skillsWorkbenchLines` lost its three nested ternaries to `skillRowLine()` + `skillGlyph()`.
+
 ## [1.28.0] - 2026-11-21
 
 ### Fixed
