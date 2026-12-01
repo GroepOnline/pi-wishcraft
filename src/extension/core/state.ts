@@ -12,12 +12,7 @@ import { createRenderScheduler } from "../../render/timer.ts";
 import { MotionScheduler, policyFromEnvironment } from "../../motion/index.ts";
 import { createPowerlinePaint } from "../../motion/paint.ts";
 import { createSignalRuntime } from "../../signal/controller.ts";
-import {
-  resolveShortcutConfig,
-  parseBashModeSettings,
-} from "../shortcuts/shortcuts-config.ts";
-import { readPersistedStashHistory } from "../history/stash-history.ts";
-import { dismissWelcome } from "../welcome/welcome-control.ts";
+import { resolveShortcutConfig, parseBashModeSettings } from "./shortcuts-config.ts";
 import {
   EDITOR_STATUS_DEFER_MS,
   STATUS_RENDER_DEBOUNCE_MS,
@@ -85,9 +80,29 @@ export function normalizePreset(value: unknown): StatusLinePreset | null {
 // Runtime state
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Leaf behaviours the hub needs at construction time, injected instead of
+ * imported.
+ *
+ * `core/` is the hub: it may not import an extension leaf (AGENTS.md, enforced by
+ * `bun run boundaries`). Reading the persisted stash history and dismissing the
+ * welcome overlay are leaf jobs, so the wiring point — `activate.ts`, which is
+ * allowed to reach both — hands them in. The defaults keep a bare
+ * `createRuntimeState(settings)` working (tests, previews) with the same
+ * observable behaviour a fresh session has: no restored stash, no overlay to
+ * dismiss.
+ */
+export interface RuntimeStateDeps {
+  readStashedPromptHistory?: () => string[];
+  dismissWelcome?: (rt: RuntimeState, ctx: unknown) => void;
+}
+
 export function createRuntimeState(
   startupSettings: Record<string, unknown>,
+  deps: RuntimeStateDeps = {},
 ): RuntimeState {
+  const readStashedPromptHistory = deps.readStashedPromptHistory ?? (() => []);
+  const dismissWelcome = deps.dismissWelcome ?? (() => {});
   const resolvedShortcuts = resolveShortcutConfig(startupSettings);
   const bashModeSettings = parseBashModeSettings(
     startupSettings,
@@ -119,7 +134,7 @@ export function createRuntimeState(
     turnStartedAt: null,
     showLastPrompt: true,
     stashedEditorText: null,
-    stashedPromptHistory: readPersistedStashHistory(),
+    stashedPromptHistory: readStashedPromptHistory(),
     currentEditor: null,
     costAlertNotified: false,
     tokenBudgetNotifiedLevel: 0,

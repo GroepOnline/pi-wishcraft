@@ -96,12 +96,7 @@
       "src/extension/welcome/welcome-integration.ts -> src/extension/queue/queue-context.ts",
       "src/extension/welcome/welcome-integration.ts -> src/extension/settings/settings-io.ts"
     ],
-    "hub-to-leaf": [
-      "src/extension/core/segment-context.ts -> src/extension/queue/queue-context.ts",
-      "src/extension/core/state.ts -> src/extension/history/stash-history.ts",
-      "src/extension/core/state.ts -> src/extension/shortcuts/shortcuts-config.ts",
-      "src/extension/core/state.ts -> src/extension/welcome/welcome-control.ts"
-    ],
+    "hub-to-leaf": [],
     "standalone-to-src": [],
     "src-to-extension-leaf": [
       "src/config/structural-presets.ts -> src/extension/contrib/appearance.ts",
