@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-01
+
 ### Changed
 - **The hub no longer imports leaves.** `core/` reached four leaf modules: the shortcut settings parser and the queue-context adapter moved into the hub (both already depended on `core/`, so the direction was simply backwards, and both keep a re-export shim for existing leaf importers), while the stash-history read and the welcome dismissal are now injected through `RuntimeStateDeps` — wired in `index.ts`, the one module allowed to reach every leaf. §2b: 4 edges → 0.
 - **A compact idle Signal rail.** The rail used its full active width (12–22 cells of dashed track) at rest, which reads as a progress bar that stopped; idle now keeps a small marker and the wide track returns when there is motion to indicate.
