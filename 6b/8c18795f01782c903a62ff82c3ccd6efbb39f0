@@ -1,0 +1,35 @@
+index.ts
+  s_0f6d2c6c408237::t_f73b814278e1c1 1-4,10-20
+scripts/boundaries-baseline.json
+  s_0f6d2c6c408237::t_b2d692e8671121 99
+src/extension/core/queue-context.ts
+  s_0f6d2c6c408237::t_a1e033e7fde12d 1-19
+src/extension/core/segment-context.ts
+  s_0f6d2c6c408237::t_2b1028b47202c5 16
+src/extension/core/shortcuts-config.ts
+  s_0f6d2c6c408237::t_13828426db313c 1-364
+src/extension/core/state.ts
+  s_0f6d2c6c408237::t_78f7b558d85486 15,83-99,102,104-105,137
+src/extension/queue/queue-context.ts
+  s_0f6d2c6c408237::t_89d981bd3fac24 1-8
+src/extension/session/activate.ts
+  s_0f6d2c6c408237::t_126275884a0aa9 23-38,56-59
+src/extension/shortcuts/shortcuts-config.ts
+  s_0f6d2c6c408237::t_edf3b13b4d9cf4 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b8c18795f01782c903a62ff82c3ccd6efbb39f0",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
