@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- **`src` domains no longer import extension leaves — the boundary work is done.** `src/studio` reached five skill-leaf modules and `src/config`/`src/render` reached the contribution registry; all of it was pure logic parked in a leaf that a `src` domain needs. The shared half now lives in `src/skills/` (types, body, catalog, usage ledger, global registry, doctor diagnosis, templates) and `src/contrib/` (appearance, signal/deck registries, types), while the extension keeps the overlay/clipboard/editor halves and re-exports every moved symbol from its old path. The registries are re-exported rather than copied, so plugins register into the same instance. `writeSkillFromTemplate` no longer invalidates the skill cache itself — a `src` module reaching an extension cache is the same edge in reverse, so the caller does it.
+- **All three gated boundary classes are at zero**: hub→leaf, standalone→src and src→extension-leaf. Only the long-tail leaf→leaf class remains (92), and the ratchet baseline is down from 108 to 92 tolerated edges.
+- **`skill-registry.ts` leaves the size grandfather list** (its data layer moved; the shim is 27 lines) and the new `catalog.ts` was split under the 450-line convention instead of being grandfathered: 12 → 11.
+
 ## [1.31.0] - 2026-12-01
 
 ### Changed
