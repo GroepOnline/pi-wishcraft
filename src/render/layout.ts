@@ -28,6 +28,13 @@ export interface LayoutConfig {
   secondary: string[];
   separator: string;
   maxWidth: number;
+  /**
+   * Pin the last secondary segment to the right edge (cap - 1). The status bar is
+   * read at both ends: model/path/git on the left, tokens/cost/context/time on
+   * the right. Without this the right lane is left-packed and has to grow toward
+   * the right edge one segment at a time.
+   */
+  rightAlign?: boolean;
 }
 
 export interface LayoutResult {
@@ -39,6 +46,8 @@ export interface LayoutResult {
   primaryRowCount: number;
   /** Max visual row count across rendered secondary segments (>=1). */
   secondaryRowCount: number;
+  /** Spaces inserted before the first secondary segment to reach the right edge. */
+  rightPad: number;
 }
 
 function widthClassFor(width: number): WidthClass {
@@ -144,6 +153,14 @@ export function computeLaneLayout(
   const secondaryOrder = new Map(config.secondary.map((id, i) => [id, i]));
   secondary.sort((a, b) => (secondaryOrder.get(a.id) ?? 0) - (secondaryOrder.get(b.id) ?? 0));
 
+  // The secondary lane renders on its own row below the editor, so it is aligned
+  // against the full width, not against the primary lane. Negative padding is
+  // never an option.
+  const rightPad =
+    config.rightAlign === true && secondary.length > 0
+      ? Math.max(0, cap - secondaryUsed)
+      : 0;
+
   const primaryRowCount = primary.reduce(
     (m, s) => Math.max(m, segmentHeight(s)),
     1,
@@ -160,5 +177,6 @@ export function computeLaneLayout(
     widthClass: widthClassFor(width),
     primaryRowCount,
     secondaryRowCount,
+    rightPad,
   };
 }

@@ -199,7 +199,10 @@ export const gitSegment: StatusLineSegment = {
 
     // Upstream ahead/behind commit counts (only meaningful with an upstream).
     if (opts.showAheadBehind !== false && (ahead > 0 || behind > 0)) {
-      const aheadBehind = color(ctx, "separator", `↑${ahead} ↓${behind}`);
+      // Only the side that has commits: `↑2 ↓0` spends width on a zero that is
+      // zero most of the time.
+      const counts = [ahead > 0 ? `↑${ahead}` : "", behind > 0 ? `↓${behind}` : ""].filter(Boolean);
+      const aheadBehind = color(ctx, "separator", counts.join(" "));
       content += content ? ` ${aheadBehind}` : aheadBehind;
     }
 

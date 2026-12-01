@@ -36,6 +36,12 @@ export interface StatusLineV2Options {
   ascii?: boolean;
   layout?: StatusLineLayout | null;
   disabledSegments?: StatusLineSegmentId[];
+  /**
+   * Pin the secondary lane to the right edge. It renders on its own row below the
+   * editor, so left-packed segments float mid-terminal instead of reading as the
+   * status side of the bar.
+   */
+  rightAlign?: boolean;
 }
 
 const ANSI_CONTROL_RE =
@@ -147,6 +153,7 @@ export function composeStatusLine(
     primary: parts.primary,
     secondary: parts.secondary,
     separator: styledSeparator(separatorGlyph),
+    ...(options.rightAlign === true ? { rightAlign: true } : {}),
   });
 }
 

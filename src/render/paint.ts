@@ -17,6 +17,8 @@ export interface PaintedLayout {
   widthClass: "small" | "medium" | "wide";
   primaryRowCount?: number;
   secondaryRowCount?: number;
+  /** Spaces before the first secondary segment (right alignment). */
+  rightPad?: number;
 }
 
 const RESET = "\x1b[0m";
@@ -44,6 +46,7 @@ export function paintLayout(layout: PaintedLayout, separator: string): string {
 export function paintSecondary(layout: PaintedLayout, separator: string): string {
   const rows = layout.secondaryRowCount ?? 1;
   const sepPad = " ".repeat(visibleWidth(separator));
+  const rightPad = " ".repeat(Math.max(0, layout.rightPad ?? 0));
   const out: string[] = [];
   for (let r = 0; r < rows; r++) {
     const rowOut: string[] = [];
@@ -52,7 +55,9 @@ export function paintSecondary(layout: PaintedLayout, separator: string): string
       if (i > 0 && r > 0) rowOut.push(sepPad);
       rowOut.push(paintLaneRow(layout.secondary[i]!, r));
     }
-    out.push(rowOut.join(""));
+    // The secondary string is the same row without the left lane, so its right
+    // alignment starts at column zero.
+    out.push(rightPad + rowOut.join(""));
   }
   return out.join("\n");
 }

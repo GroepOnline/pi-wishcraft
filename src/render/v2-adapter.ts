@@ -19,6 +19,8 @@ export interface V2LaneConfig {
   secondary: string[];
   /** Separator between painted lanes; styled separators carry ANSI. */
   separator?: string;
+  /** Pin the secondary lane to the right edge of the terminal. */
+  rightAlign?: boolean;
 }
 
 export interface V2RenderResult {
@@ -50,6 +52,7 @@ export function renderPowerlineV2(
     secondary: config.secondary,
     separator,
     maxWidth: width,
+    ...(config.rightAlign === true ? { rightAlign: true } : {}),
   });
 
   const painted = {
@@ -59,6 +62,7 @@ export function renderPowerlineV2(
     widthClass: layout.widthClass,
     primaryRowCount: layout.primaryRowCount,
     secondaryRowCount: layout.secondaryRowCount,
+    rightPad: layout.rightPad,
   };
 
   return {
