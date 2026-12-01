@@ -31,8 +31,11 @@ test("a throwing disposer does not strand the rest", () => {
 
   assert.deepEqual(disposed, ["subscription", "timer"]);
   assert.equal(report.failures.length, 1);
-  assert.equal(report.failures[0]?.label, "broken");
-  assert.match(String((report.failures[0]?.error as Error).message), /teardown exploded/);
+  const failure = report.failures[0];
+  assert.ok(failure, "the throwing disposer must be reported");
+  assert.equal(failure.label, "broken");
+  assert.ok(failure.error instanceof Error);
+  assert.match(failure.error.message, /teardown exploded/);
   assert.equal(registry.size, 0, "the failed entry must still leave the registry");
 });
 
