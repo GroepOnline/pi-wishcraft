@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-01
+
 ### Added
 - **`DisposableRegistry` + `SessionScope`.** Every session wires timers, subscriptions, hooks and child processes onto the runtime, and teardown was one long statement list: a throw in the middle stranded the rest, and a resource added to `session_start` could silently never get a teardown line. Resources are now registered on the session's scope and disposed newest-first, fault-isolated, so a broken disposer cannot stop the others and nothing outlives the session it belongs to.
 - **Boundary ratchet gate.** `bun run boundaries` used to print the four coupling classes and exit 0. It now compares the tree against `scripts/boundaries-baseline.json` and fails in **both** directions: a new `leaf → leaf` import needs a deliberate baseline change, and an edge that was paid down fails until the baseline is lowered in the same commit.
