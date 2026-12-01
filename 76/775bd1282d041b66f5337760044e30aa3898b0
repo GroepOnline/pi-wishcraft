@@ -1,0 +1,25 @@
+.github/actions/bun-setup/action.yml
+  s_0f6d2c6c408237::t_1e2fd84f388b50 20
+.github/workflows/release.yml
+  s_0f6d2c6c408237::t_955905f3c907f4 62,137,140,169,209,220,235
+bun.lock
+  s_0f6d2c6c408237::t_bd3bf42e16dc03 23-26,252
+package.json
+  s_0f6d2c6c408237::t_6798bfb2e7f98b 10-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76775bd1282d041b66f5337760044e30aa3898b0",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
