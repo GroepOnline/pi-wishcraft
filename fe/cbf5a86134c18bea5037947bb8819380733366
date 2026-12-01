@@ -1,0 +1,67 @@
+scripts/boundaries-baseline.json
+  s_0f6d2c6c408237::t_7597ab551ef408 101
+src/config/structural-presets.ts
+  s_0f6d2c6c408237::t_b1afa93eb05a6e 16
+src/contrib/appearance.ts
+  s_0f6d2c6c408237::t_aebb47b159ab6e 1-85
+src/contrib/registry.ts
+  s_0f6d2c6c408237::t_af116c4db6eac0 1-42
+src/contrib/types.ts
+  s_0f6d2c6c408237::t_a33f2d01bf4e5f 1-20
+src/extension/contrib/appearance.ts
+  s_0f6d2c6c408237::t_76d190decd9bd4 1-14
+src/extension/contrib/registry.ts
+  s_0f6d2c6c408237::t_fa33c84634e5f9 1-15
+src/extension/contrib/types.ts
+  s_0f6d2c6c408237::t_11c7abd808c8aa 1-2
+src/extension/skills/global-registry.ts
+  s_0f6d2c6c408237::t_c7c5b3da998456 1-2
+src/extension/skills/insert-body.ts
+  s_0f6d2c6c408237::t_156af55f8c0ca1 1-20
+src/extension/skills/skill-doctor.ts
+  s_0f6d2c6c408237::t_cccd7b5f2d4205 11-27
+src/extension/skills/skill-registry.ts
+  s_0f6d2c6c408237::t_d21fa4156d4738 2-7,9-27
+src/extension/skills/skill-templates.ts
+  s_0f6d2c6c408237::t_d382a5d9121ce1 11-29,98-99
+src/render/v2-entry.ts
+  s_0f6d2c6c408237::t_b4866158609858 26
+src/skills/body.ts
+  s_0f6d2c6c408237::t_cd399f93414f03 1-20
+src/skills/catalog.ts
+  s_0f6d2c6c408237::t_d3b85cd3440af5 1-429
+src/skills/doctor.ts
+  s_0f6d2c6c408237::t_8bd1e48fe9e4cf 1-230
+src/skills/global-registry.ts
+  s_0f6d2c6c408237::t_f776a3a47cb6ab 1-63
+src/skills/templates.ts
+  s_0f6d2c6c408237::t_660b4616df7216 1-201
+src/skills/types.ts
+  s_0f6d2c6c408237::t_2cd6dbee2e8ff3 1-43
+src/skills/usage.ts
+  s_0f6d2c6c408237::t_3e82785fc251fc 1-88
+src/studio/actions.ts
+  s_0f6d2c6c408237::t_35acf234f8af97 15-16
+src/studio/component.ts
+  s_0f6d2c6c408237::t_ec9536208dc95e 11-12
+src/studio/list.ts
+  s_0f6d2c6c408237::t_7ee80585592fb7 7
+src/studio/open.ts
+  s_0f6d2c6c408237::t_073426721a2730 15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fecbf5a86134c18bea5037947bb8819380733366",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
