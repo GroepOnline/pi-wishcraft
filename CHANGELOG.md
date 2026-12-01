@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+- **`DisposableRegistry` + `SessionScope`.** Every session wires timers, subscriptions, hooks and child processes onto the runtime, and teardown was one long statement list: a throw in the middle stranded the rest, and a resource added to `session_start` could silently never get a teardown line. Resources are now registered on the session's scope and disposed newest-first, fault-isolated, so a broken disposer cannot stop the others and nothing outlives the session it belongs to.
+- **Boundary ratchet gate.** `bun run boundaries` used to print the four coupling classes and exit 0. It now compares the tree against `scripts/boundaries-baseline.json` and fails in **both** directions: a new `leaf → leaf` import needs a deliberate baseline change, and an edge that was paid down fails until the baseline is lowered in the same commit.
+
+### Changed
+- **`session-lifecycle.ts` is a 29-line composer.** Its twenty handlers now live in five event-family modules (`session-start`, `session-shutdown`, `session-context-events`, `session-stream-events`, `session-compaction-events`) plus a shared startup-welcome predicate. Handler bodies moved verbatim; registration order is unchanged. The file was 541 lines against a 543-line ceiling, so the split also takes it off the grandfather list (13 → 12).
+- **`bash-mode/` and `queue/` are actually standalone.** They imported `src/` in five places (debug-log, agent paths, the shortcut matcher). Each package now owns the helper it needs, with a parity test pinning `bash-mode`'s matcher against `src/shortcuts/matching.ts` across 25 key payloads × 16 shortcuts, so the copies cannot drift apart silently. §2c: 5 edges → 0.
+- **GitHub Actions on node24 runtimes**, with the version comments corrected: `actions/cache` v5.1.0, `actions/upload-artifact` v6.0.0 (v5.0.0 still declared `node20`), `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0, all SHA-pinned.
+
 ## [1.29.0] - 2026-12-01
 
 ### Added
