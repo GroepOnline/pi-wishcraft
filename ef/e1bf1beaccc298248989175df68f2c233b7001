@@ -1,0 +1,26 @@
+tests/idea-sigil-input.test.ts
+  s_0f6d2c6c408237::t_dc9bf782e5c45c 1-120
+  s_0f6d2c6c408237::t_8b9157780625ed 121
+src/extension/session/session-input-events.ts
+  s_0f6d2c6c408237::t_d8afd72ce9506f 1-38
+src/extension/session/session-lifecycle.ts
+  s_0f6d2c6c408237::t_c0426c07b321bb 7,28
+tests/pi-host-rpc.test.ts
+  s_0f6d2c6c408237::t_79221ef91bf717 75-79,146,181-185,353-380,385,553-590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "efe1bf1beaccc298248989175df68f2c233b7001",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
