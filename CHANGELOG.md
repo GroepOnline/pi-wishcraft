@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+- **An i18n gate that reads the real call sites.** `tr()` carries the English literal at the call site, so nothing noticed a renamed key (the entry went dead), a key with no Dutch value, or a translation that dropped a `{placeholder}`. `bun run i18n` (new CI lane, wired into `verify`) now proves coverage, zero dead keys, matching placeholder sets, and that one key does not carry two different English templates with different variables.
+- **`OperatorSurface` reaches the select overlay.** The 21 `showSelectOverlay` call sites keep the filterable TUI overlay and an RPC host gets its own dialog over the same labels; `powerline.rpcWidth` configures its width.
+- **`/signal doctor` reports the bash transport** (`pty` / `pipe-degraded`), and `CI_REQUIRE_PTY=1` makes a missing `script(1)` a hard failure instead of a silent degrade.
+- **The rail's phase is driven by the fast TPS EMA.** The displayed number stays on the 4s slow EMA while the motion uses the 800ms one, so a burst plays the authored animation faster (plus a decaying impulse) without ever raising the frame budget.
+- **A width matrix test**: every preset × 36–200 columns × colour/`NO_COLOR` × ASCII/glyph × four motion levels, asserting the painted row never exceeds the terminal.
+
+### Fixed
+- **Bash transcripts and history are private by default.** Credential shapes are masked wherever they appear (GitHub/OpenAI/Anthropic/Slack/Stripe/Google keys, AWS key ids, JWTs, `Authorization`/`x-api-key` headers, credentials in URLs, `--password`-style flags, secret-named assignments, private-key blocks), and a secret prompt arms an echo guard that stores `[redacted]` instead of the typed secret. Typed commands are redacted before they reach history. This replaces the old caveat that told operators to avoid secrets at prompts.
+- **Redundant SGR sequences are coalesced** per painted row: a 20-cell rail painted one colour sends 34 bytes instead of 224, with byte-identical visible output. Unknown sequences pass through and clear the tracked state; the terminator is never removed.
+- **Four Dutch translation defects** the new gate found: `validation.number` printed a raw `{bounds}` for the bounds-less branch, `cli.unknownSetting` printed a raw `{path}` on the read path, and `deck.home.workload` / `deck.rail.healthy` / `.warnings` / `.policy` printed a phrase plus counts where the call site passes a label.
+- **The `#` idea sigil works in every host.** Capturing lived in the custom editor, so an RPC host sent `# note` to the model — a paid turn for something the README calls a capture.
+
+### Changed
+- **`minimatch` and `ws` overrides** move to `^11.0.10` / `^8.23.1` for two high advisories published after the previous resolution.
+
 ## [1.33.0] - 2026-12-02
 
 ### Added
