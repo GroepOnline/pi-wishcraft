@@ -6,6 +6,7 @@ import {
   type LayoutConfig,
 } from "../src/render/layout.ts";
 import { paintLane, paintLayout, type PaintedLane } from "../src/render/paint.ts";
+import { stripAnsi } from "../src/tools/text.ts";
 
 const cfg: LayoutConfig = {
   primary: ["model", "context", "git", "queue"],
@@ -83,7 +84,11 @@ test("paint: paintLayout joins lanes with the configured separator", () => {
     widthClass: "wide",
   };
   const out = paintLayout(layout, " | ");
-  assert.equal(out, "grok\x1B[0m | 42%\x1B[0m");
+  // Lanes with no colour carry a redundant reset each; the coalescer drops the
+  // interior one and keeps the terminator. What the test cares about is the
+  // separator and the guarantee that the row ends reset.
+  assert.equal(stripAnsi(out), "grok | 42%");
+  assert.ok(out.endsWith("\x1B[0m"), JSON.stringify(out));
 });
 
 test("layout: empty input returns an empty layout with no thrown", () => {
