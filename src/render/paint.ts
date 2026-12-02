@@ -3,6 +3,8 @@
 
 import { visibleWidth } from "@earendil-works/pi-tui";
 
+import { coalesceSgr } from "./sgr.ts";
+
 export interface PaintedLane {
   id: string;
   text: string;
@@ -64,7 +66,9 @@ export function paintLayout(layout: PaintedLayout, separator: string): string {
       if (i === laneBreak && r === 0 && rightPad) rowOut.push(rightPad);
       rowOut.push(paintLaneRow(layout.primary[i]!, r));
     }
-    out.push(rowOut.join(""));
+    // One coalescing pass per row: a per-cell rail writes the same colour 20
+    // times, and this is the last point where the string is still ours.
+    out.push(coalesceSgr(rowOut.join("")));
   }
   return out.join("\n");
 }
@@ -80,7 +84,7 @@ export function paintSecondary(layout: PaintedLayout, separator: string): string
       if (i > 0 && r > 0) rowOut.push(sepPad);
       rowOut.push(paintLaneRow(layout.secondary[i]!, r));
     }
-    out.push(rowOut.join(""));
+    out.push(coalesceSgr(rowOut.join("")));
   }
   return out.join("\n");
 }
