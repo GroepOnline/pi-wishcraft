@@ -24,7 +24,14 @@ The managed shell is persistent for the current pi session. Command output appea
 
 Commands run under a real PTY via `script(1)` (no native dependency), so programs that read stdin work: printable input typed while a command runs is forwarded to the process, and `ctrl+c` interrupts it. SGR color survives into the transcript when the terminal supports it; `NO_COLOR` renders plain text. When `script(1)` is missing, each command degrades to plain pipe execution with a one-time warning (no color, no interactive stdin).
 
-Privacy: forwarded keystrokes echo back through the PTY into the transcript (issue #71), so typing into a password-style prompt persists it in the transcript store. The first forward per run raises an info notice; avoid secrets at interactive prompts or clear the transcript afterwards. Pasted text while a command runs goes to the child stdin too (issue #72) — it never queues silently in the editor.
+Privacy is enforced on the way into the transcript, not left to the operator (#71):
+
+- **Credential shapes are masked** wherever they appear — GitHub/OpenAI/Anthropic/Slack/Stripe/Google keys, AWS access-key ids, JWTs, `Authorization`/`x-api-key` headers, credentials embedded in URLs, `--password`/`--token`/`--api-key` flags, `*_PASSWORD=`/`*_TOKEN=` assignments, and private-key blocks. The label survives (`GITHUB_TOKEN=***`) so the transcript stays diagnosable.
+- **A secret prompt arms an echo guard.** Prompts that echo their input (`[sudo] password for …:`, `Password:`, `Enter passphrase:`) are detected, and the next non-blank line is replaced with `[redacted]` instead of being stored. The guard stops after that one line and resets per command: masking an entire `sudo` run would hide legitimate output, and a guard that hides too much gets switched off.
+- **Typed commands are redacted before they land in project history.** `psql postgres://user:pw@host` never reaches the history file with the password intact.
+- Pasted text while a command runs goes to the child stdin too (issue #72) — it never queues silently in the editor. The first forward per run still raises an info notice.
+
+Output that arrives pre-redacted by the child (e.g. a tool that masks its own secrets) is unaffected: the patterns are anchored on credential shapes, not on the word "secret".
 
 ## Shell ghost suggestions
 

@@ -387,6 +387,15 @@ export class PtyShellSession {
 
 let scriptAvailableCache: boolean | null = null;
 
+/**
+ * Is `script(1)` on PATH?
+ *
+ * `CI_REQUIRE_PTY=1` turns a missing `script(1)` into a thrown error instead of a
+ * silent degrade: a lane that promises to exercise the PTY path would otherwise
+ * pass while testing the pipe fallback, which is the failure mode this flag
+ * exists for (bash mode's forward-mode and SGR paths are only covered under a
+ * real PTY).
+ */
 export function defaultScriptAvailable(): boolean {
   if (scriptAvailableCache === null) {
     try {
@@ -394,6 +403,11 @@ export function defaultScriptAvailable(): boolean {
       scriptAvailableCache = probe.status === 0;
     } catch {
       scriptAvailableCache = false;
+    }
+    if (scriptAvailableCache === false && process.env["CI_REQUIRE_PTY"] === "1") {
+      throw new Error(
+        "CI_REQUIRE_PTY=1 but script(1) is not available: the PTY transport cannot be exercised on this runner.",
+      );
     }
   }
   return scriptAvailableCache;

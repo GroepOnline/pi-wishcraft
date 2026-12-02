@@ -193,12 +193,22 @@ export function buildDoctorReport(
   // ── Bash shell ───────────────────────────────────────────────────────────
   const shell = rt.shellSession?.state;
   const transcript = rt.bashTranscript.getSnapshot();
+  // The transport is a capability, not a detail: `pipe-degraded` means no
+  // interactive stdin, no forward mode and no SGR colour, so an operator who
+  // wonders why forwarding looks disabled gets the answer here.
+  const transport = rt.shellSession?.transport?.();
+  const transportNote =
+    transport === undefined
+      ? ""
+      : transport === "pty"
+        ? ", transport pty"
+        : ", transport pipe-degraded (no interactive stdin; forward mode off)";
   checks.push({
-    status: "ok",
+    status: transport === "pipe-degraded" ? "warn" : "ok",
     name: "bash",
-    detail: rt.bashModeActive
+    detail: (rt.bashModeActive
       ? `active — shell ${shell?.running ? "running" : "idle"}${shell?.shellName ? ` (${shell.shellName})` : ""}, transcript ${transcript.totalLines} lines`
-      : `inactive (ctrl+shift+b) — transcript ${transcript.totalLines} lines`,
+      : `inactive (ctrl+shift+b) — transcript ${transcript.totalLines} lines`) + transportNote,
   });
 
   // ── Queue store files ────────────────────────────────────────────────────
