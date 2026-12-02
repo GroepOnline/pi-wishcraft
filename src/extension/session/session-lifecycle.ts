@@ -4,6 +4,7 @@ import type { RuntimeState } from "../core/types.ts";
 import { registerSessionStart } from "./session-start.ts";
 import { registerSessionShutdown } from "./session-shutdown.ts";
 import { registerSessionContextEvents } from "./session-context-events.ts";
+import { registerSessionInputEvents } from "./session-input-events.ts";
 import { registerSessionStreamEvents } from "./session-stream-events.ts";
 import { registerSessionCompactionEvents } from "./session-compaction-events.ts";
 
@@ -24,6 +25,7 @@ export function registerSessionLifecycle(
   registerSessionStart(pi, rt);
   registerSessionShutdown(pi, rt);
   registerSessionContextEvents(pi, rt);
+  registerSessionInputEvents(pi, rt);
   registerSessionStreamEvents(pi, rt);
   registerSessionCompactionEvents(pi, rt);
 }
