@@ -12,6 +12,8 @@ import {
   truncateToWidth,
 } from "@earendil-works/pi-tui";
 
+import { createOperatorSurface, type SelectSpec } from "../../surfaces/operator-surface.ts";
+
 const NONE_VALUE = "__none__";
 
 export function overlaySelectListTheme(theme: Theme) {
@@ -96,7 +98,46 @@ function listForQuery(
   return list;
 }
 
+/**
+ * Filterable select overlay.
+ *
+ * Routed through `OperatorSurface` so the 21 call sites do not each need an RPC
+ * branch: a TUI host gets the rich overlay below, an RPC host gets the host's own
+ * dialog over the same labels. Before this, an RPC host silently got `undefined`
+ * from `ctx.ui.custom` and the command looked broken.
+ */
 export async function showSelectOverlay(
+  ctx: any,
+  title: string,
+  hint: string,
+  items: SelectItem[],
+  maxVisible: number,
+): Promise<SelectItem | null> {
+  const surface = createOperatorSurface(ctx, {
+    // The overlay only ever shows these items, so the generic narrows safely.
+    tuiSelect: (<T,>(spec: SelectSpec<T>) =>
+      renderSelectOverlay(
+        ctx,
+        spec.title,
+        spec.hint ?? hint,
+        items,
+        spec.maxVisible ?? maxVisible,
+      ) as Promise<T | null>) as <T>(spec: SelectSpec<T>) => Promise<T | null>,
+  });
+  return surface.select({
+    title,
+    hint,
+    maxVisible,
+    options: items.map((item) => ({
+      value: item,
+      label: item.label,
+      ...(item.description !== undefined ? { description: item.description } : {}),
+    })),
+  });
+}
+
+/** The TUI overlay itself: a filterable list inside the shared chrome. */
+async function renderSelectOverlay(
   ctx: any,
   title: string,
   hint: string,
