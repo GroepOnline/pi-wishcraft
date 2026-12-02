@@ -80,6 +80,18 @@ export class PtyManagedShellSession {
     return this.pty.state.mode !== "pipe";
   }
 
+  /**
+   * Which transport bash mode is actually using.
+   *
+   * `pipe-degraded` is the honest name for the script(1)-missing fallback: it
+   * works for output, but there is no interactive stdin, no forward mode and no
+   * SGR colour. `/signal doctor` reports it instead of leaving an operator to
+   * guess why forwarding looks disabled.
+   */
+  transport(): "pty" | "pipe-degraded" {
+    return this.pty.state.mode === "pipe" ? "pipe-degraded" : "pty";
+  }
+
   async ensureReady(): Promise<void> {
     // No persistent process; PtyShellSession probes script(1) lazily per
     // command and degrades to pipes when absent (KTD2).

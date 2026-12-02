@@ -78,6 +78,12 @@ export interface ManagedShellSessionLike {
   writeStdin?(data: string): void;
   /** Whether the session supports editor forward-mode (v2 PTY only). */
   supportsForwardMode(): boolean;
+  /**
+   * Actual transport: a real `script(1)` PTY, or the pipe fallback that has no
+   * interactive stdin. Optional so a non-PTY implementation still satisfies the
+   * interface, and reported by `/signal doctor`.
+   */
+  transport?(): "pty" | "pipe-degraded";
 }
 
 export { createForwardState, handleForwardInput, type ForwardState, type ForwardDecision, type PtyAction } from "./forward.ts";

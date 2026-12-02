@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { getAgentPath, getHomeDir } from "./paths.ts";
+import { redactCommand } from "./redact.ts";
 import { debugLog } from "./debug-log.ts";
 
 interface PersistedHistoryEntry {
@@ -122,8 +123,12 @@ export function appendProjectHistory(
   command: string,
   entryCwd: string,
 ): void {
-  const normalizedCommand = command.trim();
-  if (!normalizedCommand) return;
+  // Typed commands never pass through the output guard, so a
+  // `psql postgres://user:pw@host` or `docker login -p …` would sit in this
+  // file in plain text. Redact on the way in: history is recall data, and the
+  // credential is not part of what anyone needs recalled.
+  const normalizedCommand = redactCommand(command.trim());
+  if (!normalizedCommand.trim()) return;
 
   const existing = readProjectHistory(cwd);
   const next: PersistedHistoryEntry[] = [

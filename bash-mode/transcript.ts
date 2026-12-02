@@ -1,3 +1,4 @@
+import { createSecretEchoGuard } from "./redact.ts";
 import type { BashCommandRecord, BashModeSettings, BashTranscriptSnapshot } from "./types.ts";
 
 function byteLength(value: string): number {
@@ -41,6 +42,8 @@ function compactLines(lines: string[]): string[] {
 }
 
 export class BashTranscriptStore {
+  private readonly echoGuard = createSecretEchoGuard();
+
   private readonly settings: Pick<BashModeSettings, "transcriptMaxLines" | "transcriptMaxBytes">;
   private commands: BashCommandRecord[] = [];
   private commandIndex = new Map<string, BashCommandRecord>();
@@ -75,7 +78,11 @@ export class BashTranscriptStore {
     const entry = this.commandIndex.get(id);
     if (!entry || !chunk) return;
 
-    const lines = compactLines([chunk]);
+    // Privacy by default: the stored transcript is what survives the session and
+    // gets pasted into issues. Credential shapes are masked, and the echo after a
+    // secret prompt is replaced entirely — a prompt that echoes its input would
+    // otherwise write the password in plain text.
+    const lines = compactLines([chunk]).map((line) => this.echoGuard.transform(line));
     if (lines.length === 0) return;
 
     entry.output.push(...lines);
@@ -92,6 +99,9 @@ export class BashTranscriptStore {
 
     entry.exitCode = exitCode;
     entry.finishedAt = Date.now();
+    // A new command starts with a clean echo window: a prompt the previous
+    // command printed must not mask this one's output.
+    this.echoGuard.reset();
   }
 
   clear(): void {
