@@ -41,6 +41,7 @@
       "src/extension/session/read-hints.ts -> src/extension/settings/settings-io.ts",
       "src/extension/session/session-compaction-events.ts -> src/extension/queue/queue-integration.ts",
       "src/extension/session/session-context-events.ts -> src/extension/welcome/welcome-control.ts",
+      "src/extension/session/session-input-events.ts -> src/extension/queue/queue-integration.ts",
       "src/extension/session/session-notifications.ts -> src/extension/settings/settings-io.ts",
       "src/extension/session/session-shutdown.ts -> src/extension/skills/skill-status.ts",
       "src/extension/session/session-shutdown.ts -> src/extension/ui/rpc-widgets.ts",
