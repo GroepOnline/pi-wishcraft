@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-02
+
 ### Added
 - **An i18n gate that reads the real call sites.** `tr()` carries the English literal at the call site, so nothing noticed a renamed key (the entry went dead), a key with no Dutch value, or a translation that dropped a `{placeholder}`. `bun run i18n` (new CI lane, wired into `verify`) now proves coverage, zero dead keys, matching placeholder sets, and that one key does not carry two different English templates with different variables.
 - **`OperatorSurface` reaches the select overlay.** The 21 `showSelectOverlay` call sites keep the filterable TUI overlay and an RPC host gets its own dialog over the same labels; `powerline.rpcWidth` configures its width.
