@@ -81,7 +81,8 @@
     "preview": "bun scripts/preview.mjs",
     "verify:pi-package": "bun scripts/verify-pi-package-contract.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
-    "test:integration": "node --experimental-strip-types --test tests/pi-host-rpc.test.ts"
+    "test:integration": "node --experimental-strip-types --test tests/pi-host-rpc.test.ts",
+    "i18n": "node scripts/i18n-scan.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",

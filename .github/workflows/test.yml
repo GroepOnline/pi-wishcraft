@@ -94,9 +94,8 @@ jobs:
       - name: Module size gate (450 lines, grandfathered splits pending)
         run: bun run file-size
 
-  # Informational for now: the wave-2 arch-debt inventory found 66+ leaf-edge
-  # boundary violations, so this lane reports classes without gating. The
-  # script still runs in verify so a broken audit tool cannot fail silently.
+  # A ratchet since Wave 1: a new edge fails, and so does an edge the tree no
+  # longer has (a stale baseline lets the same coupling come back unnoticed).
   boundaries:
     name: boundaries
     runs-on: ubuntu-latest
@@ -104,8 +103,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/bun-setup
-      - name: Leaf-edge boundary report (informational)
+      - name: Leaf-edge boundary ratchet
         run: bun run boundaries
+
+  i18n:
+    name: i18n
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/bun-setup
+      - name: Dutch catalog coverage, dead keys and placeholders
+        run: bun run i18n
 
   package-contract:
     name: package-contract
@@ -139,6 +148,7 @@ jobs:
       - circular
       - file-size
       - boundaries
+      - i18n
       - package-contract
       - audit
     if: always()

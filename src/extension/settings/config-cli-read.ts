@@ -124,7 +124,7 @@ export function formatSettingInfo(info: ConfigValueInfo): string {
     const structured =
       typeof info.stored === "object" && info.stored !== null
         ? tr("cli.structured", "structured value — edit in settings.json")
-        : tr("cli.unknownSetting", "not a registered setting");
+        : tr("cli.notRegisteredSetting", "not a registered setting");
     return `${info.path} = ${raw} · ${sourceWord(info.source)} · ${structured}`;
   }
   const stored =
