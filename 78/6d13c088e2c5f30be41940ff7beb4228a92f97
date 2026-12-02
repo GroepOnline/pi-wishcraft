@@ -1,0 +1,32 @@
+scripts/i18n-scan.mjs
+  s_0f6d2c6c408237::t_a46903cda9a9b9 1-226
+  s_0f6d2c6c408237::t_3edbaf91ff9be7 227-290
+.github/workflows/test.yml
+  s_0f6d2c6c408237::t_be99c74826efdd 97-98,106,109-118,151
+package.json
+  s_0f6d2c6c408237::t_ef7fbdf572301f 84-85
+src/config/settings-registry.ts
+  s_0f6d2c6c408237::t_79ced73e9c39ff 280-282
+src/extension/settings/config-cli-read.ts
+  s_0f6d2c6c408237::t_257a2b4843ed58 127
+src/i18n/nl.ts
+  s_0f6d2c6c408237::t_3e365731887b58 25-30,149,195-196,198,294,313
+tests/i18n-coverage.test.ts
+  s_0f6d2c6c408237::t_efeebb61efcde4 1-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "786d13c088e2c5f30be41940ff7beb4228a92f97",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
