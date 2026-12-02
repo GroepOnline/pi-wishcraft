@@ -1,0 +1,22 @@
+src/surfaces/operator-surface.ts
+  s_0f6d2c6c408237::t_a9f986dce79b71 1-244
+tests/operator-surface.test.ts
+  s_0f6d2c6c408237::t_a81f689d69c8b9 1-187
+  s_0f6d2c6c408237::t_d9a3e767cf7962 188-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4cf402f21898c6e73d3c44e520e79a2efe508f8c",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
