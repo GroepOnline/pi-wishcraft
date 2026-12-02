@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-02
+
 ### Added
 - **`OperatorSurface` — one contract for TUI and RPC hosts.** Every overlay answered the two-host problem itself, with a `ctx.mode === "rpc"` branch at the call site: nine component factories, seven branches, each free to forget the fallback and each free to print to stdout (the JSONL protocol channel under an RPC host). `src/surfaces/operator-surface.ts` now exposes `notify` / `select` / `confirm` / `input` / `custom` / `width`; `custom` runs the caller's fallback under RPC and, without one, degrades to `select` over the same items instead of silently returning nothing.
 - **The select overlay is routed through it**, so the 21 `showSelectOverlay` call sites keep the filterable TUI overlay and an RPC host gets its own dialog over the same labels with the picked label mapped back.
