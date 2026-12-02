@@ -1,0 +1,25 @@
+src/render/paint.ts
+  s_0f6d2c6c408237::t_0e77fade8ce47e 6-7,69-71,87
+src/render/sgr.ts
+  s_0f6d2c6c408237::t_07390130f0baee 1-207
+tests/ansi-coalesce.test.ts
+  s_0f6d2c6c408237::t_9cefd45735b2bc 1-82
+tests/render-v2.test.ts
+  s_0f6d2c6c408237::t_7e3fca57a9dd0b 9,87-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fec51b640a05abfd1798d6307280da84ea2b104b",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
