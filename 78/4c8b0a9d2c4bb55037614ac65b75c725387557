@@ -1,0 +1,23 @@
+tests/overlay-surface-routing.test.ts
+  s_0f6d2c6c408237::t_45514eca340037 1-65
+src/config/settings-registry.ts
+  s_0f6d2c6c408237::t_5b7f11beebc74e 53,83
+src/extension/ui/overlay-chrome.ts
+  s_0f6d2c6c408237::t_4d840c4a23651f 15-16,101-108,115-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "784c8b0a9d2c4bb55037614ac65b75c725387557",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
