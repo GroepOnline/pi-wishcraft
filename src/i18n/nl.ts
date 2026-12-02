@@ -22,6 +22,12 @@ export const NL: Record<string, string> = {
     "UI-taal · direct van kracht, geen herstart nodig",
 
   // ── Status bar ──────────────────────────────────────────────────────────
+  "setting.status.rpcWidth.label": "RPC-dialoogbreedte",
+  "setting.status.rpcWidth.hint": "Kolommen waarin een RPC-host dialogen tekent (20-400)",
+  "setting.motion.paint.label": "Verf",
+  "setting.motion.paint.hint": "Kleurmenging van de rail",
+  "setting.motion.keywords.label": "Trefwoorden",
+  "setting.motion.keywords.hint": "Woorden die de werkboodschap sturen",
   "setting.status.preset.label": "Preset",
   "setting.appearance.base.label": "Structurele basis",
   "setting.appearance.base.hint":
@@ -140,7 +146,7 @@ export const NL: Record<string, string> = {
   "deck.home.nextIntent": "VOLGENDE STAP",
   "deck.home.noIntent": "geen wachtende stap",
   "deck.home.rightNow": "JUIST NU",
-  "deck.home.workload": "ideeën {ideas} · wachtrij {queue}",
+  "deck.home.workload": "ideeën",
   "deck.home.bash": "bash",
   "deck.home.policy": "beleid",
   "deck.home.shell": "shell",
@@ -186,14 +192,11 @@ export const NL: Record<string, string> = {
   "deck.rail.activity": "ACTIVITEIT",
   "deck.rail.noActivity": "geen recente activiteit",
   "deck.rail.skills": "SKILLS GEZOND",
-  "deck.rail.healthy": "{n} gezond",
-  "deck.rail.warnings": "{n} waarschuwingen",
+  "deck.rail.healthy": "gezond",
+  "deck.rail.warnings": "waarschuwingen",
   "deck.rail.guardrails": "HEKWERKEN",
-  "deck.rail.policy": "Beleid: {state} ({n})",
-  "deck.rail.workload": "ideeën {ideas} · wachtrij {queue}",
-  "deck.rail.bash": "bash",
+  "deck.rail.policy": "beleid",
   "deck.rail.alerts": "AANDACHT",
-  "deck.rail.alertSkills": "{n} skills vragen aandacht",
   "deck.rail.alertPolicy": "hekwerken staan uit",
   "deck.rail.alertContext": "context {pct}% vol",
 
@@ -288,6 +291,7 @@ export const NL: Record<string, string> = {
   "cli.structuredHint":
     "Gestructureerde waarden (layout, segments, policy…) wijzig je in settings.json.",
   "cli.unknownSetting": 'Onbekende instelling "{path}".',
+  "cli.notRegisteredSetting": "geen geregistreerde instelling",
   "cli.didYouMean": "Bedoelde je {path}?",
   "cli.effective": "effectief",
   "cli.noEffective": "—",
@@ -306,6 +310,7 @@ export const NL: Record<string, string> = {
   // ── Validation ──────────────────────────────────────────────────────────
   "validation.select": '"{label}" verwacht een van: {choices}. Gegeven: "{given}".',
   "validation.number": '"{label}" verwacht een getal tussen {bounds}. Gegeven: "{given}".',
+  "validation.numberPlain": '"{label}" verwacht een getal. Gegeven: "{given}".',
   "validation.boolean": '"{label}" is een schakelaar: zet op aan of uit, niet "{given}".',
   "validation.text": '"{label}" verwacht tekst. Gegeven: {kind}.',
   "validation.defaultValue": "Standaard wordt gebruikt: {value}.",

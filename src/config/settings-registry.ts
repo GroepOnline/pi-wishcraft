@@ -277,9 +277,10 @@ export function validationProblem(
       { label, bounds, given },
     );
   } else if (result.kind === "number") {
-    message = tr(`validation.number`, '"{label}" expects a number. Given: {given}.', {
+    // A separate key: one key must carry one template, or the translation is
+    // right for one branch and prints a raw `{placeholder}` for the other.
+    message = tr(`validation.numberPlain`, '"{label}" expects a number. Given: {given}.', {
       label,
-      bounds: "any number",
       given,
     });
   } else if (result.kind === "boolean") {
