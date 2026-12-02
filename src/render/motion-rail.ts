@@ -34,6 +34,7 @@ import {
   paletteRgb,
   type MotionRampPalette,
 } from "../theme/colors.ts";
+import { drivePhase } from "../motion/drive.ts";
 import { fatBand } from "./motion-candidates.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
 import type { SignalSpec } from "../config/types.ts";
@@ -133,7 +134,7 @@ export function renderActivity(
     : runtime.idleAnimated
       ? "ambient"
       : undefined;
-  const tick = interpTick(
+  const subTick = interpTick(
     runtime.tick,
     runtime.lastTickAt,
     now,
@@ -141,6 +142,14 @@ export function renderActivity(
       ? effectiveIntervalMs({ channel, preview: false, intervalMs: def?.generator?.intervalMs })
       : 0,
   );
+  // The TPS drive moves the phase, never the frame rate: a burst plays the same
+  // authored animation faster (plus one decaying kick), while `targetFps` still
+  // owns how often a frame is drawn.
+  const authoredTick = Math.floor(subTick);
+  const tick = runtime.drive
+    ? drivePhase(authoredTick, runtime.drive, runtime.driveImpulseAt, now) +
+      (subTick - authoredTick) * runtime.drive.speed
+    : subTick;
   const headFallback = ascii ? "o" : "●";
   const headGlyph = (t: number, distance: number) => {
     if (ascii) return distance === 0 ? headFallback : trailGlyph(distance, true);

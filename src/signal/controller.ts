@@ -13,6 +13,7 @@ import {
   type MotionPolicy,
   type MotionScheduler,
 } from "../motion/index.ts";
+import type { TpsDrive } from "../motion/drive.ts";
 import { stripControlChars } from "../tools/text.ts";
 
 export interface SignalRuntime {
@@ -27,6 +28,13 @@ export interface SignalRuntime {
   active: boolean;
   /** Idle leases an ambient consumer so the breathing rail has a real clock. */
   idleAnimated: boolean;
+  /**
+   * TPS-derived phase drive (speed + burst impulse). Absent means the authored
+   * cadence — an idle or unmeasured session must not move differently.
+   */
+  drive?: TpsDrive;
+  /** When the current impulse was recorded, for its decay. */
+  driveImpulseAt?: number;
   release: (() => void) | null;
 }
 
