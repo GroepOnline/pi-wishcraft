@@ -1,0 +1,21 @@
+bun.lock
+  s_0f6d2c6c408237::t_a091977976402d 25-26,101,401,545
+package.json
+  s_0f6d2c6c408237::t_eaad8e587f39d8 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "438aa9c8bfd0b2d8b44b2a96baa3cdd94f3f810f",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4.1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
