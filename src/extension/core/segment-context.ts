@@ -14,11 +14,13 @@ import {
 import { getDefaultColors } from "../../theme/theme.ts";
 import { getGitStatus } from "../../git/status.ts";
 import { getQueueContext } from "./queue-context.ts";
+import { tpsDrive } from "../../motion/drive.ts";
 import { getUsageTokenTotal } from "../../usage/ledger.ts";
 import { resolveDisplayContextUsage } from "../../usage/context.ts";
 import type { SessionAssistantUsage } from "../../usage/ledger.ts";
 import {
   pushTpsSample,
+  summarizeTpsRing,
   ringMsForWindow,
   tpsSamples,
 } from "../../usage/tps-ring.ts";
@@ -365,4 +367,20 @@ export function sampleTpsFromSession(
     },
     ringMsForWindow(windowMs),
   );
+
+  // The rail reads the same stream at a different time constant: the number uses
+  // the 4s slow EMA (a burst must not make it jitter), the motion uses the 800ms
+  // fast EMA (a burst should feel like one). Sampling is the only place that sees
+  // both, so the drive is set here.
+  const summary = summarizeTpsRing(
+    tpsSamples,
+    now,
+    { input, output, cacheRead },
+    { windowMs, override: process.env.POWERLINE_TPS },
+  );
+  const nextDrive = tpsDrive({ fast: summary.emaOutFast, slow: summary.emaOutSlow });
+  if (nextDrive.bursting && !rt.signal.drive?.bursting) {
+    rt.signal.driveImpulseAt = now;
+  }
+  rt.signal.drive = nextDrive;
 }
