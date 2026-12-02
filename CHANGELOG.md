@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- **`OperatorSurface` — one contract for TUI and RPC hosts.** Every overlay answered the two-host problem itself, with a `ctx.mode === "rpc"` branch at the call site: nine component factories, seven branches, each free to forget the fallback and each free to print to stdout (the JSONL protocol channel under an RPC host). `src/surfaces/operator-surface.ts` now exposes `notify` / `select` / `confirm` / `input` / `custom` / `width`; `custom` runs the caller's fallback under RPC and, without one, degrades to `select` over the same items instead of silently returning nothing.
+- **The select overlay is routed through it**, so the 21 `showSelectOverlay` call sites keep the filterable TUI overlay and an RPC host gets its own dialog over the same labels with the picked label mapped back.
+- **`powerline.rpcWidth`** (default 80, clamped 20–400) configures how wide an RPC host draws its dialogs.
+- **The `#` idea sigil works in every host.** Capturing lived in the custom editor — a TUI-only component — so an RPC host sent `# note` to the model: a paid turn for something the README calls a capture. The `input` event runs everywhere and can answer `handled`, so the sigil is captured there; a failed capture still answers `handled`, and extension-injected text is never swallowed.
+
+### Fixed
+- **`minimatch` and `ws` high advisories** (GHSA-cf2h-pxjq-68xw, GHSA-37g9-w4hg-h9qr) that were published after the previous resolution and hit the pins that fixed it: overrides now `minimatch ^11.0.10`, `ws ^8.23.1`; `bun audit` reports no vulnerabilities across 260 packages.
+
+### Changed
+- **The RPC probe answers extension-UI dialogs** like a real host (select/confirm/input). Without that, any command that opens an overlay now waits for the host — which is the correct behaviour — and a probe that ignored the request would hang instead of proving anything.
+
 ## [1.32.0] - 2026-12-01
 
 ### Changed
