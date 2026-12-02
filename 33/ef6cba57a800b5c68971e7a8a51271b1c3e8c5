@@ -1,0 +1,38 @@
+bash-mode/redact.ts
+  s_0f6d2c6c408237::t_b1c937cc87cde5 1-153,155
+  s_0f6d2c6c408237::t_2e4338803565b1 154,156
+bash-mode/history.ts
+  s_0f6d2c6c408237::t_88d2681add1b60 10,126-131
+bash-mode/pty-session.ts
+  s_0f6d2c6c408237::t_53ce8f239187bf 390-398,407-411
+bash-mode/ptyshell-managed.ts
+  s_0f6d2c6c408237::t_9cd57f840a460b 83-94
+bash-mode/transcript.ts
+  s_0f6d2c6c408237::t_d7356d27bf7e95 1,45-46,81-85,102-104
+bash-mode/types.ts
+  s_0f6d2c6c408237::t_4fae069a4255d8 81-86
+docs/bash-mode.md
+  s_0f6d2c6c408237::t_a9857a37270dfa 27-34
+src/extension/commands/powerline-doctor.ts
+  s_0f6d2c6c408237::t_85c1b04145428a 196-205,207,209,211
+tests/bash-redaction.test.ts
+  s_0f6d2c6c408237::t_c11b62fa5710c6 1-125
+tests/bash-transport.test.ts
+  s_0f6d2c6c408237::t_44b274af6b4756 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "33ef6cba57a800b5c68971e7a8a51271b1c3e8c5",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
