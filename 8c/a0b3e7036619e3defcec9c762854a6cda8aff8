@@ -1,0 +1,32 @@
+src/motion/drive.ts
+  s_0f6d2c6c408237::t_460247e84af859 1-122
+  s_0f6d2c6c408237::t_c63d09436d6fe5 123-126
+src/extension/core/segment-context.ts
+  s_0f6d2c6c408237::t_f78d276b48bce3 17,23,370-385
+src/render/motion-rail.ts
+  s_0f6d2c6c408237::t_0bbd88798fc2e6 37,137,145-152
+src/signal/controller.ts
+  s_0f6d2c6c408237::t_041f92778b680a 16,31-37
+tests/motion-drive-rail.test.ts
+  s_0f6d2c6c408237::t_2f035985e80283 1-87
+tests/motion-drive.test.ts
+  s_0f6d2c6c408237::t_bcd3320e0cdec8 1-82
+tests/render-width-matrix.test.ts
+  s_0f6d2c6c408237::t_04fcce93432774 1-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ca0b3e7036619e3defcec9c762854a6cda8aff8",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
