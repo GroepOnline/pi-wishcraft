@@ -72,6 +72,11 @@ interface ActivationProbe {
 interface ProbeOptions {
   timeoutMs?: number;
   exerciseSignalCommands?: boolean;
+  /**
+   * Prompts to drive through the host, in order. Each one must be answered with
+   * `success: true`, and the probe answers any extension-UI dialog they open.
+   */
+  prompts?: string[];
 }
 
 function consumeRpcOutput(
@@ -138,6 +143,7 @@ test("RPC probe records unterminated stdout as protocol corruption", () => {
 function probeActivation({
   timeoutMs = 30_000,
   exerciseSignalCommands = false,
+  prompts,
 }: ProbeOptions = {}): Promise<ActivationProbe> {
   return new Promise((resolve, reject) => {
     // Isolate the probe from the operator's agent dir: a globally installed
@@ -172,9 +178,11 @@ function probeActivation({
 
     const widgets = new Set<string>();
     const statuses = new Set<string>();
-    const promptMessages = exerciseSignalCommands
-      ? ["/signal placement below", "/signal", "/signal"]
-      : [];
+    const promptMessages =
+      prompts ??
+      (exerciseSignalCommands
+        ? ["/signal placement below", "/signal", "/signal"]
+        : []);
     const promptPhases: PromptPhase[] = [];
     const corruptLines: string[] = [];
     const stdout = { value: "" };
@@ -342,11 +350,39 @@ function probeActivation({
             );
             return;
           }
+          // A real RPC host answers dialog requests. Ignoring them would hang
+          // every command that opens an overlay, and the roundtrip test would
+          // prove nothing about the surface.
+          if (msg.type === "extension_ui_request") {
+            const request = msg as unknown as {
+              id: string;
+              method?: string;
+              options?: string[];
+            };
+            const answer =
+              request.method === "confirm"
+                ? { confirmed: true }
+                : request.method === "input"
+                  ? { value: "probe-value" }
+                  : request.method === "select"
+                    ? { value: request.options?.[0] }
+                    : null;
+            if (answer) {
+              child.stdin.write(
+                `${JSON.stringify({
+                  type: "extension_ui_response",
+                  id: request.id,
+                  ...answer,
+                })}\n`,
+              );
+            }
+            return;
+          }
           if (msg.type === "response" && msg.command === "get_commands") {
             response = msg.data as {
               commands: { name: string; source: string }[];
             };
-            if (exerciseSignalCommands) sendNextPrompt();
+            if (promptMessages.length > 0) sendNextPrompt();
             else finishInput();
             return;
           }
@@ -512,5 +548,43 @@ test(
       enabled?.statuses.includes("powerline.skills.count"),
       "enabling RPC widgets must republish the skills count into the status mirror",
     );
+  },
+);
+
+test(
+  "pi host roundtrips # <idea>, /ideas, /wishcraft get and /tps without corrupting stdout",
+  { skip },
+  async () => {
+    // Wave 2.4: the surface contract has to hold end-to-end, in the host that
+    // cannot draw components. Each prompt must be answered successfully, and the
+    // extension must never write a non-JSONL byte to stdout while it runs — a
+    // single stray line corrupts framing for the client.
+    const prompts = [
+      "# benchmark the new provider path",
+      "/ideas",
+      "/wishcraft get powerline.preset",
+      "/tps",
+    ];
+    const { corruptLines, promptPhases } = await probeActivation({
+      prompts,
+      timeoutMs: 90_000,
+    });
+
+    assert.deepEqual(corruptLines, [], "extension wrote non-JSONL output to stdout");
+    assert.equal(
+      promptPhases.length,
+      prompts.length,
+      `expected ${prompts.length} prompt phases, got ${promptPhases.length}: ${promptPhases
+        .map((phase) => `${phase.message}→${phase.success}`)
+        .join(", ")}`,
+    );
+    for (const [index, phase] of promptPhases.entries()) {
+      assert.equal(phase.message, prompts[index]);
+      assert.equal(
+        phase.success,
+        true,
+        `${phase.message} was not handled by the host in rpc mode`,
+      );
+    }
   },
 );
