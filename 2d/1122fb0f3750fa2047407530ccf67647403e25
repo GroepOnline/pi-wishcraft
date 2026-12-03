@@ -1,0 +1,25 @@
+src/extension/ui/menu-preset-views.ts
+  s_0f6d2c6c408237::t_71987edfdb8981 1-265
+src/extension/ui/menu-segment-views.ts
+  s_0f6d2c6c408237::t_c1d27ca8ce2266 1-255
+src/extension/ui/menu-views.ts
+  s_0f6d2c6c408237::t_2e503194b9b715 2-6,8-17
+tests/segment-navigator.test.ts
+  s_0f6d2c6c408237::t_01f40653f86ecf 7-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2d1122fb0f3750fa2047407530ccf67647403e25",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
