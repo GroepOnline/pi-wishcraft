@@ -27,6 +27,11 @@ import {
 } from "../../config/settings-registry.ts";
 import { tr } from "../../i18n/index.ts";
 import {
+  MANAGED_ROOTS,
+  flattenManagedLeaves,
+  knownKeysFor,
+} from "./config-diagnostics-keys.ts";
+import {
   getProjectSettingsPath,
   getSettingsPath,
 } from "./settings-io.ts";
@@ -93,49 +98,6 @@ export interface ConfigDiagnostics {
   checks: { severity: DiagnosticSeverity; name: string; detail: string }[];
 }
 
-/**
- * Keys directly under `powerline` that `parsePowerlineConfig` consumes.
- * Anything else under that root is written and then never read.
- */
-const KNOWN_POWERLINE_KEYS = new Set([
-  "preset",
-  "layout",
-  "separator",
-  "placement",
-  "welcome",
-  "stashSharpSShortcut",
-  "costAlert",
-  "customItems",
-  "customItemsAuto",
-  "disabledSegments",
-  "segmentOptions",
-  "segmentLabels",
-  "segments",
-  "presets",
-  "queue",
-  "appearance",
-  "motionLevel",
-  // read by the i18n layer rather than the powerline parser
-  "locale",
-]);
-
-/**
- * Keys directly under `wishcraft` with no registry entry but a live reader.
- * `hooks` and `policy` are structured (definitions/rules) so the registry has
- * no scalar entry for them — without them here the doctor flagged working
- * configuration as "no reader consumes this key".
- */
-const KNOWN_WISHCRAFT_EXTRA = new Set([
-  "locale",
-  "welcome",
-  "bashMode",
-  "queue",
-  "budget",
-  "hooks",
-  "policy",
-]);
-
-const MANAGED_ROOTS = ["powerline", "wishcraft", "powerlineShortcuts", "bashMode"] as const;
 
 function readJsonFile(path: string): {
   exists: boolean;
@@ -192,49 +154,9 @@ function reportFile(
 }
 
 /** Flatten only the managed roots, so unrelated pi keys never show up. */
-function flattenManagedLeaves(
-  settings: Record<string, unknown>,
-  prefix = "",
-  out = new Map<string, string>(),
-  depth = 0,
-): Map<string, string> {
-  if (depth > 5) return out;
-  for (const [key, value] of Object.entries(settings)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (!prefix && !(MANAGED_ROOTS as readonly string[]).includes(key)) continue;
-    if (isRecord(value) && Object.keys(value).length > 0) {
-      flattenManagedLeaves(value, path, out, depth + 1);
-    } else {
-      try {
-        out.set(path, JSON.stringify(value) ?? String(value));
-      } catch {
-        out.set(path, String(value));
-      }
-    }
-  }
-  return out;
-}
 
 /** Levenshtein distance capped at 2 — only used for "did you mean" hints. */
 
-function knownKeysFor(root: string): string[] {
-  const known = new Set<string>();
-  if (root === "powerline") {
-    for (const key of KNOWN_POWERLINE_KEYS) known.add(key);
-  } else if (root === "wishcraft") {
-    for (const key of KNOWN_WISHCRAFT_EXTRA) known.add(key);
-  }
-  // The registry is the known-set for every managed root it touches —
-  // `powerlineShortcuts.copyEditor` and friends have live readers in the
-  // shortcuts router, so a registry entry is what keeps them from being
-  // reported as typos.
-  for (const definition of SETTINGS_REGISTRY) {
-    const parts = definition.path.split(".");
-    if (parts[0] !== root || parts.length < 2) continue;
-    known.add(parts[1]!);
-  }
-  return [...known];
-}
 
 function detectUnknownKeys(
   scope: "global" | "project",
