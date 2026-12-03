@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const source = readFileSync(
-  join(import.meta.dirname, "../src/extension/ui/menu-views.ts"),
+  // The navigator moved to its own module when menu-views.ts was split; the
+  // assertion follows the code, not the filename.
+  join(import.meta.dirname, "../src/extension/ui/menu-segment-views.ts"),
   "utf8",
 );
 
