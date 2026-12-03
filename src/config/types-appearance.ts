@@ -1,0 +1,216 @@
+/**
+ * Appearance types: colour semantics, tokens, chrome, signal/deck/welcome specs
+ * and the resolved appearance a preset produces.
+ *
+ * Split out of `types.ts` when that file crossed the 450-line convention. It is
+ * a type-only module, so the split costs nothing at runtime and gives the
+ * appearance domain one place to look.
+ */
+import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
+import type { MotionEvent } from "../motion/types.ts";
+
+// Theme color - either a pi theme color name or a custom hex color
+export type ColorValue = ThemeColor | `#${string}` | "rainbow";
+export type ThemeLike = Pick<Theme, "fg">;
+
+// Semantic color names for segments
+export type SemanticColor =
+  | "model"
+  | "shellMode"
+  | "path"
+  | "gitDirty"
+  | "gitClean"
+  | "thinking"
+  | "thinkingMinimal"
+  | "thinkingLow"
+  | "thinkingMedium"
+  | "thinkingHigh"
+  | "thinkingXhigh"
+  | "thinkingMax"
+  | "context"
+  | "contextWarn"
+  | "contextError"
+  | "cost"
+  | "tokens"
+  | "cacheHit"
+  | "cacheHitWarn"
+  | "cacheHitError"
+  | "queue"
+  | "separator"
+  | "border";
+
+// Color scheme mapping semantic names to actual colors
+export type ColorScheme = Partial<Record<SemanticColor, ColorValue>>;
+
+/**
+ * Semantic design tokens (vNext). Presets fill abstract roles; the segment
+ * colors above are derived from them. See src/config/tokens.ts for the mapping
+ * and the default palette.
+ */
+export interface WishcraftTokens {
+  /** Deck background. */
+  surface: ColorValue;
+  /** Raised areas: headers, footers, selected rows. */
+  surfaceRaised: ColorValue;
+  text: ColorValue;
+  textMuted: ColorValue;
+  primary: ColorValue;
+  secondary: ColorValue;
+  accent: ColorValue;
+  success: ColorValue;
+  warning: ColorValue;
+  error: ColorValue;
+  /** Focused control or active route. */
+  focus: ColorValue;
+  /** Selected row background. */
+  selection: ColorValue;
+  /** Resting motion, e.g. a still rail. */
+  motionDim: ColorValue;
+  /** The travelling head of a sweep. */
+  motionHot: ColorValue;
+  /** Cells just behind the head. */
+  motionTrail: ColorValue;
+}
+
+export type TokenRole = keyof WishcraftTokens;
+
+/** Motion catalog id, e.g. `ember-relay`. */
+export type MotionRef = string;
+
+export type StructuralPresetName =
+  | "lanternwake"
+  | "threadbound"
+  | "scryglass"
+  | "runebloom"
+  | "moonwell"
+  | "hexforge"
+  | "vellum"
+  | "wisp"
+  | "starweave"
+  | "crucible";
+
+export const STRUCTURAL_PRESET_NAMES = [
+  "lanternwake",
+  "threadbound",
+  "scryglass",
+  "runebloom",
+  "moonwell",
+  "hexforge",
+  "vellum",
+  "wisp",
+  "starweave",
+  "crucible",
+] as const satisfies readonly StructuralPresetName[];
+
+export type ChromeFrame = "rounded" | "square" | "double" | "minimal" | "borderless";
+export type ChromeDensity = "compact" | "medium" | "spacious";
+
+export interface ChromeSpec {
+  frame: ChromeFrame;
+  corners: { tl: string; tr: string; bl: string; br: string };
+  dividers: { horizontal: string; vertical: string; cross: string };
+  density: ChromeDensity;
+}
+
+export type SignalLayout =
+  | "standard"
+  | "capsule"
+  | "woven"
+  | "sparse"
+  | "block"
+  | "arc"
+  | "editorial"
+  | "fluid"
+  | "constellation"
+  | "cell";
+
+export interface SignalSpec {
+  layout: SignalLayout;
+  separators: {
+    left: string;
+    right: string;
+    subLeft?: string;
+    subRight?: string;
+  };
+  caps: {
+    leftOpen?: string;
+    leftClose?: string;
+    rightOpen?: string;
+    rightClose?: string;
+  };
+  /** Signature lane animation from the motion catalog. */
+  animation: MotionRef;
+}
+
+export type DeckNavigation = "tabs" | "rail" | "minimal";
+export type DeckPanelStyle = "framed" | "borderless" | "inset";
+export type DeckActivityStyle = "pulse" | "bar" | "none";
+
+export interface DeckSpec {
+  navigation: DeckNavigation;
+  panelStyle: DeckPanelStyle;
+  activityStyle: DeckActivityStyle;
+}
+
+export interface WelcomeSpec {
+  lantern: boolean;
+  ambient: boolean;
+  motionId?: MotionRef;
+}
+
+export type GlyphMode = "nerd" | "ascii" | "auto";
+
+export interface GlyphSet {
+  mode: GlyphMode;
+  /** Leading ornament for the model segment (Nerd). */
+  model?: string;
+  /** ASCII fallback for the model ornament. */
+  modelAscii?: string;
+  /** Default segment marker (Nerd). */
+  segment?: string;
+  /** ASCII fallback for segment markers. */
+  segmentAscii?: string;
+}
+
+/** vNext structural personality: tokens, chrome, signal grammar, motion, deck, welcome, glyphs. */
+
+export interface StructuralPresetDef {
+  name: StructuralPresetName;
+  displayName: string;
+  description: string;
+  tokens: Partial<WishcraftTokens>;
+  chrome: ChromeSpec;
+  signal: SignalSpec;
+  motion: Partial<Record<MotionEvent, MotionRef>>;
+  deck: DeckSpec;
+  welcome: WelcomeSpec;
+  glyphs: GlyphSet;
+}
+
+/**
+ * Decoupled appearance layers. Each field can point at a different structural
+ * preset so palette, signal layout, chrome, and motion stay independent.
+ */
+export interface AppearanceMixConfig {
+  base?: StructuralPresetName;
+  palette?: StructuralPresetName;
+  signalLayout?: StructuralPresetName;
+  chrome?: StructuralPresetName;
+  glyphs?: StructuralPresetName;
+  deck?: StructuralPresetName;
+  welcome?: StructuralPresetName;
+  motion?: StructuralPresetName | Partial<Record<MotionEvent, MotionRef>>;
+}
+
+export interface ResolvedAppearance {
+  base: StructuralPresetName;
+  tokens: WishcraftTokens;
+  chrome: ChromeSpec;
+  signal: SignalSpec;
+  motion: Partial<Record<MotionEvent, MotionRef>>;
+  deck: DeckSpec;
+  welcome: WelcomeSpec;
+  glyphs: GlyphSet;
+}
+
+// Built-in segment identifiers
