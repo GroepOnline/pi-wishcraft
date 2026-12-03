@@ -521,11 +521,16 @@ test(
     assert.equal(placement?.success, true);
     assert.equal(disabled?.success, true);
     assert.equal(enabled?.success, true);
-    assert.equal(
-      placement?.widgets.find((widget) => widget.key === "powerline-top")
-        ?.placement,
-      "belowEditor",
-    );
+    // The host re-emits the activation widget stack while the first prompt is
+    // in flight, so phase 0 can still hold an `aboveEditor` write from
+    // activation before the command's own refresh. The handler refreshes the
+    // widgets before the prompt response is written, so the command's
+    // placement is the last write for the key inside the phase — assert on
+    // that, not on whichever copy arrived first.
+    const topPlacement = placement?.widgets
+      .filter((widget) => widget.key === "powerline-top")
+      .at(-1)?.placement;
+    assert.equal(topPlacement, "belowEditor");
     for (const key of keys) {
       assert.ok(
         placement?.widgets.some((widget) => widget.key === key),
