@@ -1,0 +1,41 @@
+queue/context.ts
+  s_0f6d2c6c408237::t_c82716e13609f5 1-107
+queue/normalize.ts
+  s_0f6d2c6c408237::t_a54aad2341828a 1-142
+queue/store.ts
+  s_0f6d2c6c408237::t_5e26680f587dac 10,120,362-379,381-385,388-389,391-400
+src/config/preset-colors.ts
+  s_0f6d2c6c408237::t_ad1c9cacf5e399 1-148
+src/config/preset-table.ts
+  s_0f6d2c6c408237::t_688a080604f27b 2-6,8-26
+src/config/types-appearance.ts
+  s_0f6d2c6c408237::t_ecc0d567e0c623 1-216
+src/config/types-runtime.ts
+  s_0f6d2c6c408237::t_581530a3f76468 1-169
+src/config/types-segments.ts
+  s_0f6d2c6c408237::t_d03359e92a330c 1-216
+src/config/types.ts
+  s_0f6d2c6c408237::t_5924feab0ef280 2-6,8-10
+src/motion/catalog-extra-a.ts
+  s_0f6d2c6c408237::t_f72efa79f44073 1-239
+src/motion/catalog-extra-b.ts
+  s_0f6d2c6c408237::t_e4a3699cc5a9f5 1-223
+src/motion/catalog-extra.ts
+  s_0f6d2c6c408237::t_56e7dee9047f51 2-6,9-10,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b95a5f15e1d9c6d36d13bb738fb77f729f007ff",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
