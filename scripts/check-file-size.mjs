@@ -41,8 +41,6 @@ export const SCAN_DIRS = ["src", "bash-mode", "queue"];
 export const GRANDFATHERED = new Map([
   // src/extension/ui/deck/component.ts — deck component factory for all routes; split pending.
   ["src/extension/ui/deck/component.ts", 546],
-  // src/extension/ui/menu-views.ts — five unrelated overlay views; split pending.
-  ["src/extension/ui/menu-views.ts", 541],
   // src/extension/settings/config-diagnostics.ts — detector internals beside orchestrator; split pending.
   ["src/extension/settings/config-diagnostics.ts", 512],
   // src/extension/queue/queue-integration.ts — capture/delivery/pick/handoff mixed; split pending.

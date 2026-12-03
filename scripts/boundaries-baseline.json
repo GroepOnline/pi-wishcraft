@@ -90,7 +90,7 @@
       "src/extension/ui/deck/session-snapshot.ts -> src/extension/skills/skill-registry.ts",
       "src/extension/ui/deck/skills-body.ts -> src/extension/skills/workbench.ts",
       "src/extension/ui/deck/types.ts -> src/extension/skills/workbench.ts",
-      "src/extension/ui/menu-views.ts -> src/extension/settings/settings-io.ts",
+      "src/extension/ui/menu-preset-views.ts -> src/extension/settings/settings-io.ts",
       "src/extension/ui/status-line-renderers.ts -> src/extension/queue/queue-context.ts",
       "src/extension/ui/token-overlays.ts -> src/extension/settings/settings-io.ts",
       "src/extension/welcome/welcome-integration.ts -> src/extension/queue/idea-review.ts",
