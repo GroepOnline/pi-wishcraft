@@ -1,0 +1,25 @@
+src/extension/queue/queue-integration.ts
+  s_0f6d2c6c408237::t_2bb6c92286d85a 18-20,22,340-351
+src/extension/queue/queue-render.ts
+  s_0f6d2c6c408237::t_9d669e7c508cf7 1-13
+src/extension/queue/queue-capture.ts
+  s_0f6d2c6c408237::t_191bc30274c056 1-152
+scripts/boundaries-baseline.json
+  s_0f6d2c6c408237::t_4aa254942a0ca0 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f93b0bba23e2fc9d3137af50e8875f39887fb086",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
