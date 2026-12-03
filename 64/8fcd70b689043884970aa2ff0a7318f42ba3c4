@@ -1,0 +1,21 @@
+src/extension/settings/config-diagnostics-keys.ts
+  s_0f6d2c6c408237::t_8fb5a933824b7c 1-104
+src/extension/settings/config-diagnostics.ts
+  s_0f6d2c6c408237::t_54c506a78fc52f 29-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "648fcd70b689043884970aa2ff0a7318f42ba3c4",
+  "prompts": {},
+  "sessions": {
+    "s_0f6d2c6c408237": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a22ca3-bf35-720f-9563-4944273052c8",
+        "model": "deepseek-v4-1-flash-1017"
+      },
+      "human_author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
