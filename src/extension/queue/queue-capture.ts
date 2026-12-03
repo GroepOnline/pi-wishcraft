@@ -12,7 +12,8 @@ import type {
   QueueTarget,
 } from "../../../queue/types.ts";
 import { parseTargetPrefix, targetForIdea } from "../../../queue/store.ts";
-import { buildStashPreview } from "../history/stash-history.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { buildTextPreview } from "../core/text-preview.ts";
 import { allWorkingIndicatorFrames } from "../../working-vibes/frames.ts";
 import { MOTION_CATALOG } from "../../motion/catalog.ts";
 import { framesOf } from "../../motion/frames.ts";
@@ -24,7 +25,7 @@ import type { RuntimeState } from "../core/types.ts";
 export function queueItemLabel(item: PowerlineQueueItem): string {
   const status =
     item.status === "queued" ? item.intent : `${item.intent}/${item.status}`;
-  return `${item.id} ${status} ${buildStashPreview(item.text, 56)}`;
+  return `${item.id} ${status} ${buildTextPreview(item.text, 56)}`;
 }
 
 export function queueItemDescription(item: PowerlineQueueItem): string {
@@ -64,13 +65,18 @@ export function stripCaptureNoisePrefix(text: string): string {
   return out.trimStart();
 }
 
+export interface CaptureQueueItemInput {
+  rawText: string;
+  intent: QueueIntent;
+  target: QueueTarget;
+}
+
 export function captureQueueItem(
   rt: RuntimeState,
-  ctx: any,
-  rawText: string,
-  intent: QueueIntent,
-  target: QueueTarget,
+  ctx: ExtensionContext,
+  input: CaptureQueueItemInput,
 ): PowerlineQueueItem {
+  const { rawText, intent, target } = input;
   const text = stripCaptureNoisePrefix(rawText);
   if (!text.trim()) {
     throw new Error("Nothing to capture");
@@ -87,7 +93,7 @@ export function captureQueueItem(
 
 export function captureIdeaFromParsedInput(
   rt: RuntimeState,
-  ctx: any,
+  ctx: ExtensionContext,
   parsed: { target: string | null; text: string },
 ): PowerlineQueueItem | null {
   const trimmed = parsed.text.trim();
@@ -101,14 +107,14 @@ export function captureIdeaFromParsedInput(
     rt.queueStore,
     ctx.cwd ?? process.cwd(),
   );
-  const item = captureQueueItem(rt, ctx, trimmed, "idea", target);
+  const item = captureQueueItem(rt, ctx, { rawText: trimmed, intent: "idea", target });
   ctx.ui.notify(`Idea saved (${item.id}) — /ideas to review`, "info");
   return item;
 }
 
 export function captureIdeaFromText(
   rt: RuntimeState,
-  ctx: any,
+  ctx: ExtensionContext,
   text: string,
 ): PowerlineQueueItem | null {
   return captureIdeaFromParsedInput(rt, ctx, parseTargetPrefix(text));
@@ -116,7 +122,7 @@ export function captureIdeaFromText(
 
 export function captureCurrentProjectIdea(
   rt: RuntimeState,
-  ctx: any,
+  ctx: ExtensionContext,
   text: string,
 ): PowerlineQueueItem | null {
   const trimmed = text.trim();
@@ -125,9 +131,10 @@ export function captureCurrentProjectIdea(
     return null;
   }
 
-  const item = captureQueueItem(rt, ctx, trimmed, "idea", {
-    kind: "project",
-    cwd: ctx.cwd ?? process.cwd(),
+  const item = captureQueueItem(rt, ctx, {
+    rawText: trimmed,
+    intent: "idea",
+    target: { kind: "project", cwd: ctx.cwd ?? process.cwd() },
   });
   ctx.ui.notify(`Idea saved (${item.id}) — /ideas to review`, "info");
   return item;

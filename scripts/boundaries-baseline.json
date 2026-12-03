@@ -31,7 +31,6 @@
       "src/extension/queue/idea-review.ts -> src/extension/history/stash-history.ts",
       "src/extension/queue/idea-review.ts -> src/extension/skills/skill-registry.ts",
       "src/extension/queue/idea-review.ts -> src/extension/ui/overlay-chrome.ts",
-      "src/extension/queue/queue-capture.ts -> src/extension/history/stash-history.ts",
       "src/extension/queue/queue-integration.ts -> src/extension/history/stash-history.ts",
       "src/extension/queue/queue-integration.ts -> src/extension/session/stale-context.ts",
       "src/extension/queue/queue-integration.ts -> src/extension/ui/menu-views.ts",

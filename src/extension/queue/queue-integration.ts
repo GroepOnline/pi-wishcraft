@@ -30,8 +30,10 @@ export function capturePostCompactPrompt(
   const trimmed = text.trim();
   if (!trimmed) return null;
 
-  const item = captureQueueItem(rt, ctx, trimmed, "post-compact", {
-    kind: "current-session",
+  const item = captureQueueItem(rt, ctx, {
+    rawText: trimmed,
+    intent: "post-compact",
+    target: { kind: "current-session" },
   });
   ctx.ui.notify(`Queued for after compaction (${item.id})`, "info");
   return item;

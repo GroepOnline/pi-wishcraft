@@ -2,8 +2,6 @@ import { isRecord } from "../../config/primitives.ts";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-import { truncateToWidth } from "@earendil-works/pi-tui";
-
 import { getAgentPath } from "../../paths/agent-dirs.ts";
 
 import { hasNonWhitespaceText } from "./prompt-history.ts";
@@ -98,8 +96,4 @@ export function pushStashHistory(history: string[], text: string): boolean {
   return true;
 }
 
-export function buildStashPreview(text: string, maxWidth: number): string {
-  const compact = text.replace(/\s+/g, " ").trim();
-  if (!compact) return "(empty)";
-  return truncateToWidth(compact, maxWidth, "…");
-}
+export { buildTextPreview as buildStashPreview } from "../core/text-preview.ts";
