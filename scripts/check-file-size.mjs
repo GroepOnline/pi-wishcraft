@@ -39,24 +39,16 @@ export const SCAN_DIRS = ["src", "bash-mode", "queue"];
 // entries for new files — a new file over the limit should be split before it
 // lands, not exempted.
 export const GRANDFATHERED = new Map([
-  // queue/store.ts — persistence class + normalizers + parsers; split pending.
-  ["queue/store.ts", 555],
   // src/extension/ui/deck/component.ts — deck component factory for all routes; split pending.
   ["src/extension/ui/deck/component.ts", 546],
   // src/extension/ui/menu-views.ts — five unrelated overlay views; split pending.
   ["src/extension/ui/menu-views.ts", 541],
-  // src/config/types.ts — type-only file; split only when next touched.
-  ["src/config/types.ts", 533],
-  // src/config/preset-table.ts — the moved PRESETS data wall from #153; data-only, split optional.
-  ["src/config/preset-table.ts", 531],
   // src/extension/settings/config-diagnostics.ts — detector internals beside orchestrator; split pending.
   ["src/extension/settings/config-diagnostics.ts", 512],
   // src/extension/queue/queue-integration.ts — capture/delivery/pick/handoff mixed; split pending.
   ["src/extension/queue/queue-integration.ts", 474],
   // bash-mode/editor.ts — editor class + bracketed-paste handling; split pending.
   ["bash-mode/editor.ts", 470],
-  // src/motion/catalog-extra.ts — intentional data wall; split only when next touched.
-  ["src/motion/catalog-extra.ts", 453],
   // bash-mode/completion.ts — completion engine; split pending.
   ["bash-mode/completion.ts", 451],
   // src/extension/ui/custom-editor.ts — editor component; split pending (1 line over when the gate landed).
