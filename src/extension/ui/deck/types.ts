@@ -48,6 +48,7 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   contextPercent: number;
   contextTokens: number;
   contextWindow: number;
+  skyPhase?: number;
   signalActivity: string;
   signalMotion: string;
   queueCount: number;

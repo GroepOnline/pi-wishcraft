@@ -1,3 +1,4 @@
+import { effectiveLevel } from "../../motion/policy.ts";
 import { isRecord } from "../../config/primitives.ts";
 import {
   WelcomeComponent,
@@ -27,7 +28,7 @@ import { debugLog } from "../core/debug-log.ts";
 export function firstRunTips(): string[] {
   return [
     tr("welcome.firstRun.1", "# <idea> — park a thought without interrupting"),
-    tr("welcome.firstRun.2", "alt+p — open the Deck: settings, skills, motion"),
+    tr("welcome.firstRun.2", "/wishcraft — open the Deck: settings, skills, motion"),
     tr("welcome.firstRun.3", "/wishcraft setup — pick language, preset, motion"),
   ];
 }
@@ -73,16 +74,19 @@ function armHeaderRevealTimer(rt: RuntimeState): void {
 interface WelcomeArtSettings {
   art: WelcomeArtTheme;
   animate: boolean;
+  reveal: boolean;
 }
 
 /** Read `wishcraft.welcome.{art,animateLantern}` from settings.json. */
-function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
+function readWelcomeArtSettings(ctx: any, rt: RuntimeState): WelcomeArtSettings {
   const settings = readSettings(ctx.cwd ?? process.cwd());
   const wishcraft = isRecord(settings.wishcraft) ? settings.wishcraft : {};
   const welcome = isRecord(wishcraft.welcome) ? wishcraft.welcome : {};
+  const reveal = effectiveLevel(rt.motionPolicy) === "full" && !rt.motionPolicy.noColor && !rt.motionPolicy.lowColor;
   return {
     art: normalizeWelcomeArt(welcome.art),
-    animate: welcome.animateLantern === true,
+    animate: welcome.animateLantern === true && reveal,
+    reveal,
   };
 }
 
@@ -113,10 +117,10 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
     whatsNew,
     nextIdeaText,
   );
-  const artSettings = readWelcomeArtSettings(ctx);
+  const artSettings = readWelcomeArtSettings(ctx, rt);
   header.setArt(artSettings.art, artSettings.animate);
   header.setWhatsNewTitle(panel.title);
-  header.armBootReveal();
+  if (artSettings.reveal) header.armBootReveal();
   rt.welcomeHeaderActive = true;
 
   ctx.ui.setHeader(() => {
@@ -129,7 +133,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
       },
     };
   });
-  armHeaderRevealTimer(rt);
+  if (artSettings.reveal) armHeaderRevealTimer(rt);
 }
 
 export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
@@ -199,10 +203,10 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             whatsNew,
             nextIdeaText,
           );
-          const artSettings = readWelcomeArtSettings(ctx);
+          const artSettings = readWelcomeArtSettings(ctx, rt);
           welcome.setArt(artSettings.art, artSettings.animate);
           welcome.setWhatsNewTitle(panel.title);
-          welcome.armBootReveal();
+          if (artSettings.reveal) welcome.armBootReveal();
 
           let countdown = 30;
           let dismissed = false;
@@ -238,7 +242,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           // the reveal window is open, continuous while the lantern animates.
           const revealStartedAt = Date.now();
           const animateArt = artSettings.animate;
-          revealTimer = setInterval(() => {
+          if (artSettings.reveal) revealTimer = setInterval(() => {
             if (dismissed) {
               if (revealTimer) clearInterval(revealTimer);
               revealTimer = null;
@@ -251,7 +255,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             }
             tui.requestRender();
           }, BOOT_REVEAL_HEARTBEAT_MS);
-          revealTimer.unref?.();
+          revealTimer?.unref?.();
 
           rt.dismissWelcomeOverlay = dismiss;
 

@@ -125,6 +125,7 @@ export type SignalLayout =
   | "cell";
 
 export interface SignalSpec {
+  indicator?: "rail" | "orbit" | "braille" | "text";
   layout: SignalLayout;
   separators: {
     left: string;

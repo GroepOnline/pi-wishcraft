@@ -85,31 +85,16 @@ export function resolveAppearanceMix(
   };
 }
 
-/** True when the user (or a structural layout name) has set any appearance layer. */
-export function appearanceHasExplicitLayers(mix: AppearanceMixConfig): boolean {
-  return Boolean(
-    mix.base ||
-      mix.palette ||
-      mix.signalLayout ||
-      mix.chrome ||
-      mix.glyphs ||
-      mix.deck ||
-      mix.welcome ||
-      mix.motion,
-  );
-}
-
 /**
- * Layout colors stay until appearance is in effect. If `powerline.preset` is a
- * structural name and appearance is empty, treat that name as `base`.
+ * A structural layout supplies the base unless one was explicitly selected.
+ * Overriding one layer must not reset its siblings to Lanternwake.
  */
 export function effectiveAppearanceMix(
   appearance: AppearanceMixConfig = {},
   layoutPreset?: string,
 ): AppearanceMixConfig {
-  if (appearanceHasExplicitLayers(appearance)) return appearance;
-  if (layoutPreset && isStructuralPresetName(layoutPreset)) {
-    return { base: layoutPreset };
+  if (!appearance.base && layoutPreset && isStructuralPresetName(layoutPreset)) {
+    return { ...appearance, base: layoutPreset };
   }
   return appearance;
 }
@@ -126,7 +111,7 @@ export function liveColorScheme(
 ): ColorScheme {
   const mix = effectiveAppearanceMix(appearance, layoutPresetName);
   const layoutColors = presetColorScheme(layoutPreset, defaults);
-  if (!appearanceHasExplicitLayers(mix)) return layoutColors;
+  if (!mix.base && !mix.palette) return layoutColors;
   return {
     ...layoutColors,
     ...colorSchemeFromTokens(resolveAppearanceMix(mix).tokens),

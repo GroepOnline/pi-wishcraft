@@ -499,6 +499,13 @@ test(
   },
 );
 
+test("an RPC pulse repaints the selected event into widget lines", { skip }, async () => {
+  const { corruptLines, promptPhases } = await probeActivation({ exerciseSignalCommands: true, prompts: ["/signal pulse warning"] });
+  assert.deepEqual(corruptLines, []);
+  assert.equal(promptPhases[0]?.success, true);
+  assert.ok(promptPhases[0]?.widgets.some(w => w.lines?.some(line => line.includes("pulse: warning"))));
+});
+
 test(
   "pi host routes Signal placement and toggle commands through RPC widgets",
   { skip },

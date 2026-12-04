@@ -6,12 +6,10 @@
  * Active work leases the signal channel.
  */
 
-import { clamp01 } from "../tools/num.ts";
-import { defaultMotionFor, getMotion } from "../motion/catalog.ts";
+import { getMotion } from "../motion/catalog.ts";
 import {
   brailleWakeGlyph,
   frameAt,
-  framesOf,
   interpTick,
   isBrailleGeometry,
   punchEnvelope,
@@ -22,7 +20,6 @@ import {
 } from "../motion/frames.ts";
 import { effectiveIntervalMs } from "../motion/scheduler.ts";
 import { buildSweepCells } from "../motion/sweep-cells.ts";
-import type { MotionChannel } from "../motion/types.ts";
 import {
   ansi,
   colorEnabled,
@@ -112,16 +109,21 @@ export function renderActivity(
   const label = runtime.activity || "ready";
   const dim = getFgAnsiCode("sep");
   const hot = getFgAnsiCode("accent");
+  if (spec.indicator === "text") return label;
+  if (!runtime.active || runtime.event === "idle") {
+    const mark = ascii ? "." : runtime.idleAnimated ? ["◌", "○", "◦", "○"][Math.floor(runtime.tick / 12) % 4] : "◦";
+    return paint(mark + " " + label, dim);
+  }
+  if (spec.indicator === "orbit" || spec.indicator === "braille") {
+    const frames = ascii ? "|/-\\" : spec.indicator === "orbit" ? "◐◓◑◒" : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+    return paint(frames[runtime.tick % frames.length]! + " " + label, hot);
+  }
   const model = getFgAnsiCode("model");
   const path = getFgAnsiCode("path");
   const track = ascii ? "-" : "─";
   // A footer rail is state indication, not a hero animation. Keep it readable
   // on wide terminals and leave enough room for actual operational segments.
-  const activeRailWidth = Math.max(12, Math.min(22, Math.round(width * 0.1)));
-  // At rest there is nothing to indicate, and a 22-cell dashed track reads as a
-  // progress bar that got stuck. Idle keeps a compact marker; the wide track
-  // returns the moment there is motion to show.
-  const railWidth = runtime.active ? activeRailWidth : Math.min(6, activeRailWidth);
+  const railWidth = Math.max(12, Math.min(22, Math.round(width * 0.1)));
   const def = getMotion(runtime.motionId);
   const direction = def?.generator?.direction === "reverse" ? "reverse" : "forward";
   const ease = def?.generator?.ease ?? "linear";
@@ -129,18 +131,11 @@ export function renderActivity(
   // Sub-tick interpolation: a repaint between scheduler heartbeats moves the
   // head smoothly instead of stepping one cell per tick. Runtimes driven by
   // hand in tests never set `lastTickAt`, so they keep exact integer ticks.
-  const channel: MotionChannel | undefined = runtime.active
-    ? "signal"
-    : runtime.idleAnimated
-      ? "ambient"
-      : undefined;
   const subTick = interpTick(
     runtime.tick,
     runtime.lastTickAt,
     now,
-    channel
-      ? effectiveIntervalMs({ channel, preview: false, intervalMs: def?.generator?.intervalMs })
-      : 0,
+    effectiveIntervalMs({ channel: "signal", preview: false, intervalMs: def?.generator?.intervalMs }),
   );
   // The TPS drive moves the phase, never the frame rate: a burst plays the same
   // authored animation faster (plus one decaying kick), while `targetFps` still
@@ -178,11 +173,7 @@ export function renderActivity(
   const cellColor = (distance: number): string => railCellColor(distance, palette);
 
   let rail: string;
-  if (!runtime.active) {
-    rail = runtime.idleAnimated && !ascii
-      ? renderBreathingRail(tick, railWidth, dim, model, hot)
-      : renderIdleRail(railWidth, ascii, track, dim);
-  } else if (runtime.event === "compact") {
+  if (runtime.event === "compact") {
     rail = renderCompactRail(tick, railWidth, ascii, headGlyph, cellColor);
   } else if (runtime.motionId === "fat-band") {
     rail = renderFatBandRail(tick, railWidth, ascii, hot);
@@ -204,57 +195,9 @@ export function renderActivity(
     );
   }
 
-  const edge = runtime.active ? hot : dim;
   const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
   const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
-  return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? hot : dim)}`;
-}
-
-/**
- * Resting rail on the ambient tick. A warm radial glow breathes and
- * shimmers per cell. The same tick always paints the same rail, so tests
- * can advance `runtime.tick` without sampling the wall clock.
- */
-function renderBreathingRail(
-  tick: number,
-  width: number,
-  dim: string,
-  model: string,
-  hot: string,
-): string {
-  const idleDef = getMotion(defaultMotionFor("idle"));
-  const idleFrames = idleDef ? framesOf(idleDef) : ["◌", "◎", "◈", "⬡", "◈", "◎"];
-  const phase = scene(96, tick);
-  const center = (width - 1) / 2;
-  const built: string[] = [];
-  for (let i = 0; i < width; i++) {
-    const radial = Math.cos(((i - center) / Math.max(1, center)) * Math.PI * 0.5);
-    const shimmer = 0.22 * Math.sin(phase * Math.PI * 2 + i * 0.9);
-    const level = clamp01(radial * 0.9 + 0.1 + shimmer);
-    if (level <= 0.45) {
-      built.push(paint("─", dim));
-      continue;
-    }
-    const frameIdx = Math.floor(level * (idleFrames.length - 1)) % idleFrames.length;
-    const glyph = cellGlyph(idleFrames[frameIdx] ?? "", "·");
-    const color = level > 0.72 ? hot : model;
-    built.push(paint(glyph, color));
-  }
-  return built.join("");
-}
-
-/** Static idle rail. Reduced and off motion never lease a consumer, so the
- * marker must not change between unrelated repaints. */
-function renderIdleRail(
-  width: number,
-  ascii: boolean,
-  track: string,
-  dim: string,
-): string {
-  const center = Math.floor(width / 2);
-  return Array.from({ length: width }, (_, index) =>
-    paint(index === center ? (ascii ? "." : "⋄") : track, dim),
-  ).join("");
+  return `${paint(left, hot)}${rail}${paint(right, hot)} ${paint(label, hot)}`;
 }
 
 /** Eased ping-pong sweep: the head decelerates at the edges and glides back

@@ -62,6 +62,8 @@ export interface PowerlineConfig {
   /** Independently mixable vNext structural appearance layers. */
   appearance: AppearanceMixConfig;
   /** Persisted motion sensitivity. Environment can still force off. */
+  deckSky?: boolean;
+  indicator?: "rail" | "orbit" | "braille" | "text";
   motionLevel: MotionLevel;
 }
 
@@ -162,6 +164,8 @@ export function parsePowerlineConfig(
     presets: customPresetDefs,
     segmentLabels: normalizeSegmentLabels(value.segmentLabels),
     appearance: normalizeAppearance(value.appearance),
+    deckSky: value.deckSky === true,
+    indicator: value.indicator === "orbit" || value.indicator === "braille" || value.indicator === "text" ? value.indicator : "rail",
     motionLevel: isMotionLevel(value.motionLevel)
       ? value.motionLevel
       : SETTING_DEFAULTS["powerline.motionLevel"],

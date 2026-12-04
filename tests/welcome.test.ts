@@ -112,9 +112,9 @@ test("welcome renders the initial system prompt token estimate", () => {
       .replace(/\x1b\[[0-9;]*m/g, ""),
   );
 
-  assert.match(rendered, /≈ 1\.9k initial prompt tokens/);
+  assert.match(rendered, /≈ 1\.9k startup tokens/);
   for (const output of withoutEstimate) {
-    assert.doesNotMatch(output, /initial prompt tokens/);
+    assert.doesNotMatch(output, /startup tokens/);
   }
   assert.match(
     indexSource,
@@ -348,7 +348,7 @@ test("welcome cockpit: Enter only primes the prompt after navigation paused the 
   assert.equal(welcome.activate(), "# ");
 
   welcome.moveFocus(1);
-  assert.equal(welcome.activate(), null); // alt+p is a real keybinding
+  assert.equal(welcome.activate(), "/wishcraft"); // primes the Deck command without executing it
   welcome.moveFocus(1);
   assert.equal(welcome.activate(), "! ");
 });

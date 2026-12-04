@@ -47,7 +47,7 @@ Kongming lanterns started as battlefield signals and later carried wishes. Wishc
 | Surface | What it does |
 | --- | --- |
 | Signal | Motion-aware three-lane operator status: model/Git, live activity/tool state, and context/queue. Default placement is the editor top border; `/signal placement below` moves it. |
-| `alt+p` | Wishcraft Deck: session, Signal, skills, ideas, guardrails, shell, **ports**, usage, appearance, motion, shortcuts, diagnostics. `g` + jump key. `/wishcraft settings` is the flat list; `/signal menu` is Navigate / Configure / Status. |
+| `alt+p` | Wishcraft Deck: session, Signal, skills, ideas, guardrails, shell, **ports**, usage, appearance, motion, shortcuts, diagnostics. `g` + jump key. `,` on Home opens searchable settings; `w` opens Skill Studio. `/wishcraft settings` opens the same settings list; `/signal menu` is Navigate / Configure / Status. |
 | `# <idea>` | File-backed inbox. Does not send the prompt. `/ideas` reviews status, tags, and skill insert. `/ideas next` feeds the oldest active idea into the session. |
 | `alt+s` | Stash the draft, ask something else, get it back when the run finishes. |
 | `/skills` | Overlay search on name, description, and path. Enter inserts. `/skills doctor` is the health table. `/skills new` writes a SKILL.md from a template. |
@@ -57,13 +57,13 @@ Kongming lanterns started as battlefield signals and later carried wishes. Wishc
 | Policy | In-process deny/inject rules in global settings. No spawn. Kill-switch: `wishcraft.policyEnabled`. |
 | Working indicator | Four deterministic styles (`dots`, `pulse`, `bar`, `ascii`) with accessibility-aware static fallbacks. |
 | Interface language | English (default) or Dutch, switchable live via `wishcraft.locale`. English is compiled into every call site, so a missing translation falls back instead of blanking a surface. |
-| Welcome art | `lantern`, `balloon`, and `normal` opening artwork, each with a different silhouette and narrow-terminal fallback. |
+| Welcome art | `lantern`, `meteor`, `balloon`, and `normal` opening artwork, each with a different silhouette and narrow-terminal fallback. |
 
 Pi owns the footer chrome, feed scrolling, and input. Wishcraft supplies widgets, overlays, and the bash/stash/editor integrations. The bar is not clickable; actions are commands and overlays.
 
 ## Daily commands
 
-Activates on load. `/signal` toggles it. `/signal <preset>` switches the information layout. `/wishcraft` opens the Deck. Tab completes presets, `placement above|below|toggle`, and every `/wishcraft` subcommand and setting path. `/powerline` remains a compatibility alias.
+Activates on load. `/signal` toggles it. `/signal <preset>` switches the information layout. The Preset picker includes the seven classic layouts and the structural presets (such as `vellum` and `hexforge`); choosing a structural layout supplies its appearance base unless you set one explicitly. `/wishcraft` opens the Deck. Tab completes presets, `placement above|below|toggle`, and every `/wishcraft` subcommand and setting path. `/powerline` remains a compatibility alias.
 
 ```text
 /signal doctor        settings, queue, git, bash, fonts
@@ -77,7 +77,7 @@ Activates on load. `/signal` toggles it. `/signal <preset>` switches the informa
 /wishcraft get <key>  one setting: stored → source → effective
 /wishcraft set <k> <v> validated write (Tab completes paths + values)
 /wishcraft unset <k>  remove a stored value, back to default
-/wishcraft settings   flat settings TUI  ·  setup  ·  doctor
+/wishcraft settings   searchable settings  ·  setup  ·  doctor
 /open-ports           listening sockets (filter, r refresh, enter copy)
 /cd <path>            continue this conversation in another directory
 /bash-mode            sticky shell  (also ctrl+shift+b)

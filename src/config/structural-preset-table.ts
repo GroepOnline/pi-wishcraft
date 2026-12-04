@@ -15,6 +15,8 @@ import {
   motion,
   ROUNDED_CHROME,
   tokens,
+  THREADBOUND_INKS,
+  VELLUM_INKS,
 } from "./structural-preset-data.ts";
 
 export const STRUCTURAL_PRESETS: Record<StructuralPresetName, StructuralPresetDef> = {
@@ -67,9 +69,7 @@ export const STRUCTURAL_PRESETS: Record<StructuralPresetName, StructuralPresetDe
       surfaceRaised: "#27272a",
       text: "#fafafa",
       textMuted: "#a1a1aa",
-      primary: "#6366f1",
-      secondary: "#818cf8",
-      accent: "#ec4899",
+      ...THREADBOUND_INKS,
       success: "#34d399",
       warning: "#fbbf24",
       error: "#f87171",
@@ -282,9 +282,7 @@ export const STRUCTURAL_PRESETS: Record<StructuralPresetName, StructuralPresetDe
       surfaceRaised: "#292524",
       text: "#faf5eb",
       textMuted: "#d6d3d1",
-      primary: "#d97706",
-      secondary: "#b45309",
-      accent: "#a16207",
+      ...VELLUM_INKS,
       success: "#65a30d",
       warning: "#ca8a04",
       error: "#b91c1c",

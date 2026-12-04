@@ -7,6 +7,7 @@
 import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
+import { PRESETS } from "./preset-table.ts";
 import { STRUCTURAL_PRESET_NAMES } from "./types.ts";
 
 export type SettingValue = boolean | string | number;
@@ -74,11 +75,14 @@ const SEPARATORS = [
   "powerline", "powerline-thin", "slash", "pipe", "block", "none",
   "ascii", "dot", "chevron", "star",
 ] as const;
-const STATUS_PRESETS = ["default", "minimal", "compact", "full", "nerd", "ascii", "chef"] as const;
+const STATUS_PRESETS = Object.keys(PRESETS);
 
 export const SETTINGS_REGISTRY = [
   { id: "status.preset", path: "powerline.preset", group: "status", label: "Preset", kind: "select", choices: STATUS_PRESETS, defaultValue: SETTING_DEFAULTS["powerline.preset"] },
   { id: "appearance.base", path: "powerline.appearance.base", group: "status", label: "Structural base", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "colors and motion for Signal; layout preset stays separate" },
+  { id: "appearance.palette", path: "powerline.appearance.palette", group: "status", label: "Color palette", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Change Signal colors without switching the layout" },
+  { id: "appearance.signalLayout", path: "powerline.appearance.signalLayout", group: "status", label: "Signal rail style", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Use another preset’s activity rail; keep your colors" },
+  { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: ["rail", "orbit", "braille", "text"], defaultValue: "rail", hint: "Active work: sweeping rail, orbit spinner, dot spinner or just text" },
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
   { id: "status.separator", path: "powerline.separator", group: "status", label: "Separator", kind: "select", choices: SEPARATORS },
@@ -114,6 +118,8 @@ export const SETTINGS_REGISTRY = [
   { id: "welcome.enabled", path: "powerline.welcome", group: "vibes", label: "Welcome overlay", kind: "toggle", defaultValue: SETTING_DEFAULTS["powerline.welcome"], hint: "on = overlay at startup, off = no welcome" },
   { id: "motion.paint", path: "wishcraft.motion.enabled", group: "status", label: "Powerline motion paint", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.motion.enabled"], hint: "color overlays on the status line; off also under WISHCRAFT_REDUCED_MOTION/NO_COLOR" },
   { id: "motion.keywords", path: "wishcraft.motion.keywords", group: "status", label: "Keyword animations", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.motion.keywords"], hint: "ultrathink / think harder / catalog words light up the bar" },
+  { id: "deck.sky", path: "powerline.deckSky", group: "vibes", label: "Deck night sky", kind: "toggle", hint: "Paint shooting stars in unused panel space" },
+  { id: "welcome.art", path: "wishcraft.welcome.art", group: "vibes", label: "Welcome scene", kind: "select", choices: ["lantern", "meteor", "balloon", "normal"], defaultValue: "lantern" },
   { id: "welcome.lanternMotion", path: "wishcraft.welcome.animateLantern", group: "vibes", label: "Animate wishcraft lantern", kind: "toggle", hint: "flicker on the lantern" },
   { id: "vibes.indicatorStyle", path: "wishcraft.workingIndicatorStyle", group: "vibes", label: "Working indicator", kind: "select", choices: workingIndicatorStyles(), defaultValue: SETTING_DEFAULTS["wishcraft.workingIndicatorStyle"], hint: "frame style for Pi's own working spinner while the agent runs" },
   { id: "vibes.color", path: "powerline.workingVibes.color", group: "vibes", label: "Vibe text color", kind: "text", hint: "pi theme color, #hex, or rainbow · empty = default" },

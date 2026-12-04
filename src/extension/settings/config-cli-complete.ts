@@ -20,7 +20,7 @@ const CLI_SUBCOMMANDS: ReadonlyArray<{ value: string; description: string }> = [
   { value: "get", description: "Show one setting: stored, source, effective" },
   { value: "set", description: "Change one setting (validated)" },
   { value: "unset", description: "Remove one setting (back to default)" },
-  { value: "settings", description: "Open the flat settings TUI" },
+  { value: "settings", description: "Search and edit settings" },
   { value: "setup", description: "First-run setup wizard" },
   { value: "doctor", description: "Configuration diagnosis" },
   { value: "help", description: "Show CLI usage" },

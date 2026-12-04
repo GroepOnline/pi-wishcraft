@@ -163,6 +163,25 @@ test("liveColorScheme uses structural tokens when appearance.base is set", () =>
   assert.equal(live.model, mix.tokens.primary);
 });
 
+test("Threadbound and Vellum keep their lighter inks when the structural layer applies", () => {
+  for (const [name, primary, secondary] of [
+    ["threadbound", "#a5a7ff", "#b1a3cf"], ["vellum", "#efbc78", "#ca9979"],
+  ] as const) {
+    const live = liveColorScheme(PRESETS[name], {}, name, getDefaultColors);
+    assert.equal(live.model, primary);
+    assert.equal(live.path, secondary);
+  }
+});
+
+test("overriding the rail preserves layout colors, including a structural layout's implicit base", () => {
+  for (const name of ["chef", "vellum"] as const) {
+    const current = liveColorScheme(PRESETS[name], {}, name, getDefaultColors);
+    const proposed = liveColorScheme(PRESETS[name], { signalLayout: "wisp" }, name, getDefaultColors);
+    assert.deepEqual(proposed, current);
+  }
+  assert.equal(effectiveAppearanceMix({ palette: "wisp" }, "vellum").base, "vellum");
+});
+
 test("effectiveAppearanceMix treats a structural layout name as the base", () => {
   assert.deepEqual(effectiveAppearanceMix({}, "hexforge"), { base: "hexforge" });
   assert.deepEqual(effectiveAppearanceMix({ base: "wisp" }, "hexforge"), { base: "wisp" });

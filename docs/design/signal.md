@@ -50,14 +50,14 @@ the rest of the line no longer fits.
 Signal owns no timer. It leases the shared MotionScheduler only while a motion channel needs frames.
 
 ```text
-idle / ready       0 FPS
+idle / ready       single marker (ambient tick if enabled)
       │
       ├─ thinking / streaming / tool.start / compact  → active state
       │
       └─ success | warning | error                    → finite burst
                                                         ↓
                                                      idle / ready
-                                                     0 FPS
+                                                     static after the burst
 ```
 
 Terminal one-shots (`success`, `warning`, `error`) settle their semantic state back to `idle/ready` when the final frame completes. This prevents a completed agent run from leaving `done` painted indefinitely without keeping a background timer alive.
@@ -66,8 +66,7 @@ Active sweeps traverse the rail on an eased ping-pong: the head decelerates at
 the edges, turns, and glides back instead of teleporting from the last cell to
 the first. Each motion's `ease` curve (`linear`, `pulse`, `breathe`) shapes the
 traversal, the wake cools through a truecolor ramp from the hot head to the
-dim track, and ember/heat heads flicker with the lantern's breathe-plus-ripple
-curve. ASCII terminals keep the plain directional comet.
+dim track, and ember/heat heads flicker with layered value noise from `emberFlicker`. ASCII terminals keep the plain directional comet.
 
 Reduced/functional/off motion policies may suppress frames entirely; status text must still communicate the state. `NO_COLOR`, screen-reader flags and ASCII fallback are first-class inputs to the same policy.
 
@@ -82,4 +81,4 @@ Signal builds on Wishcraft's segment isolation:
 
 ## Performance invariant
 
-Idle is 0 FPS. Continuous animation uses the shared coalescing scheduler. Expensive filesystem-backed discovery belongs outside paint/render paths; status rendering consumes already-resolved/cached state.
+Idle has no dedicated timer. With full motion, the ready marker can use the shared ambient tick; reduced or off stays still. Continuous animation uses the shared coalescing scheduler. Expensive filesystem-backed discovery belongs outside paint/render paths; status rendering consumes already-resolved/cached state.

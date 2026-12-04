@@ -176,7 +176,7 @@ export async function showPortsPanel(
 
       return {
         render: (width: number) =>
-          renderOverlayBox(theme, width, title(), body(), hint()),
+          renderOverlayBox(theme, width, { title: title(), body: body(), hint: hint() }),
         invalidate: () => selectList.invalidate(),
         handleInput: (data: string) => {
           if (matchesKey(data, "escape") || data === "\x03") {

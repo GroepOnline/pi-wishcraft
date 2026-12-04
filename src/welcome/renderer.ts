@@ -1,7 +1,7 @@
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { ansi, colorEnabled, fgOnly, getFgAnsiCode } from "../theme/colors.ts";
 import { tr } from "../i18n/index.ts";
-import { centerText, fitToWidth, getBoxLayout } from "./layout.ts";
+import { fitToWidth, getBoxLayout } from "./layout.ts";
 import type { WelcomeData, WelcomeWidget, WidgetRenderContext } from "./types.ts";
 import { DEFAULT_WELCOME_ART, renderWelcomeArt } from "./welcome-art.ts";
 
@@ -24,8 +24,8 @@ function rule(text: string): string {
   return getFgAnsiCode("rule") + text + (colorEnabled() ? ansi.reset : "");
 }
 
-function buildLeftColumn(ctx: WidgetRenderContext): string[] {
-  const art = renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
+function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): string[] {
+  const art = artOverride ?? renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
     now: Date.now(),
     animate: ctx.data.animateArt,
   });
@@ -34,8 +34,7 @@ function buildLeftColumn(ctx: WidgetRenderContext): string[] {
     "",
     ...art,
     "",
-    centerText(fgOnly("model", ctx.data.modelName), ctx.width),
-    centerText(dim(ctx.data.providerName), ctx.width),
+    ...SystemWidget.render(ctx),
   ];
 }
 
@@ -51,7 +50,7 @@ function buildRightColumn(
     ` ${bold(fgOnly("accent", tr("welcome.signals", "Signals & Wishes")))}`,
   );
   lines.push(
-    ` ${dim(tr("welcome.tagline", "Write it down, let it rise, keep your focus clear."))}`,
+    ` ${dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
   );
   lines.push(separator);
 
@@ -97,10 +96,9 @@ export function renderWelcomeBox(
 
   const rightWidgets = [
     WhatsNewWidget,
-    SystemWidget,
-    QueueWidget,
-    ShortcutsWidget,
     SessionsWidget,
+    ShortcutsWidget,
+    QueueWidget,
   ];
 
   const leftCtx: WidgetRenderContext = {
@@ -119,7 +117,7 @@ export function renderWelcomeBox(
     color: fgOnly,
   };
 
-  const leftLines = artOverride ?? buildLeftColumn(leftCtx);
+  const leftLines = buildLeftColumn(leftCtx, artOverride);
   const rightLines = buildRightColumn(rightCtx, rightWidgets);
 
   const lines: string[] = [];
