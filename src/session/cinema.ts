@@ -33,8 +33,8 @@ export interface CinemaBeat {
 export interface CinemaBuffer {
   /** Oldest first, at most `CINEMA_CAPACITY` entries. */
   readonly beats: readonly CinemaBeat[];
-  /** Turns recorded this session, including those evicted from the ring. */
-  readonly turnCount: number;
+  /** Turn beats already evicted from the front, so numbering survives the ring. */
+  readonly turnBase: number;
 }
 
 export interface CinemaSummary {
@@ -53,7 +53,7 @@ export const CINEMA_CAPACITY = 600;
 const LABEL_LIMIT = 72;
 
 export function createCinemaBuffer(): CinemaBuffer {
-  return { beats: [], turnCount: 0 };
+  return { beats: [], turnBase: 0 };
 }
 
 /**
@@ -74,10 +74,33 @@ export function recordBeat(buffer: CinemaBuffer, beat: CinemaBeat): CinemaBuffer
   let index = beats.length;
   while (index > 0 && beats[index - 1]!.at > next.at) index -= 1;
   const merged = [...beats.slice(0, index), next, ...beats.slice(index)];
-  return {
-    beats: merged.slice(-CINEMA_CAPACITY),
-    turnCount: buffer.turnCount + (next.kind === "turn" ? 1 : 0),
-  };
+  // Newest beats win the ring; count the turn beats that fell off the front so
+  // numbering can continue past the start of the tape instead of restarting.
+  const kept = merged.slice(-CINEMA_CAPACITY);
+  const evictedTurns = merged
+    .slice(0, merged.length - kept.length)
+    .filter((entry) => entry.kind === "turn").length;
+  return { beats: kept, turnBase: buffer.turnBase + evictedTurns };
+}
+
+/**
+ * Number turn beats by their chronological position. Arrival order is not
+ * good enough: a late turn inserted before an already-recorded one would
+ * otherwise print `turn 1, turn 3, turn 2`. `turnBase` carries the turns
+ * evicted from the front, so a long session never restarts at turn one.
+ */
+export function numberTurns(buffer: CinemaBuffer): CinemaBuffer {
+  let turn = buffer.turnBase;
+  let changed = false;
+  const beats = buffer.beats.map((beat) => {
+    if (beat.kind !== "turn") return beat;
+    turn += 1;
+    const label = `turn ${turn}`;
+    if (label === beat.label) return beat;
+    changed = true;
+    return { ...beat, label };
+  });
+  return changed ? { ...buffer, beats } : buffer;
 }
 
 /**
@@ -112,6 +135,38 @@ export function cinemaSummary(buffer: CinemaBuffer): CinemaSummary {
     spanMs: Math.max(0, last.at - first.at),
     busiestAt: busiest.at,
   };
+}
+
+/**
+ * Resolve the playhead to a beat. The Deck stores a positional cursor, but a
+ * beat inserted before that position (or a ring shift) would silently change
+ * which beat the playhead means; `at` is the selected beat's timestamp anchor,
+ * so the same beat stays selected while the reel grows around it.
+ */
+export function locateBeat(
+  buffer: CinemaBuffer,
+  preferred: number,
+  at: number | null,
+): number {
+  const beats = buffer.beats;
+  if (beats.length === 0) return 0;
+  const fallback = Math.min(Math.max(0, preferred), beats.length - 1);
+  if (at === null) return fallback;
+  let exact = -1;
+  let distance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < beats.length; index++) {
+    if (beats[index]!.at !== at) continue;
+    const gap = Math.abs(index - fallback);
+    if (gap < distance) {
+      exact = index;
+      distance = gap;
+    }
+  }
+  if (exact >= 0) return exact;
+  // The anchored beat was evicted: hold the nearest later beat rather than
+  // jumping the playhead to an unrelated position.
+  const under = beatUnder(buffer, at);
+  return under ? beats.indexOf(under) : fallback;
 }
 
 /** The beat under a playhead: the last beat at or before `at`, or null. */

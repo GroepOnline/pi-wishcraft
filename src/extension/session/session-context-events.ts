@@ -3,7 +3,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { invalidateGitStatus } from "../../git/status.ts";
 import { toolActivity } from "../../signal/controller.ts";
 import { dispatchSignalEvent } from "../../signal/integration.ts";
-import { recordTurnBeat } from "../../signal/cinema.ts";
+import { recordMotionBeat, recordTurnBeat } from "../../signal/cinema.ts";
 import { onVibeToolCall } from "../../working-vibes/index.ts";
 import { requestImmediateStatusRender, requestStatusRender } from "../core/segment-context.ts";
 import { config } from "../core/state.ts";
@@ -50,6 +50,14 @@ function getRecentAgentContext(ctx: any): string | undefined {
 
 
   pi.on("tool_result", async (event, ctx) => {
+    // Record the completion half of the call the start beat opened: without it
+    // the reel shows a tool being invoked and never resolving.
+    rt.cinema = recordMotionBeat(
+      rt.cinema,
+      "tool.end",
+      `${event.toolName} done`,
+      Date.now(),
+    );
     if (event.toolName === "write" || event.toolName === "edit") {
       invalidateGitStatus();
       requestStatusRender(rt);
@@ -112,7 +120,7 @@ function getRecentAgentContext(ctx: any): string | undefined {
   pi.on("turn_start", async (_event, ctx) => {
     rt.currentCtx = ctx;
     rt.turnStartedAt = Date.now();
-    rt.cinema = recordTurnBeat(rt.cinema);
+    rt.cinema = recordTurnBeat(rt.cinema, Date.now());
   });
 
   // Generate themed working message before agent starts (has access to user's prompt)

@@ -57,8 +57,10 @@ test("dot density follows activity intensity", () => {
     to: 10_000,
     playhead: 0,
   });
-  const halfCode = codeAt(half, 9, 2);
-  assert.ok(halfCode > BLANK && halfCode < FULL, `half drive lights a partial cell (${halfCode})`);
+  assert.equal(codeAt(half, 9, 2), FULL, "half drive fills the bottom cell row");
+  const halfCode = codeAt(half, 9, 1);
+  assert.ok(halfCode > BLANK && halfCode < FULL, `half drive climbs into the middle row (${halfCode})`);
+  assert.equal(codeAt(half, 9, 0), BLANK, "and stops below the top row");
 
   const full = renderCinemaBandLines({
     width: 10,
@@ -67,8 +69,9 @@ test("dot density follows activity intensity", () => {
     to: 10_000,
     playhead: 0,
   });
-  assert.equal(codeAt(full, 9, 2), FULL, "full drive fills all eight dots of the bottom cell");
-  assert.equal(codeAt(full, 9, 1), BLANK, "the bar grows bottom-up, not down from the top");
+  assert.equal(codeAt(full, 9, 2), FULL, "full drive fills the bottom cell row");
+  assert.equal(codeAt(full, 9, 1), FULL, "and the middle row");
+  assert.equal(codeAt(full, 9, 0), FULL, "and the top row: density uses the whole band height");
 });
 
 test("an idle beat lights one bottom dot without boosting its heat", () => {

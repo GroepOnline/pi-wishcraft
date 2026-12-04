@@ -67,6 +67,7 @@ const navState: DeckNavState = {
   selectedSkill: 0,
   selectedIdea: 0,
   selectedCinema: 0,
+  cinemaAnchorAt: null,
   composerOpen: false,
   composerField: 0,
   assignEvent: "streaming",
@@ -388,6 +389,43 @@ test("scrubbing moves the playhead without touching the reel", () => {
   const captionFor = (lines: string[]) => lines[markerRow(lines) + 1] ?? "";
   assert.match(captionFor(first), /turn 1/);
   assert.match(captionFor(last), /turn complete/);
+});
+
+test("the cinema header shows sub-second spans in milliseconds", () => {
+  const beats: CinemaBeat[] = [
+    { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 },
+    { at: 1_400, kind: "tool", label: "tool read_file", intensity: 0.9 },
+  ];
+  const body = stripAnsi(
+    renderDeckFrame(
+      theme as never,
+      100,
+      { ...snapshot, cinema: { beats, turnBase: 0 } },
+      { ...navState, route: "cinema", selectedCinema: 0 },
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    ).join("\n"),
+  );
+  assert.match(body, /2 beats · 400ms/);
+});
+
+test("the cinema caption describes the selected beat when timestamps tie", () => {
+  const beats: CinemaBeat[] = [
+    { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 },
+    { at: 2_000, kind: "tool", label: "tool grep_pattern", intensity: 0.7 },
+  ];
+  const lines = renderDeckFrame(
+    theme as never,
+    100,
+    { ...snapshot, cinema: { beats, turnBase: 0 } },
+    { ...navState, route: "cinema", selectedCinema: 0 },
+    DEFAULT_SHORTCUTS,
+    null,
+    5_000,
+  ).map((line) => stripAnsi(line));
+  const marker = lines.findIndex((line) => line.includes("▲"));
+  assert.match(lines[marker + 1] ?? "", /tool read_file/, "the caption follows the highlighted row");
 });
 
 test("an empty cinema says so instead of drawing a lie", () => {

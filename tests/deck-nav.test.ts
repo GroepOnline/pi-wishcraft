@@ -69,7 +69,7 @@ function makeHarness(initialRoute: any) {
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, rt: rt as { cinema: { beats: readonly unknown[] } }, closed: () => closed };
+  return { component, frame, rt, closed: () => closed };
 }
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
@@ -184,13 +184,34 @@ test("stale cursor after narrowing clamps instead of sticking", () => {
   );
 });
 
-test("cinema parks on the live edge; ↑↓ scrubs the reel without recording", () => {
+test("cinema parks on the live edge; ↑↓ scrubs and clamps without recording", () => {
   const h = makeHarness("cinema");
   assert.match(caption(h.frame()), /tool read_file/, "the playhead opens on the newest beat");
   const before = h.rt.cinema.beats.length;
   h.component.handleInput(UP);
   assert.match(caption(h.frame()), /turn 1/, "↑ walks the reel back one beat");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ clamps at the oldest beat");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ walks the reel forward");
   h.component.handleInput("t");
   assert.match(caption(h.frame()), /tool read_file/, "t returns to the live edge");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ clamps at the live edge");
   assert.equal(h.rt.cinema.beats.length, before, "scrubbing never writes the reel");
+});
+
+test("a beat inserted before the cursor keeps the selected beat selected", () => {
+  const h = makeHarness("cinema");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/);
+  // A late event lands chronologically before the selected beat; the cursor is
+  // anchored by timestamp, so it must still describe turn 1, not the new beat.
+  h.rt.cinema = recordBeat(h.rt.cinema, {
+    at: 500,
+    kind: "stream",
+    label: "streaming burst",
+    intensity: 0.55,
+  });
+  assert.match(caption(h.frame()), /turn 1/);
 });

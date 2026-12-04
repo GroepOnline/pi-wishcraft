@@ -178,15 +178,16 @@ same instant twice gives the same pixels.
 intensity }`, kept in wall-clock order so a late beat (a tool result resolving
 after the next turn started) takes its own place instead of appending at the
 end. `src/signal/cinema.ts` is the only module that knows what a motion event is
-worth — a `tool.start` is the brightest beat on the tape, a turn boundary is
-structural, an idle settle is the baseline. The buffer has no clock and no IO:
+worth — a `tool.start` is the brightest tool beat on the tape (`error` is the
+brightest overall), a turn boundary is structural, an idle settle is the
+baseline. The buffer has no clock and no IO:
 the caller supplies `at`, so the same event sequence always records the same
 reel.
 
 `src/render/cinema-band.ts` projects that reel into the same braille matrix the
-lantern uses: one cell column per time bucket, eight dot levels per column, and
-a playhead column filled edge to edge so it reads as a solid bar in a
-monochrome host. Beats in one bucket add up rather than taking the maximum —
+lantern uses: one cell column per time bucket, density spread across the band's
+full dot height (a three-row band has 24 vertical steps, not 8), and a playhead
+column filled edge to edge so it reads as a solid bar in a monochrome host. Beats in one bucket add up rather than taking the maximum —
 three quick tool calls are busier than one. The band is pure in (beats, window,
 width, height, playhead) and deterministic; rendering the same instant twice
 gives the same pixels.

@@ -21,8 +21,8 @@ import {
   cinemaPlayheadColumn,
 } from "../../../render/cinema-band.ts";
 import {
-  beatUnder,
   cinemaSummary,
+  locateBeat,
   type CinemaBeatKind,
 } from "../../../session/cinema.ts";
 import { motionRampCode, motionRampPalette } from "../../../theme/colors.ts";
@@ -41,7 +41,9 @@ function clock(at: number): string {
 
 /** Elapsed session time: milliseconds below a second, then s / m / h. */
 function spanLabel(ms: number): string {
-  const seconds = Math.round(Math.max(0, ms) / 1000);
+  const elapsed = Math.max(0, ms);
+  if (elapsed < 1000) return `${Math.round(elapsed)}ms`;
+  const seconds = Math.round(elapsed / 1000);
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
@@ -89,7 +91,7 @@ export function cinemaLines(
     return lines;
   }
 
-  const cursor = Math.min(Math.max(0, state.selectedCinema), beats.length - 1);
+  const cursor = locateBeat(snapshot.cinema, state.selectedCinema, state.cinemaAnchorAt);
   const first = beats[0]!;
   const last = beats[beats.length - 1]!;
   // A one-beat session has no span: give the band a one-millisecond window so
@@ -122,14 +124,16 @@ export function cinemaLines(
 
   const column = cinemaPlayheadColumn({ width, from, to, playhead: selected.at });
   lines.push(`${" ".repeat(column)}${paint("accent", "▲")}`);
-  const under = beatUnder(snapshot.cinema, selected.at) ?? selected;
+  // The caption must describe the *selected* beat, not whichever equal-timestamp
+  // beat a lookup happens to return: with two beats in one millisecond the
+  // highlighted reel row and the caption have to agree.
   lines.push(
     paint(
       "muted",
       tr("deck.cinema.playhead", "{clock} · {label} · {pct}%", {
-        clock: clock(under.at),
-        label: under.label,
-        pct: Math.round(under.intensity * 100),
+        clock: clock(selected.at),
+        label: selected.label,
+        pct: Math.round(selected.intensity * 100),
       }),
     ),
   );

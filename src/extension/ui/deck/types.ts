@@ -129,6 +129,8 @@ export interface DeckNavState {
   selectedIdea: number;
   /** Cursor into the cinema reel's beats; the playhead sits on that beat. */
   selectedCinema: number;
+  /** Timestamp of the selected beat, so ring inserts cannot re-point the cursor. */
+  cinemaAnchorAt: number | null;
   composerOpen: boolean;
   composerField: number;
   assignEvent: import("../../../motion/types.ts").MotionEvent;

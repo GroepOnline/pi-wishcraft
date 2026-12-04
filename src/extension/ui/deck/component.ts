@@ -28,7 +28,7 @@ import {
 import { createDeckFrames } from "./frames.ts";
 import {
   appearanceIndex,
-  cinemaIndex,
+  cinemaLiveEdge,
   createDeckNavState,
   handleCinema,
   handleComposer,
@@ -72,7 +72,7 @@ export function createDeckComponent(
     initialRoute,
     appearanceIndex(liveSnapshot().appearanceBase),
   );
-  if (initialRoute === "cinema") state = { ...state, selectedCinema: cinemaIndex(liveSnapshot().cinema) };
+  if (initialRoute === "cinema") state = { ...state, ...cinemaLiveEdge(liveSnapshot().cinema) };
   let composer: ComposerDraft | null = null;
   const frames = createDeckFrames(rt);
   let anim = createDeckAnim(Date.now(), initialRoute);
@@ -103,10 +103,8 @@ export function createDeckComponent(
       selectedAppearance: jumpingToAppearance
         ? appearanceIndex(liveSnapshot().appearanceBase)
         : state.selectedAppearance,
-      selectedCinema: jumpingToCinema
-        ? cinemaIndex(liveSnapshot().cinema)
-        : state.selectedCinema,
     };
+    if (jumpingToCinema) state = { ...state, ...cinemaLiveEdge(liveSnapshot().cinema) };
     composer = null;
     anim = noteDeckRoute(anim, route, Date.now());
     frames.request(deckAnimRemainingMs(anim, Date.now()));
@@ -294,7 +292,7 @@ export function createDeckComponent(
         }
       }
 
-      if (state.route === "cinema" && handleCinema(store, data, liveSnapshot().cinema.beats.length)) {
+      if (state.route === "cinema" && handleCinema(store, data, liveSnapshot().cinema)) {
         return;
       }
 

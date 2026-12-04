@@ -21,7 +21,7 @@ import {
 import { applyOverlayQueryKey } from "../overlay-chrome.ts";
 import { filterDeckRoutes } from "./render.ts";
 import { deckRouteIndex } from "./routes.ts";
-import type { CinemaBuffer } from "../../../session/cinema.ts";
+import { locateBeat, type CinemaBuffer } from "../../../session/cinema.ts";
 import type { DeckNavState, DeckRoute } from "./types.ts";
 
 /** Routes where `/` filters the list in place instead of jumping routes. */
@@ -39,8 +39,12 @@ export interface NavStore {
 }
 
 /** Where the cinema playhead parks: the newest beat, so the route opens live. */
-export function cinemaIndex(cinema: CinemaBuffer): number {
-  return Math.max(0, cinema.beats.length - 1);
+export function cinemaLiveEdge(cinema: CinemaBuffer): {
+  selectedCinema: number;
+  cinemaAnchorAt: number | null;
+} {
+  const index = Math.max(0, cinema.beats.length - 1);
+  return { selectedCinema: index, cinemaAnchorAt: cinema.beats[index]?.at ?? null };
 }
 
 export function appearanceIndex(base: string): number {
@@ -63,6 +67,7 @@ export function createDeckNavState(
     selectedSkill: 0,
     selectedIdea: 0,
     selectedCinema: 0,
+    cinemaAnchorAt: null,
     composerOpen: false,
     composerField: 0,
     assignEvent: "streaming",
@@ -107,13 +112,29 @@ export function handleList(
 /**
  * Cinema keys: ↑↓ walk the recorded reel and `t` returns to the live edge.
  * Scrub state lives in the nav store, never in the session, so browsing the
- * film cannot disturb the recording.
+ * film cannot disturb the recording. The anchor keeps the cursor on the same
+ * beat when a late event inserts before it.
  */
-export function handleCinema(store: NavStore, data: string, length: number): boolean {
+export function handleCinema(store: NavStore, data: string, cinema: CinemaBuffer): boolean {
+  const beats = cinema.beats;
+  if (beats.length === 0) return false;
   const state = store.get();
-  if (!state.navMode && handleList(store, data, "selectedCinema", length)) return true;
-  if (data !== "t" || length <= 0) return false;
-  store.set({ ...state, selectedCinema: length - 1, navMode: false });
+  const cursor = locateBeat(cinema, state.selectedCinema, state.cinemaAnchorAt);
+  if (!state.navMode) {
+    let next: number | null = null;
+    if (matchesKey(data, "up")) next = Math.max(0, cursor - 1);
+    if (matchesKey(data, "down")) next = Math.min(beats.length - 1, cursor + 1);
+    if (next !== null) {
+      store.set({
+        ...state,
+        selectedCinema: next,
+        cinemaAnchorAt: beats[next]?.at ?? null,
+      });
+      return true;
+    }
+  }
+  if (data !== "t") return false;
+  store.set({ ...state, ...cinemaLiveEdge(cinema), navMode: false });
   return true;
 }
 

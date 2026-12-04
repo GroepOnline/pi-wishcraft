@@ -6,12 +6,15 @@ import {
   cinemaSummary,
   cinemaWindow,
   createCinemaBuffer,
+  locateBeat,
   recordBeat,
   type CinemaBeat,
 } from "../src/session/cinema.ts";
 import { dispatchSignalEvent, settleSignal } from "../src/signal/integration.ts";
 import { recordMotionBeat, recordTurnBeat } from "../src/signal/cinema.ts";
 import { createRuntimeState } from "../src/extension/core/state.ts";
+import { registerSessionContextEvents } from "../src/extension/session/session-context-events.ts";
+import { registerSessionStreamEvents } from "../src/extension/session/session-stream-events.ts";
 import { DEFAULT_MOTION_POLICY, MotionScheduler } from "../src/motion/index.ts";
 import type { RenderScheduler } from "../src/render/timer.ts";
 
@@ -148,6 +151,18 @@ test("turn beats are numbered independently of other beats", () => {
   assert.equal(buffer.beats[0]?.intensity, 0.3);
 });
 
+test("a late turn is numbered by chronology, not arrival order", () => {
+  let buffer = createCinemaBuffer();
+  buffer = recordTurnBeat(buffer, 3_000);
+  buffer = recordTurnBeat(buffer, 1_000);
+  buffer = recordTurnBeat(buffer, 2_000);
+  assert.deepEqual(
+    buffer.beats.map((entry) => `${entry.at}:${entry.label}`),
+    ["1000:turn 1", "2000:turn 2", "3000:turn 3"],
+    "the reel reads turn 1, turn 2, turn 3 in time order",
+  );
+});
+
 test("turn labels stay sequential after the ring evicts earlier turns", () => {
   const session = createCinemaBuffer();
   let buffer = session;
@@ -160,6 +175,21 @@ test("turn labels stay sequential after the ring evicts earlier turns", () => {
     assert.equal(entry.label, `turn ${index + 4}`);
   }
   assert.equal(recordTurnBeat(session, 1).beats[0]?.label, "turn 1", "a fresh reel starts at turn one");
+});
+
+test("locateBeat keeps the anchored beat selected when the ring grows", () => {
+  let buffer = createCinemaBuffer();
+  buffer = recordBeat(buffer, beat(1_000, 0.5, "first"));
+  buffer = recordBeat(buffer, beat(3_000, 0.5, "selected"));
+  // The operator scrubbed onto the beat at 3_000.
+  assert.equal(locateBeat(buffer, 1, 3_000), 1);
+  // A late beat arrives chronologically before it: the index shifts, the
+  // selection follows the timestamp.
+  buffer = recordBeat(buffer, beat(2_000, 0.5, "late"));
+  assert.equal(locateBeat(buffer, 2, 3_000), 2);
+  assert.equal(buffer.beats[locateBeat(buffer, 2, 3_000)]?.label, "selected");
+  // An evicted anchor falls back to the nearest beat still in the window.
+  assert.equal(locateBeat(buffer, 0, 500), 0);
 });
 
 test("the same event sequence always records the same reel", () => {
@@ -203,4 +233,39 @@ test("a dispatched motion event lands on the live reel, and settling lands idle"
   assert.equal(rt.cinema.beats.length, 2, "idle is a beat too: the gap is part of the film");
   assert.equal(rt.cinema.beats[1]?.kind, "idle");
   assert.equal(rt.cinema.beats[1]?.label, "idle");
+});
+
+function fakePi(): { pi: any; handler: (name: string) => (...args: any[]) => Promise<void> } {
+  const handlers = new Map<string, (...args: any[]) => Promise<void>>();
+  return {
+    pi: { on: (name: string, fn: (...args: any[]) => Promise<void>) => handlers.set(name, fn) },
+    handler: (name: string) => handlers.get(name)!,
+  };
+}
+
+test("tool_result records the completion beat the tool.start opened", async () => {
+  const rt = createRuntimeState({});
+  const { pi, handler } = fakePi();
+  registerSessionContextEvents(pi, rt);
+
+  await handler("tool_result")({ toolName: "read_file", input: {} }, { cwd: "/tmp", hasUI: false });
+  const last = rt.cinema.beats.at(-1);
+  assert.equal(last?.kind, "tool");
+  assert.equal(last?.label, "read_file done");
+  assert.equal(last?.intensity, 0.45);
+});
+
+test("agent_end records the idle boundary after success", async () => {
+  const rt = createRuntimeState({});
+  rt.motionScheduler = schedulerHarness();
+  rt.motionPolicy = { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles } };
+  // Stay in the compaction branch: it skips queue delivery, which would need a
+  // real Pi host, while every path under test is unaffected.
+  rt.powerlineCompacting = true;
+  const { pi, handler } = fakePi();
+  registerSessionStreamEvents(pi, rt);
+
+  await handler("agent_end")({}, { hasUI: false, cwd: "/tmp" });
+  const labels = rt.cinema.beats.map((entry) => entry.label);
+  assert.deepEqual(labels.slice(-2), ["turn complete", "idle"], "success then the settle boundary");
 });

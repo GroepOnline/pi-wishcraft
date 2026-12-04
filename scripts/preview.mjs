@@ -64,7 +64,7 @@ const snapshot = {
   nextIntent: "Ship the Motion Gallery",
   motionLevel: "full",
   policySummary: "motion full",
-  cinema: { beats: [] },
+  cinema: { beats: [], turnBase: 0 },
   usage: { input: 182000, output: 41000, cacheRead: 90000, cost: 1.42 },
   tps: {
     outRate: 64,
@@ -91,6 +91,7 @@ const nav = {
   selectedSkill: 0,
   selectedIdea: 0,
   selectedCinema: 0,
+  cinemaAnchorAt: null,
   composerOpen: false,
   composerField: 0,
   assignEvent: "streaming",
@@ -296,7 +297,10 @@ function deckFrame(t, theme) {
   return lines.join("\n");
 }
 
-/** Cinema reel: a recorded session, scrubbed from the first beat to the live edge. */
+/** Cinema reel: a recorded session, scrubbed from the first beat to the live edge.
+ * Relative beat times are offset onto a realistic wall clock so the lab's
+ * captions show session times, not 1970. */
+const CINEMA_EPOCH = Date.UTC(2026, 11, 4, 12, 4, 0);
 const CINEMA_BEATS = [
   { at: 400, kind: "turn", label: "turn 1", intensity: 0.3 },
   { at: 900, kind: "tool", label: "tool read_file", intensity: 0.9 },
@@ -310,10 +314,22 @@ const CINEMA_BEATS = [
   { at: 5900, kind: "motion", label: "compacting", intensity: 0.75 },
 ];
 
-function cinemaFrame(t, theme) {
-  const index = Math.min(CINEMA_BEATS.length - 1, Math.floor(t / 620));
-  const state = { ...nav, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema"), selectedCinema: index };
-  const live = { ...snapshot, cinema: { beats: CINEMA_BEATS } };
+function cinemaFrame(t, theme, durationMs) {
+  // Map the reel's whole runtime onto the ten beats, so the last frame reaches
+  // the live edge instead of stopping mid-tape at a shorter 620ms stride.
+  const index = Math.min(
+    CINEMA_BEATS.length - 1,
+    Math.floor((t / durationMs) * CINEMA_BEATS.length),
+  );
+  const beats = CINEMA_BEATS.map((beat) => ({ ...beat, at: CINEMA_EPOCH + beat.at }));
+  const state = {
+    ...nav,
+    route: "cinema",
+    selectedNav: DECK_ROUTES.indexOf("cinema"),
+    selectedCinema: index,
+    cinemaAnchorAt: beats[index].at,
+  };
+  const live = { ...snapshot, cinema: { beats, turnBase: 0 } };
   return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
 }
 
@@ -388,7 +404,7 @@ function buildReels({ fps, seconds, baseName }) {
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme)));
   const cinema = [];
-  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme)));
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme)) }));
   return {
     fps,

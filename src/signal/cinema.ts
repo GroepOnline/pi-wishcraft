@@ -13,6 +13,7 @@
 
 import type { MotionEvent } from "../motion/types.ts";
 import {
+  numberTurns,
   recordBeat,
   type CinemaBeatKind,
   type CinemaBuffer,
@@ -47,14 +48,15 @@ const MOTION_BEATS: Record<MotionEvent, BeatSpec> = {
 };
 
 /**
- * Record a motion event. A caller-supplied activity label wins (a tool's own
- * verb phrase reads better than "tool"), so the reel says what actually ran.
+ * Record a motion event at the caller's event-boundary timestamp. A
+ * caller-supplied activity label wins (a tool's own verb phrase reads better
+ * than "tool"), so the reel says what actually ran.
  */
 export function recordMotionBeat(
   buffer: CinemaBuffer,
   event: MotionEvent,
   activity: string | undefined,
-  at: number = Date.now(),
+  at: number,
 ): CinemaBuffer {
   const spec = MOTION_BEATS[event];
   const activityLabel = activity?.trim();
@@ -66,15 +68,9 @@ export function recordMotionBeat(
   });
 }
 
-/** Record a message turn boundary with its session-local number. */
-export function recordTurnBeat(
-  buffer: CinemaBuffer,
-  at: number = Date.now(),
-): CinemaBuffer {
-  return recordBeat(buffer, {
-    at,
-    kind: "turn",
-    label: `turn ${buffer.turnCount + 1}`,
-    intensity: 0.3,
-  });
+/** Record a message turn boundary; its number follows chronological position. */
+export function recordTurnBeat(buffer: CinemaBuffer, at: number): CinemaBuffer {
+  return numberTurns(
+    recordBeat(buffer, { at, kind: "turn", label: "", intensity: 0.3 }),
+  );
 }

@@ -68,6 +68,7 @@ function navState(route: DeckNavState["route"]): DeckNavState {
     selectedSkill: 0,
     selectedIdea: 0,
     selectedCinema: 0,
+    cinemaAnchorAt: null,
     composerOpen: false,
     composerField: 0,
     assignEvent: "streaming",

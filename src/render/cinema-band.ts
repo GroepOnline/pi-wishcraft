@@ -48,8 +48,8 @@ export interface CinemaBandOptions {
 /** Three cell rows is a 12-dot bar: enough resolution, still one glance. */
 export const CINEMA_BAND_ROWS = 3;
 
-/** One cell column holds a 2x4 braille matrix. */
-const DOTS_PER_CELL = 8;
+/** One cell row of a column holds a 2x4 braille matrix. */
+const DOTS_PER_ROW = 8;
 
 /** Column index of the playhead inside a `width`-cell band. */
 export function cinemaPlayheadColumn(
@@ -88,9 +88,11 @@ export function renderCinemaBandCells(options: CinemaBandOptions): CinemaBandCel
   for (let col = 0; col < width; col++) {
     const level = levels[col]!;
     if (level <= 0) continue;
-    // Draw selected dots at full coverage so even idle gets one visible dot.
-    // The bucket level is kept separately for the colour ramp.
-    const dots = Math.max(1, Math.round(level * DOTS_PER_CELL));
+    // Spread the activity across the band's full dot height — every cell row,
+    // not just the bottom one — so a three-row band has 24 vertical steps.
+    // Dots are lit at full coverage while the bucket level stays the cell's
+    // heat, so an idle beat still shows one cold dot instead of vanishing.
+    const dots = Math.max(1, Math.round(level * height * DOTS_PER_ROW));
     for (let i = 0; i < dots; i++) {
       // Fill bottom-up, left sub-column first: the column reads as a bar rising
       // out of the timeline instead of an abstract scatter.
