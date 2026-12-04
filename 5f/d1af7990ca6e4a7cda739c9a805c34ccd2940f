@@ -1,0 +1,24 @@
+docs/commands.md
+  h_1ef368c051bbc1 9,11,116
+src/motion/meteor.ts
+  h_1ef368c051bbc1 2,5-6
+src/welcome/welcome-art.ts
+  h_1ef368c051bbc1 10,13,27-28,41,43,67-77,143-147
+tests/boot-reveal.test.ts
+  h_1ef368c051bbc1 9,64-88
+tests/signal.test.ts
+  h_1ef368c051bbc1 79-86
+tests/welcome-art.test.ts
+  h_1ef368c051bbc1 54-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fd1af7990ca6e4a7cda739c9a805c34ccd2940f",
+  "prompts": {},
+  "humans": {
+    "h_1ef368c051bbc1": {
+      "author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
