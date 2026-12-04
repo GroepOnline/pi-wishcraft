@@ -7,7 +7,8 @@ import {
   renderCinemaBandCells,
   renderCinemaBandLines,
 } from "../src/render/cinema-band.ts";
-import type { CinemaBeat } from "../src/session/cinema.ts";
+import { createCinemaBuffer, type CinemaBeat } from "../src/session/cinema.ts";
+import { recordMotionBeat } from "../src/signal/cinema.ts";
 
 const BLANK = 0x2800;
 const FULL = 0x2800 + 0xff;
@@ -68,6 +69,15 @@ test("dot density follows activity intensity", () => {
   });
   assert.equal(codeAt(full, 9, 2), FULL, "full drive fills all eight dots of the bottom cell");
   assert.equal(codeAt(full, 9, 1), BLANK, "the bar grows bottom-up, not down from the top");
+});
+
+test("an idle beat lights one bottom dot without boosting its heat", () => {
+  const { beats } = recordMotionBeat(createCinemaBuffer(), "idle", undefined, 1_000);
+  const cells = renderCinemaBandCells({ width: 3, beats, from: 0, to: 3_000, playhead: 0 });
+
+  assert.deepEqual(cells.map((row) => row[1]!.glyph.codePointAt(0)), [BLANK, BLANK, BLANK + 0x40]);
+  assert.ok(Math.abs(cells[2]![1]!.heat - 0.05) < 1e-6);
+  assert.equal(cells[2]![2]!.glyph.codePointAt(0), BLANK);
 });
 
 test("beats in one bucket add up instead of taking the maximum", () => {

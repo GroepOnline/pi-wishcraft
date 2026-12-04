@@ -134,10 +134,11 @@ test("motion events map onto beats, and an activity label wins", () => {
   assert.equal(stream.beats[0]?.label, "streaming burst", "blank activity falls back to the event label");
 });
 
-test("turn beats are numbered from the reel that survived the ring", () => {
+test("turn beats are numbered independently of other beats", () => {
   let buffer = createCinemaBuffer();
   buffer = recordTurnBeat(buffer, 1_000);
   buffer = recordMotionBeat(buffer, "streaming", undefined, 2_000);
+  assert.equal(recordTurnBeat(buffer, Number.NaN), buffer);
   buffer = recordTurnBeat(buffer, 3_000);
   assert.deepEqual(
     buffer.beats.map((entry) => entry.label),
@@ -145,6 +146,20 @@ test("turn beats are numbered from the reel that survived the ring", () => {
   );
   assert.equal(buffer.beats[0]?.kind, "turn");
   assert.equal(buffer.beats[0]?.intensity, 0.3);
+});
+
+test("turn labels stay sequential after the ring evicts earlier turns", () => {
+  const session = createCinemaBuffer();
+  let buffer = session;
+  for (let turn = 1; turn <= CINEMA_CAPACITY + 3; turn++) {
+    buffer = recordTurnBeat(buffer, turn);
+  }
+
+  assert.equal(buffer.beats.length, CINEMA_CAPACITY);
+  for (const [index, entry] of buffer.beats.entries()) {
+    assert.equal(entry.label, `turn ${index + 4}`);
+  }
+  assert.equal(recordTurnBeat(session, 1).beats[0]?.label, "turn 1", "a fresh reel starts at turn one");
 });
 
 test("the same event sequence always records the same reel", () => {

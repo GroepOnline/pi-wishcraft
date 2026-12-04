@@ -14,7 +14,6 @@
 import type { MotionEvent } from "../motion/types.ts";
 import {
   recordBeat,
-  type CinemaBeat,
   type CinemaBeatKind,
   type CinemaBuffer,
 } from "../session/cinema.ts";
@@ -67,24 +66,15 @@ export function recordMotionBeat(
   });
 }
 
-/**
- * Record a message turn boundary. The number is counted from the beats that
- * survived the ring, so a long session's reel numbers turns from where the
- * buffer starts rather than inventing a total it never stored.
- */
+/** Record a message turn boundary with its session-local number. */
 export function recordTurnBeat(
   buffer: CinemaBuffer,
   at: number = Date.now(),
 ): CinemaBuffer {
-  const turns = buffer.beats.reduce(
-    (count, beat) => count + (beat.kind === "turn" ? 1 : 0),
-    0,
-  );
-  const beat: CinemaBeat = {
+  return recordBeat(buffer, {
     at,
     kind: "turn",
-    label: `turn ${turns + 1}`,
+    label: `turn ${buffer.turnCount + 1}`,
     intensity: 0.3,
-  };
-  return recordBeat(buffer, beat);
+  });
 }

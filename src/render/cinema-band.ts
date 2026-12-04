@@ -88,15 +88,15 @@ export function renderCinemaBandCells(options: CinemaBandOptions): CinemaBandCel
   for (let col = 0; col < width; col++) {
     const level = levels[col]!;
     if (level <= 0) continue;
-    // At least one dot for any activity: a bucket that carries a beat must be
-    // visible, and rounding 0.05 down to zero would silently drop an idle beat.
+    // Draw selected dots at full coverage so even idle gets one visible dot.
+    // The bucket level is kept separately for the colour ramp.
     const dots = Math.max(1, Math.round(level * DOTS_PER_CELL));
     for (let i = 0; i < dots; i++) {
       // Fill bottom-up, left sub-column first: the column reads as a bar rising
       // out of the timeline instead of an abstract scatter.
       const sub = i % 2;
       const row = height * 4 - 1 - Math.floor(i / 2);
-      canvas.dot(col * 2 + sub, row, level);
+      canvas.dot(col * 2 + sub, row);
     }
   }
 

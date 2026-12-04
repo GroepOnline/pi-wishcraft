@@ -33,6 +33,8 @@ export interface CinemaBeat {
 export interface CinemaBuffer {
   /** Oldest first, at most `CINEMA_CAPACITY` entries. */
   readonly beats: readonly CinemaBeat[];
+  /** Turns recorded this session, including those evicted from the ring. */
+  readonly turnCount: number;
 }
 
 export interface CinemaSummary {
@@ -51,7 +53,7 @@ export const CINEMA_CAPACITY = 600;
 const LABEL_LIMIT = 72;
 
 export function createCinemaBuffer(): CinemaBuffer {
-  return { beats: [] };
+  return { beats: [], turnCount: 0 };
 }
 
 /**
@@ -72,7 +74,10 @@ export function recordBeat(buffer: CinemaBuffer, beat: CinemaBeat): CinemaBuffer
   let index = beats.length;
   while (index > 0 && beats[index - 1]!.at > next.at) index -= 1;
   const merged = [...beats.slice(0, index), next, ...beats.slice(index)];
-  return { beats: merged.slice(-CINEMA_CAPACITY) };
+  return {
+    beats: merged.slice(-CINEMA_CAPACITY),
+    turnCount: buffer.turnCount + (next.kind === "turn" ? 1 : 0),
+  };
 }
 
 /**

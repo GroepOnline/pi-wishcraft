@@ -19,7 +19,7 @@ import { rightRail } from "../src/extension/ui/deck/rail.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
-import { createCinemaBuffer, type CinemaBeat } from "../src/session/cinema.ts";
+import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
 
 const snapshot: DeckSessionSnapshot = {
@@ -329,7 +329,7 @@ const cinemaBeats: CinemaBeat[] = [
 
 const cinemaSnapshot: DeckSessionSnapshot = {
   ...snapshot,
-  cinema: { beats: cinemaBeats },
+  cinema: cinemaBeats.reduce(recordBeat, createCinemaBuffer()),
 };
 
 test("the cinema route replays the reel as a scrubbable band", () => {
