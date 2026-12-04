@@ -21,6 +21,7 @@ import {
 import { applyOverlayQueryKey } from "../overlay-chrome.ts";
 import { filterDeckRoutes } from "./render.ts";
 import { deckRouteIndex } from "./routes.ts";
+import type { CinemaBuffer } from "../../../session/cinema.ts";
 import type { DeckNavState, DeckRoute } from "./types.ts";
 
 /** Routes where `/` filters the list in place instead of jumping routes. */
@@ -35,6 +36,11 @@ export const LIST_SEARCH_ROUTES: readonly DeckRoute[] = [
 export interface NavStore {
   get(): DeckNavState;
   set(next: DeckNavState): void;
+}
+
+/** Where the cinema playhead parks: the newest beat, so the route opens live. */
+export function cinemaIndex(cinema: CinemaBuffer): number {
+  return Math.max(0, cinema.beats.length - 1);
 }
 
 export function appearanceIndex(base: string): number {
@@ -56,6 +62,7 @@ export function createDeckNavState(
     selectedMotion: 0,
     selectedSkill: 0,
     selectedIdea: 0,
+    selectedCinema: 0,
     composerOpen: false,
     composerField: 0,
     assignEvent: "streaming",
@@ -70,7 +77,8 @@ export type ListCursorKey =
   | "selectedAppearance"
   | "selectedMotion"
   | "selectedSkill"
-  | "selectedIdea";
+  | "selectedIdea"
+  | "selectedCinema";
 
 /** ↑↓ over a route's list. Returns true when the key was consumed. */
 export function handleList(
@@ -94,6 +102,19 @@ export function handleList(
     return true;
   }
   return false;
+}
+
+/**
+ * Cinema keys: ↑↓ walk the recorded reel and `t` returns to the live edge.
+ * Scrub state lives in the nav store, never in the session, so browsing the
+ * film cannot disturb the recording.
+ */
+export function handleCinema(store: NavStore, data: string, length: number): boolean {
+  const state = store.get();
+  if (!state.navMode && handleList(store, data, "selectedCinema", length)) return true;
+  if (data !== "t" || length <= 0) return false;
+  store.set({ ...state, selectedCinema: length - 1, navMode: false });
+  return true;
 }
 
 /**

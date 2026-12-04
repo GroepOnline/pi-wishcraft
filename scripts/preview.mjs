@@ -64,6 +64,7 @@ const snapshot = {
   nextIntent: "Ship the Motion Gallery",
   motionLevel: "full",
   policySummary: "motion full",
+  cinema: { beats: [] },
   usage: { input: 182000, output: 41000, cacheRead: 90000, cost: 1.42 },
   tps: {
     outRate: 64,
@@ -89,6 +90,7 @@ const nav = {
   selectedMotion: 0,
   selectedSkill: 0,
   selectedIdea: 0,
+  selectedCinema: 0,
   composerOpen: false,
   composerField: 0,
   assignEvent: "streaming",
@@ -294,6 +296,27 @@ function deckFrame(t, theme) {
   return lines.join("\n");
 }
 
+/** Cinema reel: a recorded session, scrubbed from the first beat to the live edge. */
+const CINEMA_BEATS = [
+  { at: 400, kind: "turn", label: "turn 1", intensity: 0.3 },
+  { at: 900, kind: "tool", label: "tool read_file", intensity: 0.9 },
+  { at: 1400, kind: "stream", label: "streaming burst", intensity: 0.55 },
+  { at: 1900, kind: "tool", label: "tool grep_pattern", intensity: 0.9 },
+  { at: 2500, kind: "motion", label: "blocked", intensity: 0.9 },
+  { at: 3200, kind: "tool", label: "tool edit", intensity: 0.45 },
+  { at: 3900, kind: "motion", label: "turn complete", intensity: 0.5 },
+  { at: 4600, kind: "turn", label: "turn 2", intensity: 0.3 },
+  { at: 5200, kind: "tool", label: "tool bash", intensity: 0.9 },
+  { at: 5900, kind: "motion", label: "compacting", intensity: 0.75 },
+];
+
+function cinemaFrame(t, theme) {
+  const index = Math.min(CINEMA_BEATS.length - 1, Math.floor(t / 620));
+  const state = { ...nav, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema"), selectedCinema: index };
+  const live = { ...snapshot, cinema: { beats: CINEMA_BEATS } };
+  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+}
+
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
 function hearthFrame(t, theme) {
   const outRate = Math.round(70 * (0.5 + 0.5 * Math.sin(t / 1100)));
@@ -364,6 +387,8 @@ function buildReels({ fps, seconds, baseName }) {
   }
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme)));
+  const cinema = [];
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme)) }));
   return {
     fps,
@@ -372,6 +397,7 @@ function buildReels({ fps, seconds, baseName }) {
     signal,
     deck,
     hearth,
+    cinema,
     gallery,
     routes,
     welcome: ansiToHtml(welcomeStill()),
@@ -426,11 +452,12 @@ function htmlPage(reels) {
 <script type="application/json" id="reels">${json}</script>
 <script>
   const reels = JSON.parse(document.getElementById("reels").textContent);
-  const tabs = ["signal", "deck", "hearth", "gallery", "welcome", "routes"];
+  const tabs = ["signal", "deck", "hearth", "cinema", "gallery", "welcome", "routes"];
   const labels = {
     signal: "Signal rail",
     deck: "Deck · transitions",
     hearth: "Hearth · live fire",
+    cinema: "Cinema · session reel",
     gallery: "Motion gallery",
     welcome: "Welcome frame",
     routes: "Deck routes",
@@ -471,6 +498,7 @@ function htmlPage(reels) {
   function currentReel() {
     if (state.tab === "deck") return reels.deck;
     if (state.tab === "hearth") return reels.hearth;
+    if (state.tab === "cinema") return reels.cinema;
     if (state.tab === "gallery") return reels.gallery;
     // The welcome frame is a still: one entry keeps the same player running.
     if (state.tab === "welcome") return [reels.welcome];
@@ -511,7 +539,7 @@ function htmlPage(reels) {
   syncTabs();
   requestAnimationFrame(loop);
 </script>
-<p class="hint">Space pause · ←/→ step · the deck reels run open → motion → skills → home → keypress, so the entrance, route sweep and focus pulse are all visible.</p>
+<p class="hint">Space pause · ←/→ step · the deck reels run open → motion → skills → home → keypress, so the entrance, route sweep and focus pulse are all visible. The cinema reel scrubs a recorded session from its first beat to the live edge.</p>
 </body>
 </html>`;
 }

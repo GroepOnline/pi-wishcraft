@@ -28,7 +28,9 @@ import {
 import { createDeckFrames } from "./frames.ts";
 import {
   appearanceIndex,
+  cinemaIndex,
   createDeckNavState,
+  handleCinema,
   handleComposer,
   handleList,
   handleSearch,
@@ -70,6 +72,7 @@ export function createDeckComponent(
     initialRoute,
     appearanceIndex(liveSnapshot().appearanceBase),
   );
+  if (initialRoute === "cinema") state = { ...state, selectedCinema: cinemaIndex(liveSnapshot().cinema) };
   let composer: ComposerDraft | null = null;
   const frames = createDeckFrames(rt);
   let anim = createDeckAnim(Date.now(), initialRoute);
@@ -86,6 +89,9 @@ export function createDeckComponent(
       refreshStaticSnapshot();
     }
     const jumpingToAppearance = route === "appearance" && state.route !== "appearance";
+    // Entering the Cinema parks the playhead on the live edge: the operator
+    // wants the newest beat first, then scrubs backwards from there.
+    const jumpingToCinema = route === "cinema" && state.route !== "cinema";
     if (route === "ports") startPortsProbe();
     state = {
       ...state,
@@ -97,6 +103,9 @@ export function createDeckComponent(
       selectedAppearance: jumpingToAppearance
         ? appearanceIndex(liveSnapshot().appearanceBase)
         : state.selectedAppearance,
+      selectedCinema: jumpingToCinema
+        ? cinemaIndex(liveSnapshot().cinema)
+        : state.selectedCinema,
     };
     composer = null;
     anim = noteDeckRoute(anim, route, Date.now());
@@ -283,6 +292,10 @@ export function createDeckComponent(
           }
           return;
         }
+      }
+
+      if (state.route === "cinema" && handleCinema(store, data, liveSnapshot().cinema.beats.length)) {
+        return;
       }
 
       if (state.route === "skills") {

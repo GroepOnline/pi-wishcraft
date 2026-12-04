@@ -3,6 +3,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { invalidateGitStatus } from "../../git/status.ts";
 import { toolActivity } from "../../signal/controller.ts";
 import { dispatchSignalEvent } from "../../signal/integration.ts";
+import { recordTurnBeat } from "../../signal/cinema.ts";
 import { onVibeToolCall } from "../../working-vibes/index.ts";
 import { requestImmediateStatusRender, requestStatusRender } from "../core/segment-context.ts";
 import { config } from "../core/state.ts";
@@ -111,6 +112,7 @@ function getRecentAgentContext(ctx: any): string | undefined {
   pi.on("turn_start", async (_event, ctx) => {
     rt.currentCtx = ctx;
     rt.turnStartedAt = Date.now();
+    rt.cinema = recordTurnBeat(rt.cinema);
   });
 
   // Generate themed working message before agent starts (has access to user's prompt)

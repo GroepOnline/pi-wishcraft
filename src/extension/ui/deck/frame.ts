@@ -137,6 +137,11 @@ export function deckFooter(state: DeckNavState): string {
         "deck.footer.appearance",
         "↑↓ select base · enter apply · ←/tab nav · → list · / Search · Esc Close",
       );
+    case "cinema":
+      return tr(
+        "deck.footer.cinema",
+        "↑↓ scrub · t live edge · ←/tab nav · → list · Esc Close",
+      );
     case "motion":
       return tr(
         "deck.footer.motion",

@@ -207,6 +207,7 @@ export const NL: Record<string, string> = {
   "deck.footer.wizard": "typ · enter volgende · [ ] sjabloon · esc terug",
   "deck.footer.create": "typ een naam · enter aanmaken · esc annuleren",
   "deck.footer.nav": "↑↓ route · → lijst · / Zoeken · g h Start · Esc Sluiten",
+  "deck.footer.cinema": "↑↓ scrub · t live rand · ←/tab nav · → lijst · Esc Sluiten",
   "deck.footer.appearance":
     "↑↓ basis kiezen · enter toepassen · ←/tab nav · → lijst · / Zoeken · Esc Sluiten",
   "deck.footer.motion":
@@ -245,6 +246,17 @@ export const NL: Record<string, string> = {
   "deck.ports.exposed": "{n} bereikbaar vanaf andere machines",
 
   // ── Deck routes ─────────────────────────────────────────────────────────
+  "deck.cinema.label": "Cinema",
+  "deck.cinema.desc": "Speel de sessie tot nu toe terug als een film die je kunt scrubben",
+  "deck.cinema.header": "{beats} beats · {span}",
+  "deck.cinema.empty": "Nog geen beats — deze sessie heeft nog niets om terug te spelen.",
+  "deck.cinema.playhead": "{clock} · {label} · {pct}%",
+  "deck.cinema.reel": "LAATSTE BEATS",
+  "deck.cinema.kindTool": "tool",
+  "deck.cinema.kindTurn": "turn",
+  "deck.cinema.kindStream": "stream",
+  "deck.cinema.kindIdle": "stil",
+  "deck.cinema.kindMotion": "beweging",
   "deck.hearth.label": "Haard",
   "deck.hearth.desc": "Een lantaarn die brandt op de echte doorvoer van de sessie",
   "deck.hearth.caption": "vuur {level} · {rate}/s uit",

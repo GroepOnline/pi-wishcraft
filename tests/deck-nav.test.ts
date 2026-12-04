@@ -8,6 +8,8 @@ import { createDeckComponent } from "../src/extension/ui/deck/component.ts";
 import { deckFooter } from "../src/extension/ui/deck/render.ts";
 import type { DeckNavState } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
+import { stripAnsi } from "../src/tools/text.ts";
 
 const DOWN = "[B";
 const UP = "[A";
@@ -19,6 +21,21 @@ const theme = {
   fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
 };
+
+/** Two recorded beats: enough for the cinema cursor to walk and clamp. */
+function cinemaFixture() {
+  let cinema = createCinemaBuffer();
+  cinema = recordBeat(cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  cinema = recordBeat(cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  return cinema;
+}
+
+/** The caption line directly under the band's playhead marker. */
+function caption(body: string): string {
+  const lines = stripAnsi(body).split("\n");
+  const marker = lines.findIndex((line) => line.includes("▲"));
+  return marker >= 0 ? (lines[marker + 1] ?? "") : "";
+}
 
 function makeHarness(initialRoute: any) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
@@ -40,6 +57,7 @@ function makeHarness(initialRoute: any) {
       list: () => [],
     },
     signal: { activity: "ready", motionId: "ember-relay" },
+    cinema: cinemaFixture(),
     powerlineCompacting: false,
     shellSession: null,
     bashModeActive: false,
@@ -51,7 +69,7 @@ function makeHarness(initialRoute: any) {
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, closed: () => closed };
+  return { component, frame, rt: rt as { cinema: { beats: readonly unknown[] } }, closed: () => closed };
 }
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
@@ -164,4 +182,15 @@ test("stale cursor after narrowing clamps instead of sticking", () => {
     appearanceCursorName(h.frame()),
     STRUCTURAL_PRESET_NAMES[STRUCTURAL_PRESET_NAMES.length - 2],
   );
+});
+
+test("cinema parks on the live edge; ↑↓ scrubs the reel without recording", () => {
+  const h = makeHarness("cinema");
+  assert.match(caption(h.frame()), /tool read_file/, "the playhead opens on the newest beat");
+  const before = h.rt.cinema.beats.length;
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ walks the reel back one beat");
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /tool read_file/, "t returns to the live edge");
+  assert.equal(h.rt.cinema.beats.length, before, "scrubbing never writes the reel");
 });

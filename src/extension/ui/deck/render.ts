@@ -24,6 +24,7 @@ import {
 import { rightRail } from "./rail.ts";
 import { homeLines } from "./home-body.ts";
 import { hearthDrive, hearthLines } from "./hearth-body.ts";
+import { cinemaLines } from "./cinema-body.ts";
 import { auroraActive, auroraCode } from "../../../render/aurora.ts";
 import { motionRampPalette } from "../../../theme/colors.ts";
 import type { DeckAnimFrame } from "./anim.ts";
@@ -212,6 +213,9 @@ function centerRouteBody(
       break;
     case "hearth":
       body.push(...hearthLines(snapshot, theme, width, { now: tick }));
+      break;
+    case "cinema":
+      body.push(...cinemaLines(snapshot, state, width, theme));
       break;
     case "signal":
       body.push("THREE LANES");
