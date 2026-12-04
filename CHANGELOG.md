@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Search Wishcraft settings by label, group or path. Browse choices before saving, see which settings file will change and remove an override without editing JSON. Signal colors and rail style can now be chosen independently in the browser.
+- Compare your current Signal palette or rail with a candidate before applying it. Tab switches between sample workloads; `*` in the settings list shows only stored preferences. Changing rail style no longer resets the layout’s palette.
 - The welcome lantern breathes more slowly, and stays static under `NO_COLOR`. Threadbound and Vellum use lighter foreground colors on their dark backgrounds.
 
 ## [1.34.0] - 2026-12-02

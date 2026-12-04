@@ -173,6 +173,15 @@ test("Threadbound and Vellum keep their lighter inks when the structural layer a
   }
 });
 
+test("overriding the rail preserves layout colors, including a structural layout's implicit base", () => {
+  for (const name of ["chef", "vellum"] as const) {
+    const current = liveColorScheme(PRESETS[name], {}, name, getDefaultColors);
+    const proposed = liveColorScheme(PRESETS[name], { signalLayout: "wisp" }, name, getDefaultColors);
+    assert.deepEqual(proposed, current);
+  }
+  assert.equal(effectiveAppearanceMix({ palette: "wisp" }, "vellum").base, "vellum");
+});
+
 test("effectiveAppearanceMix treats a structural layout name as the base", () => {
   assert.deepEqual(effectiveAppearanceMix({}, "hexforge"), { base: "hexforge" });
   assert.deepEqual(effectiveAppearanceMix({ base: "wisp" }, "hexforge"), { base: "wisp" });

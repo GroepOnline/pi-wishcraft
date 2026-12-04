@@ -7,6 +7,7 @@
 import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
+import { PRESETS } from "./preset-table.ts";
 import { STRUCTURAL_PRESET_NAMES } from "./types.ts";
 
 export type SettingValue = boolean | string | number;
@@ -74,7 +75,7 @@ const SEPARATORS = [
   "powerline", "powerline-thin", "slash", "pipe", "block", "none",
   "ascii", "dot", "chevron", "star",
 ] as const;
-const STATUS_PRESETS = ["default", "minimal", "compact", "full", "nerd", "ascii", "chef"] as const;
+const STATUS_PRESETS = Object.keys(PRESETS);
 
 export const SETTINGS_REGISTRY = [
   { id: "status.preset", path: "powerline.preset", group: "status", label: "Preset", kind: "select", choices: STATUS_PRESETS, defaultValue: SETTING_DEFAULTS["powerline.preset"] },

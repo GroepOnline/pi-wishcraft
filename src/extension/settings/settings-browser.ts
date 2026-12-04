@@ -1,5 +1,8 @@
 import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, SelectList, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { parsePowerlineConfig } from "../../config/parse.ts";
+import { PRESET_NAMES } from "../core/state.ts";
+import { appearanceAudition } from "./appearance-audition.ts";
 import { settingHint, settingLabel } from "../../config/settings-registry.ts";
 import { tr } from "../../i18n/index.ts";
 import type { RuntimeState } from "../core/types.ts";
@@ -26,19 +29,21 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
       item, title, label: settingLabel(item), info: inspectSetting(global, project, item.path),
       terms: [title, item.id, item.path, item.label, settingLabel(item), settingHint(item)].join(" ").toLowerCase(),
     })));
-    return { rows, settings, project };
+    return { rows, settings, project, powerline: parsePowerlineConfig(settings.powerline, PRESET_NAMES) };
   };
   let snapshot = load();
   await ctx.ui.custom<null>((tui, theme, _kb, done) => {
     let rows = snapshot.rows;
     let cursor = 0;
     let query = "";
+    let savedOnly = false;
+    let scene = 0;
     let mode: "browse" | "search" | "edit" | "reset" = "browse";
     let buffer = "";
     let picker: SelectList | undefined;
     const filter = (path?: string) => {
       const terms = query.toLowerCase().trim().split(/\s+/);
-      rows = snapshot.rows.filter(row => terms.every(term => row.terms.includes(term)));
+      rows = snapshot.rows.filter(row => (!savedOnly || row.info.source !== "default") && terms.every(term => row.terms.includes(term)));
       cursor = Math.max(0, rows.findIndex(row => row.item.path === path));
     };
     const save = (item: ConfigItem, value: ConfigValue) => {
@@ -59,7 +64,8 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
       if (item.kind === "toggle") return save(item, nextToggleValue(item, value));
       mode = "edit";
       if (item.kind === "select") {
-        picker = new SelectList(item.choices.map(choice => ({ label: choice, value: choice })), 8, overlaySelectListTheme(theme));
+        scene = 0;
+        picker = new SelectList(item.choices.map(choice => ({ label: choice, value: choice })), Math.max(2, Math.min(8, tui.terminal.rows - 12)), overlaySelectListTheme(theme));
         picker.setSelectedIndex(Math.max(0, item.choices.indexOf(String(value ?? item.defaultValue))));
         picker.onSelect = choice => save(item, choice.value);
         picker.onCancel = () => { picker = undefined; mode = "browse"; };
@@ -73,7 +79,7 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
         const body: string[] = [];
         const row = rows[cursor];
         const title = tr("config.title", "Wishcraft · configuration");
-        let hint = tr("config.hint.browsing", "/ find · enter edit · r reset · esc close");
+        let hint = tr("config.hint.browsing", "/ find · * saved · enter edit · r reset · esc close");
         if (row && (mode === "edit" || mode === "reset")) {
           body.push(theme.bold(row.label), theme.fg("dim", row.item.path));
           if (mode === "reset") {
@@ -81,15 +87,18 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
             hint = tr("config.confirmReset", "enter remove · esc cancel");
           } else if (picker) {
             body.push(...picker.render(inner));
-            hint = tr("config.choose", "↑↓ choose · enter save · esc cancel");
+            const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", scene, rt.motionPolicy, theme, inner);
+            body.push(...audition);
+            hint = audition.length ? tr("config.audition.keys", "Tab scene · ↑↓ choose · enter save · esc cancel") : tr("config.choose", "↑↓ choose · enter save · esc cancel");
           } else {
             body.push(buffer + "▏");
             hint = tr("config.hint.editing", "type=value · enter=save · esc=cancel");
           }
         } else {
+          if (savedOnly) body.push(theme.bold(tr("config.savedOnly", "Saved settings · * show all")));
           if (query || mode === "search") body.push(theme.fg("accent", `/ ${query}${mode === "search" ? "▏" : ""}`));
           if (mode === "search") hint = tr("config.searchHint", "type to filter · enter browse · esc clear");
-          if (!row) body.push(tr("config.noMatches", "No matching settings. Try a shorter search."));
+          if (!row) body.push(savedOnly && !query ? tr("config.noneSaved", "No saved settings. Press * to browse defaults.") : tr("config.noMatches", "No matching settings. Try a shorter search."));
           else {
             body.push(theme.fg("dim", `${row.title}   ${cursor + 1}/${rows.length}`));
             const size = pageSize();
@@ -115,7 +124,8 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
       handleInput(data) {
         const row = rows[cursor];
         if (data === "\x03") return done(null);
-        if (picker) picker.handleInput(data);
+        if (picker && matchesKey(data, "tab") && (row?.item.id === "appearance.palette" || row?.item.id === "appearance.signalLayout")) scene++;
+        else if (picker) picker.handleInput(data);
         else if (mode === "search") {
           if (matchesKey(data, "escape")) { query = ""; filter(row?.item.path); mode = "browse"; }
           else if (matchesKey(data, "enter")) mode = "browse";
@@ -137,6 +147,7 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
           if (!query) return done(null);
           query = ""; filter(row?.item.path);
         } else if (data === "/") mode = "search";
+        else if (data === "*") { savedOnly = !savedOnly; filter(row?.item.path); }
         else if (row) {
           if (matchesKey(data, "up")) cursor = (cursor + rows.length - 1) % rows.length;
           else if (matchesKey(data, "down")) cursor = (cursor + 1) % rows.length;
