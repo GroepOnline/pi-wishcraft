@@ -9,7 +9,7 @@ import {
   normalizeWelcomeArt,
   type WelcomeArtTheme,
 } from "../../welcome/index.ts";
-import { BOOT_REVEAL_HEARTBEAT_MS, bootRevealActive } from "../../welcome/banner.ts";
+import { BOOT_REVEAL_HEARTBEAT_MS, BOOT_REVEAL_MS, bootRevealActive } from "../../welcome/banner.ts";
 import { estimateInitialContextTokens } from "../../usage/context.ts";
 import { tr } from "../../i18n/index.ts";
 import { readSettings } from "../settings/settings-io.ts";
@@ -60,6 +60,20 @@ export function resolveWelcomePanel(): { title: string; entries: string[] } {
  */
 function armHeaderRevealTimer(rt: RuntimeState): void {
   const startedAt = Date.now();
+  // Prefer the shared motion clock: one scheduler, one cadence policy.
+  const scheduler = rt.motionScheduler;
+  if (typeof scheduler?.subscribe === "function") {
+    scheduler.subscribe({
+      id: "welcome-header-reveal",
+      channel: "panelIndicator",
+      frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+      maxMs: BOOT_REVEAL_MS,
+      onTick() {
+        rt.tuiRef?.requestRender();
+      },
+    });
+    return;
+  }
   const interval = setInterval(() => {
     if (!bootRevealActive(startedAt, Date.now())) {
       clearInterval(interval);
@@ -208,12 +222,15 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           let dismissed = false;
           let interval: ReturnType<typeof setInterval> | null = null;
           let revealTimer: ReturnType<typeof setInterval> | null = null;
+          let revealRelease: (() => void) | null = null;
 
           const stopTimers = () => {
             if (interval) clearInterval(interval);
             if (revealTimer) clearInterval(revealTimer);
+            revealRelease?.();
             interval = null;
             revealTimer = null;
+            revealRelease = null;
           };
 
           const dismiss = () => {
@@ -234,24 +251,46 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           interval.unref?.();
 
           // The countdown only repaints once a second, which stepped the boot
-          // reveal at 1 FPS. Repaint on the ambient heartbeat: bounded while
-          // the reveal window is open, continuous while the lantern animates.
+          // reveal at 1 FPS. Borrow the shared motion clock instead: bounded
+          // while the reveal window is open, continuous while the lantern
+          // animates, and released the moment the overlay dismisses.
           const revealStartedAt = Date.now();
           const animateArt = artSettings.animate;
-          revealTimer = setInterval(() => {
-            if (dismissed) {
-              if (revealTimer) clearInterval(revealTimer);
-              revealTimer = null;
-              return;
-            }
-            if (!animateArt && !bootRevealActive(revealStartedAt, Date.now())) {
-              if (revealTimer) clearInterval(revealTimer);
-              revealTimer = null;
-              return;
-            }
-            tui.requestRender();
-          }, BOOT_REVEAL_HEARTBEAT_MS);
-          revealTimer.unref?.();
+          const scheduler = rt.motionScheduler;
+          if (typeof scheduler?.subscribe === "function") {
+            revealRelease = scheduler.subscribe({
+              id: "welcome-reveal",
+              channel: "panelIndicator",
+              frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+              maxMs: animateArt ? undefined : BOOT_REVEAL_MS,
+              onTick() {
+                if (dismissed) {
+                  revealRelease?.();
+                  revealRelease = null;
+                  return;
+                }
+                tui.requestRender();
+              },
+              onDone() {
+                revealRelease = null;
+              },
+            });
+          } else {
+            revealTimer = setInterval(() => {
+              if (dismissed) {
+                if (revealTimer) clearInterval(revealTimer);
+                revealTimer = null;
+                return;
+              }
+              if (!animateArt && !bootRevealActive(revealStartedAt, Date.now())) {
+                if (revealTimer) clearInterval(revealTimer);
+                revealTimer = null;
+                return;
+              }
+              tui.requestRender();
+            }, BOOT_REVEAL_HEARTBEAT_MS);
+            revealTimer.unref?.();
+          }
 
           rt.dismissWelcomeOverlay = dismiss;
 

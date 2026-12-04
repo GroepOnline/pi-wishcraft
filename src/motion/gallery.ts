@@ -14,6 +14,8 @@ import {
   trailGlyph,
 } from "./frames.ts";
 import { buildSweepCells } from "./sweep-cells.ts";
+import { phaseAt } from "./design.ts";
+import { wakeGlyphAt } from "../render/rail-wake.ts";
 import type { MotionDef } from "./types.ts";
 
 export const GALLERY_CATEGORIES = [
@@ -73,17 +75,29 @@ export function previewStrip(
   // The shared cell builder keeps preview and rail geometry identical.
   const pos = sweepPhase(tick, inner, true, direction, ease);
   const movingRight = sweepMovingRight(tick, inner, direction);
-  // Braille geometries preview their rippling sub-cell wake, matching the
-  // status rail; the head cell keeps the motion's own frame glyph.
-  const braille = !ascii && isBrailleGeometry(def);
+  // Generators preview the same braille sub-cell wake the status rail paints,
+  // so the gallery shows the real motion instead of an approximation. Frame
+  // motions keep their authored glyph tiers; the head keeps its own glyph in
+  // both cases.
+  const flow = !ascii && def.kind === "generator";
+  const wake = {
+    pos,
+    movingRight,
+    trailDepth: trail,
+    timePhase: phaseAt(tick * (def.generator?.intervalMs ?? 100), 1250),
+  };
   const cells = buildSweepCells({ width: inner, pos, movingRight, trailDepth: trail });
   let out = "";
   for (const cell of cells) {
     if (cell.kind === "head") out += head;
     else if (cell.kind === "trail") {
-      out += braille
-        ? brailleWakeGlyph(cell.index, pos, (1 - cell.distance / (trail + 1)) ** 2.2, 0)
-        : trailGlyph(cell.step, ascii);
+      if (flow) {
+        out += wakeGlyphAt(cell.index, wake);
+      } else if (isBrailleGeometry(def)) {
+        out += brailleWakeGlyph(cell.index, pos, (1 - cell.distance / (trail + 1)) ** 2.2, 0);
+      } else {
+        out += trailGlyph(cell.step, ascii);
+      }
     } else out += ascii ? "-" : "─";
   }
   return out;

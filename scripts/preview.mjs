@@ -1,23 +1,43 @@
 #!/usr/bin/env node
 /**
- * Contributor-only live preview of the terminal-native Wishcraft Deck / Signal
- * renderers. This is a test harness for the Pi extension, not a website or
- * production runtime.
+ * Contributor-only live motion lab for the terminal-native Wishcraft surfaces.
+ * This is a test harness for the Pi extension, not a website or a production
+ * runtime.
+ *
+ * The previous preview served one frozen frame per surface, which made motion
+ * impossible to judge or QA. This serves time-indexed *reels* rendered by the
+ * real renderers on a virtual clock (no wall-clock sampling, no randomness),
+ * and plays them back in the browser. What you see is what the terminal paints:
+ * the same `renderActivity`, `renderStatusLineV2` and `renderDeckFrame` paths.
+ *
+ *   bun run preview                 # 30 FPS, 5s loops
+ *   bun run preview -- ?fps=60      # hotter reels
+ *   WISHCRAFT_PREVIEW_PORT=43147 bun run preview
  */
 import http from "node:http";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
+import {
+  createDeckAnim,
+  deckAnimFrame,
+  noteDeckRoute,
+} from "../src/extension/ui/deck/anim.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { MOTION_CATALOG } from "../src/motion/catalog.ts";
 import { previewStrip } from "../src/motion/gallery.ts";
-import { draftFromMotion, composerPreview } from "../src/motion/composer.ts";
 import { getStructuralPreset, STRUCTURAL_PRESET_NAMES } from "../src/config/structural-presets.ts";
 import { PRESETS } from "../src/config/presets.ts";
 import { createSignalRuntime } from "../src/signal/controller.ts";
 import { renderStatusLineV2 } from "../src/render/v2-entry.ts";
 import { WelcomeHeader } from "../src/welcome/banner.ts";
 
+// The lab shows colour regardless of the shell's NO_COLOR: the whole point is
+// to inspect the truecolor motion path. Set before any render call.
+process.env.NO_COLOR = "";
+
 const PORT = Number(process.env.WISHCRAFT_PREVIEW_PORT ?? 43147);
+const DECK_WIDTH = 100;
+const STATUS_WIDTH = 118;
 
 const snapshot = {
   modelLabel: "GPT-5.6",
@@ -43,6 +63,12 @@ const snapshot = {
   motionLevel: "full",
   policySummary: "motion full",
   usage: { input: 182000, output: 41000, cacheRead: 90000, cost: 1.42 },
+  tps: {
+    outRate: 64,
+    inRate: 2100,
+    spark: [0.2, 0.3, 0.5, 0.4, 0.7, 0.9, 0.6, 0.8, 1, 0.7, 0.9, 0.5],
+    ttftMs: 420,
+  },
   skills: [
     { name: "wishcraft-tui", category: "project", status: "ok", description: "TUI design skill", usage: 4 },
     { name: "review", category: "global", status: "warn", description: "Review checklist", usage: 0 },
@@ -111,6 +137,7 @@ function previewTheme(baseName) {
     baseName: name,
     fg: (color, text) => `${ansiFor(color)}${text}\x1b[0m`,
     bold: (text) => `\x1b[1m${text}\x1b[22m`,
+    inverse: (text) => `\x1b[7m${text}\x1b[27m`,
   };
 }
 
@@ -137,7 +164,7 @@ function ansiToHtml(text) {
     if (!part) continue;
     if (part.startsWith("\x1b[")) {
       const codes = part.slice(2, -1).split(";").filter(Boolean).map(Number);
-      if (codes.includes(0) || codes.includes(22)) {
+      if (codes.includes(0) || codes.includes(22) || codes.includes(27)) {
         html += "</span>".repeat(open);
         open = 0;
       } else {
@@ -149,7 +176,8 @@ function ansiToHtml(text) {
               : null;
         const rgb = triple ? `color:rgb(${triple[0]},${triple[1]},${triple[2]})` : "";
         const weight = codes[0] === 1 ? "font-weight:600" : "";
-        html += `<span style="${rgb};${weight}">`;
+        const inverse = codes[0] === 7 ? "background:currentColor;filter:invert(1)" : "";
+        html += `<span style="${rgb};${weight};${inverse}">`;
         open += 1;
       }
     } else {
@@ -159,27 +187,8 @@ function ansiToHtml(text) {
   return html + "</span>".repeat(open);
 }
 
-function frame(route, extras = {}, tick = Date.now(), theme = previewTheme()) {
-  const state = {
-    ...nav,
-    route,
-    selectedNav: DECK_ROUTES.indexOf(route),
-    ...extras,
-  };
-  const ember = MOTION_CATALOG.find((motion) => motion.id === "ember-relay");
-  const composer = extras.composerOpen && ember ? draftFromMotion(ember, "streaming") : null;
-  return renderDeckFrame(theme, 100, snapshot, state, DEFAULT_SHORTCUTS, composer, tick).join("\n");
-}
-
-function statusLine(baseName, width = 120) {
-  const signal = createSignalRuntime(0);
-  signal.activity = "streaming";
-  signal.event = "user.prompt";
-  signal.active = true;
-  signal.tick = 3;
-  const preset = PRESETS[baseName] ?? PRESETS.default ?? Object.values(PRESETS)[0];
-  const theme = previewTheme(baseName);
-  const ctx = {
+function segmentContext(preset, theme) {
+  return {
     model: { id: "gpt-5.6", name: "GPT-5.6", reasoning: true, contextWindow: 200000 },
     thinkingLevel: "high",
     sessionId: "session",
@@ -200,7 +209,7 @@ function statusLine(baseName, width = 120) {
     shellRunning: false,
     shellName: null,
     shellCwd: null,
-    git: { branch: "feat/craft", dirty: true },
+    git: { branch: "feat/motion-core", dirty: true },
     extensionStatuses: new Map(),
     hiddenExtensionStatusKeys: new Set(),
     customItemsById: new Map(),
@@ -211,100 +220,282 @@ function statusLine(baseName, width = 120) {
     theme,
     colors: preset.colors ?? {},
   };
-  return renderStatusLineV2(ctx, preset, signal, width, {
+}
+
+/** Rail beat sheet for the Signal reel: the transitions an operator sees most. */
+const SIGNAL_BEATS = [
+  { at: 0, event: "streaming", motion: "ember-relay", activity: "streaming", interval: 62, active: true },
+  { at: 1500, event: "thinking", motion: "ember-relay", activity: "thinking", interval: 62, active: true },
+  { at: 2400, event: "tool.start", motion: "heat-relay", activity: "running command", interval: 55, active: true },
+  { at: 3300, event: "compact", motion: "bar", activity: "compacting", interval: 100, active: true },
+  { at: 3900, event: "success", motion: "rune-bloom", activity: "done", interval: 70, active: true },
+  { at: 4600, event: "idle", motion: "wisp", activity: "ready", interval: 290, active: false },
+];
+
+function beatAt(t) {
+  let current = SIGNAL_BEATS[0];
+  for (const beat of SIGNAL_BEATS) if (t >= beat.at) current = beat;
+  return current;
+}
+
+function signalFrame(t, baseName) {
+  const beat = beatAt(t);
+  const signal = createSignalRuntime(0);
+  signal.event = beat.event;
+  signal.motionId = beat.motion;
+  signal.activity = beat.activity;
+  signal.active = beat.active;
+  signal.idleAnimated = !beat.active;
+  const sinceBeat = t - beat.at;
+  const tick = Math.floor(sinceBeat / beat.interval);
+  signal.tick = tick;
+  // The rail interpolates (now − lastTickAt) / interval, so the anchor has to
+  // live on the same virtual clock the frame is rendered at.
+  signal.lastTickAt = beat.at + tick * beat.interval;
+  signal.startedAt = beat.at;
+  const preset = PRESETS[baseName] ?? PRESETS.default ?? Object.values(PRESETS)[0];
+  const theme = previewTheme(baseName);
+  const line = renderStatusLineV2(segmentContext(preset, theme), preset, signal, STATUS_WIDTH, {
     separatorStyle: preset.separator,
     signal: getStructuralPreset(baseName).signal,
     ascii: false,
+    now: t,
   });
+  return [line.topContent, line.secondaryContent].filter(Boolean).join("\n");
 }
 
-function welcomeFrame() {
+/** Deck beat sheet: open, settle, two route changes, one keypress pulse. */
+const DECK_BEATS = [
+  { at: 900, route: "motion" },
+  { at: 2300, route: "skills" },
+  { at: 3300, route: "home" },
+];
+
+function deckFrame(t, theme) {
+  let anim = createDeckAnim(0, "home");
+  for (const beat of DECK_BEATS) if (t >= beat.at) anim = noteDeckRoute(anim, beat.route, beat.at);
+  const state = { ...nav, route: anim.route, selectedNav: DECK_ROUTES.indexOf(anim.route) };
+  const lines = renderDeckFrame(
+    theme,
+    DECK_WIDTH,
+    snapshot,
+    state,
+    DEFAULT_SHORTCUTS,
+    null,
+    t,
+    deckAnimFrame(anim, t),
+  );
+  return lines.join("\n");
+}
+
+function routeStill(route, theme) {
+  const state = { ...nav, route, selectedNav: DECK_ROUTES.indexOf(route) };
+  return renderDeckFrame(theme, DECK_WIDTH, snapshot, state, DEFAULT_SHORTCUTS, null, 620).join("\n");
+}
+
+function welcomeStill() {
   const header = new WelcomeHeader(
     "GPT-5.6",
     "openai",
     [
       { name: "craft pass on the deck", timeAgo: "12m ago" },
       { name: "signal motion sweep", timeAgo: "2h ago" },
-      { name: "release 1.28.0", timeAgo: "yesterday" },
+      { name: "release 1.34.0", timeAgo: "yesterday" },
     ],
     { contextFiles: 3, extensions: 6, skills: 42, promptTemplates: 4 },
     9400,
     2,
     true,
     [
-      "Deck: right rail now tracks the active route",
-      "Signal: keyword paint stays on the cached rows",
-      "Skills: doctor table keeps duplicate names apart",
+      "Motion: the rail paints on a wall-clock phase at 30 FPS",
+      "Deck: entrance, route sweep and focus pulse",
+      "Gallery: previews run the real wake geometry",
     ],
     "Make the Deck worth opening",
   );
   header.setArt("lantern", false);
-  return header.render(120).join("\n");
+  return header.render(96).join("\n");
 }
 
-function htmlPage(tick, theme) {
-  const routes = DECK_ROUTES.map((route) => {
-    const body = ansiToHtml(frame(route, {}, tick, theme));
-    return `<section id="${route}"><h2>${route}</h2><pre>${body}</pre></section>`;
-  }).join("\n");
-  const gallery = ansiToHtml(previewStrip(MOTION_CATALOG[0], Math.floor(tick / 90), 36));
-  const composer = ansiToHtml(composerPreview(draftFromMotion(MOTION_CATALOG[0]), Math.floor(tick / 90), 36));
-  const composerDeck = ansiToHtml(frame("motion", { composerOpen: true }, tick, theme));
-  const skillCreate = ansiToHtml(frame("skills", { skillCreate: true, skillCreateName: "lantern" }, tick, theme));
-  const signal = statusLine(theme.baseName, 120);
-  const status = `<pre>${ansiToHtml(signal.topContent)}</pre>`;
-  const welcome = `<pre>${ansiToHtml(welcomeFrame())}</pre>`;
+function buildReels({ fps, seconds, baseName }) {
+  const theme = previewTheme(baseName);
+  const count = Math.max(1, Math.round(fps * seconds));
+  const step = 1000 / fps;
+  const signal = [];
+  const deck = [];
+  for (let i = 0; i < count; i++) {
+    const t = i * step;
+    signal.push(ansiToHtml(signalFrame(t, baseName)));
+    deck.push(ansiToHtml(deckFrame(t, theme)));
+  }
+  // Gallery: every catalog motion on the shared virtual clock. Frame motions
+  // advance by their authored interval; generator geometry is continuous.
+  const gallery = [];
+  const galleryFrames = Math.min(count, 90);
+  for (let i = 0; i < galleryFrames; i++) {
+    const t = i * step;
+    const rows = MOTION_CATALOG.map((def) => {
+      const interval = def.generator?.intervalMs ?? 100;
+      const tick = t / interval;
+      const strip = previewStrip(def, tick, 30, false);
+      return `${def.name.padEnd(20)} ${strip}`;
+    });
+    gallery.push(ansiToHtml(rows.join("\n")));
+  }
+  const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme)) }));
+  return {
+    fps,
+    seconds,
+    base: theme.baseName,
+    signal,
+    deck,
+    gallery,
+    routes,
+    welcome: ansiToHtml(welcomeStill()),
+  };
+}
+
+function htmlPage(reels) {
+  const json = JSON.stringify(reels).replace(/<\/script/gi, "<\\/script");
   return `<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta http-equiv="refresh" content="1" />
-  <title>Wishcraft Deck preview</title>
-  <style>
-    :root { color-scheme: dark; }
-    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f172a; color: #e2e8f0; }
-    header { padding: 20px 24px 8px; }
-    h1 { font-size: 18px; margin: 0 0 6px; }
-    p, nav { color: #94a3b8; font-size: 13px; }
-    nav a { color: #fbbf24; margin-right: 12px; }
-    main { padding: 0 24px 48px; display: grid; gap: 24px; }
-    pre { background: #020617; border: 1px solid #1e293b; padding: 12px; overflow: auto; line-height: 1.35; }
-    .meta { padding: 0 24px 16px; color: #cbd5e1; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wishcraft motion lab</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: #0b0f19; color: #cbd5e1;
+    font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; margin: 0 0 4px; font-weight: 600; }
+  p.sub { margin: 0 0 18px; color: #64748b; }
+  nav { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  button {
+    background: #111827; color: #cbd5e1; border: 1px solid #1f2937;
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  button[aria-selected="true"] { border-color: #f59e0b; color: #fde68a; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; color: #64748b; }
+  .screen { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: auto; }
+  pre { margin: 0; white-space: pre; line-height: 1.2; font-size: 12.5px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 12px; }
+  .card { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: auto; }
+  .card h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #64748b; margin: 0 0 6px; }
+  input[type=range] { width: 240px; accent-color: #f59e0b; }
+  .hint { color: #475569; margin-top: 14px; }
+</style>
 </head>
 <body>
-  <header>
-    <h1>Wishcraft operator layer</h1>
-    <p>Contributor preview of the terminal-native Pi extension UI. This is not a standalone website or production runtime.</p>
-    <nav>${DECK_ROUTES.map((route) => `<a href="#${route}">${route}</a>`).join("")}</nav>
-  </header>
-  <div class="meta">
-    <div>Base: ${theme.baseName} · catalog: ${MOTION_CATALOG.length} motions · tick ${tick}</div>
-    <div>Gallery strip: ${gallery}</div>
-    <div>Composer: ${composer}</div>
-  </div>
-  <main>
-    <section id="signal"><h2>signal · status line</h2>${status}</section>
-    <section id="welcome"><h2>welcome</h2>${welcome}</section>
-    ${routes}
-    <section id="composer"><h2>composer</h2><pre>${composerDeck}</pre></section>
-    <section id="skill-create"><h2>skill create</h2><pre>${skillCreate}</pre></section>
-  </main>
+<h1>Wishcraft motion lab</h1>
+<p class="sub">Real renderers on a virtual clock · preset <strong id="base"></strong> · <span id="fps"></span> FPS · static reels, no terminal required</p>
+<nav id="tabs"></nav>
+<div class="bar">
+  <button id="play">Pause</button>
+  <input id="scrub" type="range" min="0" max="100" value="0" />
+  <span id="clock">0.00s</span>
+</div>
+<section class="screen" id="screen"><pre id="frame"></pre></section>
+<section class="grid" id="routes" hidden></section>
+<script type="application/json" id="reels">${json}</script>
+<script>
+  const reels = JSON.parse(document.getElementById("reels").textContent);
+  const tabs = ["signal", "deck", "gallery", "routes"];
+  const labels = { signal: "Signal rail", deck: "Deck · transitions", gallery: "Motion gallery", routes: "Deck routes" };
+  const state = { tab: "signal", playing: true, index: 0, last: performance.now() };
+  const frameEl = document.getElementById("frame");
+  const screenEl = document.getElementById("screen");
+  const routesEl = document.getElementById("routes");
+  const scrub = document.getElementById("scrub");
+  const clockEl = document.getElementById("clock");
+  document.getElementById("base").textContent = reels.base;
+  document.getElementById("fps").textContent = reels.fps;
+
+  const tabNav = document.getElementById("tabs");
+  tabs.forEach((tab) => {
+    const b = document.createElement("button");
+    b.textContent = labels[tab];
+    b.onclick = () => { state.tab = tab; state.index = 0; syncTabs(); };
+    b.dataset.tab = tab;
+    tabNav.appendChild(b);
+  });
+  function syncTabs() {
+    for (const b of tabNav.children) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
+    const routes = state.tab === "routes";
+    screenEl.hidden = routes;
+    routesEl.hidden = !routes;
+    if (routes) {
+      routesEl.innerHTML = "";
+      for (const entry of reels.routes) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = '<h2>' + entry.route + '</h2><pre>' + entry.html + '</pre>';
+        routesEl.appendChild(card);
+      }
+    }
+    draw();
+  }
+  function currentReel() {
+    return state.tab === "deck" ? reels.deck : state.tab === "gallery" ? reels.gallery : reels.signal;
+  }
+  function draw() {
+    if (state.tab === "routes") return;
+    const reel = currentReel();
+    state.index = ((state.index % reel.length) + reel.length) % reel.length;
+    frameEl.innerHTML = reel[state.index];
+    scrub.value = String(Math.round((state.index / reel.length) * 100));
+    clockEl.textContent = (state.index / reels.fps).toFixed(2) + "s";
+  }
+  document.getElementById("play").onclick = (event) => {
+    state.playing = !state.playing;
+    event.target.textContent = state.playing ? "Pause" : "Play";
+    state.last = performance.now();
+  };
+  scrub.oninput = () => {
+    const reel = currentReel();
+    state.index = Math.round((Number(scrub.value) / 100) * (reel.length - 1));
+    draw();
+  };
+  addEventListener("keydown", (event) => {
+    if (event.code === "Space") { event.preventDefault(); document.getElementById("play").click(); }
+    if (event.code === "ArrowRight") { state.index += 1; draw(); }
+    if (event.code === "ArrowLeft") { state.index -= 1; draw(); }
+  });
+  function loop(now) {
+    const step = 1000 / reels.fps;
+    if (state.playing && now - state.last >= step) {
+      state.index += Math.max(1, Math.floor((now - state.last) / step));
+      state.last = now;
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  syncTabs();
+  requestAnimationFrame(loop);
+</script>
+<p class="hint">Space pause · ←/→ step · the deck reels run open → motion → skills → home, so the entrance, route sweep and focus pulse are all visible.</p>
 </body>
 </html>`;
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
-  if (url.pathname === "/health") {
-    res.writeHead(200, { "content-type": "text/plain" });
-    res.end("ok\n");
+  const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
+  if (url.pathname !== "/") {
+    res.writeHead(404);
+    res.end("not found");
     return;
   }
+  const fps = Math.max(6, Math.min(60, Number(url.searchParams.get("fps") ?? 30)));
+  const seconds = Math.max(1, Math.min(20, Number(url.searchParams.get("seconds") ?? 5)));
+  const baseName = url.searchParams.get("base") ?? "lanternwake";
+  const html = htmlPage(buildReels({ fps, seconds, baseName }));
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(htmlPage(Date.now(), previewTheme(url.searchParams.get("base") ?? undefined)));
+  res.end(html);
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Wishcraft Deck preview http://127.0.0.1:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Wishcraft motion lab: http://localhost:${PORT}/`);
 });

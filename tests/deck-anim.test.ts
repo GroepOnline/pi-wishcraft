@@ -1,0 +1,235 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  DECK_ENTRANCE_MS,
+  DECK_PULSE_MS,
+  DECK_SWEEP_MS,
+  createDeckAnim,
+  deckAnimFrame,
+  deckAnimRemainingMs,
+  noteDeckInput,
+  noteDeckRoute,
+  routeIsLive,
+} from "../src/extension/ui/deck/anim.ts";
+import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
+import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import type { DeckAnimFrame } from "../src/extension/ui/deck/anim.ts";
+import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
+
+const theme = {
+  fg: (_color: string, text: string) => text,
+  bold: (text: string) => text,
+  inverse: (text: string) => `INV(${text})`,
+};
+
+const snapshot: DeckSessionSnapshot = {
+  modelLabel: "GPT-5.6",
+  branchLabel: "main",
+  contextPercent: 47,
+  contextTokens: 94000,
+  contextWindow: 200000,
+  signalActivity: "streaming",
+  signalMotion: "ember-relay",
+  queueCount: 1,
+  ideaCount: 3,
+  skillsTotal: 12,
+  skillsWarnings: 1,
+  policyEnabled: true,
+  policyRuleCount: 2,
+  shellName: null,
+  shellCwd: null,
+  shellRunning: false,
+  bashModeActive: false,
+  appearanceBase: "lanternwake",
+  recentActivity: [],
+  nextIntent: null,
+  motionLevel: "full",
+  policySummary: "motion full",
+  usage: { input: 0, output: 0, cacheRead: 0, cost: 0 },
+  tps: { outRate: 12, inRate: 900, spark: [0, 0.4, 0.8, 1, 0.6], ttftMs: 380 },
+  skills: [],
+  ideas: [],
+  guardrailRules: [],
+};
+
+function navState(route: DeckNavState["route"]): DeckNavState {
+  return {
+    route,
+    selectedNav: 0,
+    searchOpen: false,
+    searchQuery: "",
+    pendingJump: null,
+    selectedAppearance: 0,
+    selectedMotion: 0,
+    selectedSkill: 0,
+    selectedIdea: 0,
+    composerOpen: false,
+    composerField: 0,
+    assignEvent: "streaming",
+    skillCreate: false,
+    skillCreateName: "",
+    skillWizard: null,
+    navMode: false,
+  };
+}
+
+const settled: DeckAnimFrame = { entrance: 1, sweep: 1, pulse: 0, breathe: 0, active: false };
+
+test("deck animation state starts settled-forward and only re-arms on change", () => {
+  const anim = createDeckAnim(1_000, "home");
+  assert.equal(anim.route, "home");
+  assert.equal(deckAnimFrame(anim, 1_000).entrance, 0, "the entrance starts at zero");
+  assert.equal(deckAnimFrame(anim, 1_000).active, true);
+  assert.equal(deckAnimFrame(anim, 1_000 + DECK_ENTRANCE_MS).entrance, 1);
+  // The opening pulse rides a little past the entrance before the clock is
+  // released; after that the Deck is static.
+  assert.equal(deckAnimFrame(anim, 1_000 + 600).active, false, "settles at rest");
+
+  const same = noteDeckRoute(anim, "home", 5_000);
+  assert.equal(same, anim, "no change returns the same object");
+  const moved = noteDeckRoute(anim, "motion", 5_000);
+  assert.equal(moved.route, "motion");
+  assert.equal(moved.routeChangedAt, 5_000);
+  assert.equal(deckAnimFrame(moved, 5_000).sweep, 0, "a route change restarts the sweep");
+  assert.equal(deckAnimFrame(moved, 5_000 + DECK_SWEEP_MS).sweep, 1);
+});
+
+test("key feedback pulses and decays without moving the route", () => {
+  const anim = noteDeckInput(createDeckAnim(0, "home"), 500);
+  const early = deckAnimFrame(anim, 500);
+  assert.ok(early.pulse > 0.9, "the pulse starts bright");
+  assert.ok(deckAnimFrame(anim, 500 + DECK_PULSE_MS).pulse < 0.3, "two half-lives in it is fading");
+  assert.ok(deckAnimFrame(anim, 500 + DECK_PULSE_MS * 4).pulse < 0.02, "and gone shortly after");
+  assert.equal(anim.route, "home");
+});
+
+test("remaining gesture time covers entrance, sweep and pulse", () => {
+  const anim = noteDeckRoute(createDeckAnim(0, "home"), "skills", 1_000);
+  // The entrance already played 1s before this route change, so only the
+  // sweep is still owed.
+  assert.equal(deckAnimRemainingMs(anim, 1_000), DECK_SWEEP_MS);
+  assert.equal(deckAnimRemainingMs(anim, 10_000), 0);
+  assert.ok(routeIsLive("motion"));
+  assert.ok(routeIsLive("appearance"));
+  assert.equal(routeIsLive("home"), false);
+});
+
+test("the deck keeps one body height on every route", () => {
+  // A modal that resizes on navigation is the opposite of fluid. Every route
+  // pads into the same frame.
+  const heights = new Set<number>();
+  for (const route of DECK_ROUTES) {
+    heights.add(
+      renderDeckFrame(
+        theme as never,
+        100,
+        snapshot,
+        navState(route),
+        DEFAULT_SHORTCUTS,
+        null,
+        620,
+        settled,
+      ).length,
+    );
+  }
+  assert.equal(heights.size, 1, `routes disagree about height: ${[...heights].join(", ")}`);
+});
+
+test("the entrance draws the edge from the centre and reveals the header", () => {
+  const full = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    settled,
+  );
+  const half = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    { ...settled, entrance: 0.5, active: true },
+  );
+  const dashes = (line: string) => (line.match(/─/g) ?? []).length;
+  assert.ok(dashes(half[0]!) < dashes(full[0]!), "half the edge is drawn");
+  assert.ok(half[0]!.startsWith("╭") && half[0]!.endsWith("╮"), "the corners stay anchored");
+  assert.ok(!half[1]!.includes("GPT-5.6"), "the header has not been revealed yet");
+  assert.ok(full[1]!.includes("GPT-5.6"));
+  // The last row is still the settled bottom edge: the frame never collapses
+  // before its content arrives.
+  assert.ok(half.at(-1)!.startsWith("╰"));
+});
+
+test("a route change paints one travelling accent segment on the top edge", () => {
+  const sweep = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    { ...settled, sweep: 0.5, active: true },
+  );
+  assert.match(sweep[0]!, /━+/, "the transition segment is visible");
+  // And it is absent once the sweep settles.
+  const after = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    settled,
+  );
+  assert.doesNotMatch(after[0]!, /━/);
+});
+
+test("key feedback flashes the active route marker", () => {
+  const pulsed = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    { ...settled, pulse: 0.9, active: true },
+  );
+  assert.ok(pulsed.some((line) => line.includes("INV( ◉ )")), "the marker inverts on a keypress");
+  const quiet = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    settled,
+  );
+  assert.ok(!quiet.some((line) => line.includes("INV(")));
+});
+
+test("the live throughput trace renders from real samples", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    100,
+    snapshot,
+    navState("home"),
+    DEFAULT_SHORTCUTS,
+    null,
+    620,
+    settled,
+  );
+  const body = lines.join("\n");
+  assert.match(body, /12\/s/, "the rate is shown");
+  assert.match(body, /[\u2801-\u28ff]/, "and drawn with the braille trace");
+});

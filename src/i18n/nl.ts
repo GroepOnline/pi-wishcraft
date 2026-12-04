@@ -151,7 +151,7 @@ export const NL: Record<string, string> = {
   "deck.home.policy": "beleid",
   "deck.home.shell": "shell",
   "deck.home.shellIdle": "niet gestart",
-  "deck.home.quickKeys": "SNELTOETSEN",
+  "deck.home.throughput": "doorvoer",
   "deck.home.keyDeck": "deck",
   "deck.home.keyIdea": "idee",
   "deck.home.keyBash": "bash-opdracht",

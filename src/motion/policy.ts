@@ -8,6 +8,7 @@
  */
 
 import { CADENCE_MS, CHANNEL_MATRIX, PREVIEW_INTERVAL_MS } from "./catalog.ts";
+import { FRAME_MS } from "./design.ts";
 import type { MotionChannel, MotionDef, MotionEvent, MotionLevel, MotionPolicy, MotionSettings, MotionToggles } from "./types.ts";
 import { DEFAULT_MOTION_POLICY } from "./types.ts";
 import { isRecord } from "../config/primitives.ts";
@@ -110,10 +111,11 @@ export function targetFps(
     ? allowed.filter((channel) => consumers.includes(channel))
     : allowed;
   if (live.length === 0) return 0;
-  // ponytail: vivid idle breathes visibly; active sweeps damped to 12 FPS
-  if (live.length === 1 && live[0] === "ambient") return 6;
+  // Ambient keeps the documented idle ceiling; active work paints at 30 FPS,
+  // the rate where a single-row rail still reads as continuous motion.
+  if (live.length === 1 && live[0] === "ambient") return Math.round(1000 / FRAME_MS.idle);
   if (effectiveLevel(policy) === "reduced") return 3;
-  return 12;
+  return Math.round(1000 / FRAME_MS.active);
 }
 
 /** Color transitions are suppressed without color; glyph motion may stay. */

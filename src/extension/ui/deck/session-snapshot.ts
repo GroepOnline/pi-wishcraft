@@ -9,6 +9,7 @@ import { collectSkillDoctorInputs, diagnoseSkills } from "../../skills/skill-doc
 import { parsePolicySettings } from "../../hooks/policy-config.ts";
 import { readSettings } from "../../settings/settings-io.ts";
 import { describePolicy } from "../../../motion/accessibility.ts";
+import { summarizeTpsRing, tpsSamples } from "../../../usage/tps-ring.ts";
 import type { DeckSessionSnapshot, DeckStaticSnapshot } from "./types.ts";
 
 /**
@@ -92,6 +93,31 @@ export function buildDeckSessionSnapshot(
     recentActivity.push(rt.lastUserPrompt.slice(0, 48));
   }
 
+  const usageStats = segmentCtx?.usageStats;
+  let tps: DeckSessionSnapshot["tps"];
+  try {
+    const summary = summarizeTpsRing(
+      tpsSamples,
+      Date.now(),
+      {
+        input: usageStats?.input ?? 0,
+        output: usageStats?.output ?? 0,
+        cacheRead: usageStats?.cacheRead ?? 0,
+      },
+      { windowMs: 6000 },
+    );
+    if (summary.samples > 0) {
+      tps = {
+        outRate: Math.round(summary.outRate),
+        inRate: Math.round(summary.inRate),
+        spark: summary.spark.slice(-40),
+        ttftMs: summary.ttftMs ?? null,
+      };
+    }
+  } catch {
+    // The ring is best-effort telemetry; a Deck frame must never fail on it.
+  }
+
   return {
     ...staticSnapshot,
     modelLabel,
@@ -113,11 +139,12 @@ export function buildDeckSessionSnapshot(
     motionLevel: config.motionLevel,
     policySummary: describePolicy(rt.motionPolicy),
     usage: {
-      input: segmentCtx?.usageStats.input ?? 0,
-      output: segmentCtx?.usageStats.output ?? 0,
-      cacheRead: segmentCtx?.usageStats.cacheRead ?? 0,
-      cost: segmentCtx?.usageStats.cost ?? 0,
+      input: usageStats?.input ?? 0,
+      output: usageStats?.output ?? 0,
+      cacheRead: usageStats?.cacheRead ?? 0,
+      cost: usageStats?.cost ?? 0,
     },
+    tps,
     ideas: rt.queueStore
       .list()
       .filter((item) => item.intent === "idea")

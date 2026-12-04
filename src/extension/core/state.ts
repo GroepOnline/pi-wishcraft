@@ -191,12 +191,20 @@ export function createRuntimeState(
     rt.rpcWidgetRefresh?.();
   }, STATUS_RENDER_DEBOUNCE_MS);
 
+  // Remote widgets are a JSON channel, not a terminal: pushing every animated
+  // frame would multiply RPC traffic for motion the host cannot draw. The TUI
+  // repaints at the authored cadence; the RPC mirror follows at ~10 Hz.
+  let lastMotionWidgetPush = 0;
   rt.motionScheduler = new MotionScheduler({
     requestRender: () => {
       // Motion only changes the Signal rail; segment data remains cached.
       rt.railDirty = true;
       rt.tuiRef?.requestRender();
-      rt.rpcWidgetRefresh?.();
+      const now = Date.now();
+      if (now - lastMotionWidgetPush >= 100) {
+        lastMotionWidgetPush = now;
+        rt.rpcWidgetRefresh?.();
+      }
     },
   });
 

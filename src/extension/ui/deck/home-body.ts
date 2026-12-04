@@ -7,13 +7,11 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
 import { tr } from "../../../i18n/index.ts";
-import type { PowerlineShortcuts } from "../../core/types.ts";
-import { bar, contextColor, field, formatK, sectionRule } from "./chrome.ts";
+import { contextColor, field, formatK, meter, sectionRule } from "./chrome.ts";
 import type { DeckSessionSnapshot } from "./types.ts";
 
 export function homeLines(
   snapshot: DeckSessionSnapshot,
-  shortcuts: PowerlineShortcuts,
   theme: Theme,
   width: number,
 ): string[] {
@@ -25,7 +23,7 @@ export function homeLines(
     field(
       theme,
       tr("deck.home.context", "context"),
-      `${theme.fg(tone, `${snapshot.contextPercent}%`)} ${theme.fg(tone, bar(snapshot.contextPercent, barWidth))} ${theme.fg("dim", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`,
+      `${theme.fg(tone, `${snapshot.contextPercent}%`)} ${theme.fg(tone, meter(snapshot.contextPercent, barWidth))} ${theme.fg("dim", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`,
       width,
     ),
   );
@@ -69,6 +67,16 @@ export function homeLines(
       width,
     ),
   );
+  if (snapshot.tps && snapshot.tps.outRate > 0) {
+    body.push(
+      field(
+        theme,
+        tr("deck.home.throughput", "tps"),
+        `${theme.fg("accent", `${snapshot.tps.outRate}/s`)} ${theme.fg("dim", `out · ${snapshot.tps.inRate}/s in · ttft ${((snapshot.tps.ttftMs ?? 0) / 1000).toFixed(1)}s`)}`,
+        width,
+      ),
+    );
+  }
   body.push("");
   body.push(sectionRule(theme, tr("deck.home.nextIntent", "NEXT INTENT"), width));
   body.push(
@@ -82,15 +90,7 @@ export function homeLines(
       ),
     ),
   );
-  body.push("");
-  body.push(sectionRule(theme, tr("deck.home.quickKeys", "QUICK KEYS"), width));
-  body.push(
-    field(
-      theme,
-      shortcuts.menu ?? "alt+p",
-      `${tr("deck.home.keyDeck", "deck")} ${theme.fg("muted", "·")} ${shortcuts.ideaCapture ?? "#"} ${tr("deck.home.keyIdea", "idea")} ${theme.fg("muted", "·")} ${shortcuts.info ?? "alt+i"} ${tr("deck.home.keyInfo", "info")}`,
-      width,
-    ),
-  );
+  // The key legend lives in the footer; repeating it here cost two rows the
+  // home route needs for live state.
   return body;
 }

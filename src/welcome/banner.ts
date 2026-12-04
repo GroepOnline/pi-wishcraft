@@ -16,8 +16,12 @@ import { DEFAULT_WELCOME_ART, renderWelcomeArt, type WelcomeArtTheme } from "./w
 /** Length of the reveal window, exported for tests and callers. */
 export const BOOT_REVEAL_MS = 1500;
 
-/** Heartbeat the boot reveal repaints on — inside the ambient cadence band. */
-export const BOOT_REVEAL_HEARTBEAT_MS = 90;
+/**
+ * Paint cadence for the boot reveal. A brightness ramp needs more than the
+ * ambient band to read as a fade rather than as steps; 25 FPS for the 1.5s
+ * window costs ~37 repaints and then stops.
+ */
+export const BOOT_REVEAL_HEARTBEAT_MS = 40;
 
 /**
  * Render the welcome art with a boot reveal ramp. `elapsedMs` is time since

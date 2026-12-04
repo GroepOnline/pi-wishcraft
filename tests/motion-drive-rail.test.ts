@@ -56,8 +56,8 @@ test("a burst drive advances the phase further for the same tick", () => {
 test("the drive never changes how many frames the scheduler draws", () => {
   // targetFps owns the cadence; the drive only moves the phase inside a frame.
   const policy = { level: "full", screenReader: false, noColor: false, lowColor: false } as never;
-  assert.equal(targetFps(policy, ["signal", "ambient"], ["signal", "ambient"]), 12);
-  assert.equal(targetFps(policy, ["ambient"], ["ambient"]), 6);
+  assert.equal(targetFps(policy, ["signal", "ambient"], ["signal", "ambient"]), 30);
+  assert.equal(targetFps(policy, ["ambient"], ["ambient"]), 8);
   assert.equal(targetFps({ ...policy, level: "reduced" } as never, ["signal"], ["signal"]), 3);
   assert.equal(targetFps({ ...policy, level: "off" } as never, ["signal"], ["signal"]), 0);
 });

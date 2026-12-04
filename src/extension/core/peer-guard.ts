@@ -82,6 +82,11 @@ export const PEER_SYMBOL_REQUIREMENTS: readonly PeerSymbolRequirement[] = [
   },
   {
     pkg: "@earendil-works/pi-tui",
+    symbol: "sliceByColumn",
+    usedBy: "deck entrance and route reveals",
+  },
+  {
+    pkg: "@earendil-works/pi-tui",
     symbol: "matchesKey",
     usedBy: "keyboard shortcuts",
   },

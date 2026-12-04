@@ -64,7 +64,19 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   policySummary: string;
   /** Session usage as the status line sees it, so /usage has real numbers. */
   usage: DeckUsageRow;
+  /** Live throughput from the shared TPS ring; absent when unmeasured. */
+  tps?: DeckTpsRow;
   ideas: DeckIdeaRow[];
+}
+
+export interface DeckTpsRow {
+  /** Output tokens/second, steady window. */
+  outRate: number;
+  /** Uncached prompt tokens/second. */
+  inRate: number;
+  /** Output-rate series, newest last. */
+  spark: number[];
+  ttftMs: number | null;
 }
 
 export interface DeckUsageRow {

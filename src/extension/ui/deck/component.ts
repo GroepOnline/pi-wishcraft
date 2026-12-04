@@ -1,12 +1,9 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import { STRUCTURAL_PRESET_NAMES } from "../../../config/types.ts";
 import {
-  COMPOSER_FIELDS,
   cycleAssignEvent,
   draftFromMotion,
-  nudgeComposer,
   type ComposerDraft,
-  type ComposerField,
 } from "../../../motion/composer.ts";
 import { filterMotions } from "../../../motion/gallery.ts";
 import {
@@ -21,70 +18,40 @@ import {
 import { writeSkillFromTemplate } from "../../skills/skill-templates.ts";
 import { createSkillWizard } from "../../skills/workbench.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
+import {
+  createDeckAnim,
+  deckAnimFrame,
+  deckAnimRemainingMs,
+  noteDeckInput,
+  noteDeckRoute,
+} from "./anim.ts";
+import { createDeckFrames } from "./frames.ts";
+import {
+  appearanceIndex,
+  createDeckNavState,
+  handleComposer,
+  handleList,
+  handleSearch,
+  type NavStore,
+} from "./navigation.ts";
 import { searchAppearanceConfig } from "./appearance-search.ts";
 import { applyDeckAppearanceHit, reduceSkillWizard } from "./deck-actions.ts";
-import {
-  applyOverlayQueryKey,
-  isOverlayPrintable,
-} from "../overlay-chrome.ts";
+import { isOverlayPrintable } from "../overlay-chrome.ts";
 import type { RuntimeState } from "../../core/types.ts";
-import {
-  invalidatePortsCache,
-  probeListeningPorts,
-  requestPorts,
-} from "../../../segments/ports.ts";
 import { tr } from "../../../i18n/index.ts";
-import {
-  deckPortsOptions,
-  filteredIdeas,
-  selectedGalleryMotion,
-} from "./route-bodies.ts";
+import { filteredIdeas, selectedGalleryMotion } from "./route-bodies.ts";
+import { createPortsProbe } from "./ports-probe.ts";
 import { filterSkillRows } from "./skills-body.ts";
 import {
   buildDeckSessionSnapshot,
   buildDeckStaticSnapshot,
 } from "./session-snapshot.ts";
 import { deckRouteByJump, deckRouteIndex } from "./routes.ts";
-import { filterDeckRoutes, renderDeckFrame } from "./render.ts";
+import { renderDeckFrame } from "./render.ts";
 import { DECK_ROUTE_DEFS } from "./routes.ts";
-import type { DeckNavState, DeckRoute } from "./types.ts";
+import type { DeckRoute } from "./types.ts";
 
-function appearanceIndex(base: string): number {
-  const idx = (STRUCTURAL_PRESET_NAMES as readonly string[]).indexOf(base);
-  return idx >= 0 ? idx : 0;
-}
-
-/** Routes where `/` filters the list in place instead of jumping routes. */
-const LIST_SEARCH_ROUTES: readonly DeckRoute[] = [
-  "motion",
-  "skills",
-  "appearance",
-  "ideas",
-];
-
-export function createDeckNavState(
-  route: DeckRoute,
-  selectedAppearance = 0,
-): DeckNavState {
-  return {
-    route,
-    selectedNav: deckRouteIndex(route),
-    searchOpen: false,
-    searchQuery: "",
-    pendingJump: null,
-    selectedAppearance,
-    selectedMotion: 0,
-    selectedSkill: 0,
-    selectedIdea: 0,
-    composerOpen: false,
-    composerField: 0,
-    assignEvent: "streaming",
-    skillCreate: false,
-    skillCreateName: "",
-    skillWizard: null,
-    navMode: false,
-  };
-}
+export { createDeckNavState } from "./navigation.ts";
 
 export function createDeckComponent(
   rt: RuntimeState,
@@ -104,6 +71,14 @@ export function createDeckComponent(
     appearanceIndex(liveSnapshot().appearanceBase),
   );
   let composer: ComposerDraft | null = null;
+  const frames = createDeckFrames(rt);
+  let anim = createDeckAnim(Date.now(), initialRoute);
+  const store: NavStore = {
+    get: () => state,
+    set: (next) => {
+      state = next;
+    },
+  };
 
   const setRoute = (route: DeckRoute): void => {
     const routeChanged = route !== state.route;
@@ -124,32 +99,22 @@ export function createDeckComponent(
         : state.selectedAppearance,
     };
     composer = null;
+    anim = noteDeckRoute(anim, route, Date.now());
+    frames.request(deckAnimRemainingMs(anim, Date.now()));
+    frames.syncLive(route);
   };
 
   const notify = (ok: boolean, okText: string, failText: string) => {
     ctx.ui.notify(ok ? okText : failText, ok ? "info" : "warning");
   };
 
-  /**
-   * Ports are probed off the render path: the route body only ever reads the
-   * shared cache, and this kicks off (or re-runs) the async probe so a slow
-   * fleet host can never stall a frame.
-   */
-  const startPortsProbe = (force = false): void => {
-    const options = deckPortsOptions();
-    const run = force
-      ? (async () => {
-          invalidatePortsCache();
-          return probeListeningPorts(options);
-        })()
-      : requestPorts(options);
-    void run.then(() => rt.tuiRef?.requestRender());
-  };
+  const startPortsProbe = createPortsProbe(rt);
 
   return {
     focused: true,
     invalidate() {},
     render(width: number) {
+      const now = Date.now();
       return renderDeckFrame(
         theme,
         width,
@@ -157,10 +122,15 @@ export function createDeckComponent(
         state,
         rt.resolvedShortcuts,
         composer,
-        Date.now(),
+        now,
+        frames.canAnimate ? deckAnimFrame(anim, now) : null,
       );
     },
     handleInput(data: string) {
+      // Every keypress pulses the focus marker; only the pointer-free subset
+      // needs the cue, so the pulse is cheap and always local.
+      anim = noteDeckInput(anim, Date.now());
+      frames.request(deckAnimRemainingMs(anim, Date.now()));
       if (matchesKey(data, "escape")) {
         if (state.composerOpen) {
           state = { ...state, composerOpen: false };
@@ -183,6 +153,7 @@ export function createDeckComponent(
           state = { ...state, searchOpen: false, searchQuery: "" };
           return;
         }
+        frames.release();
         done();
         return;
       }
@@ -193,7 +164,7 @@ export function createDeckComponent(
       }
 
       if (state.searchOpen) {
-        handleSearch(data);
+        handleSearch(store, data, setRoute);
         return;
       }
 
@@ -212,7 +183,17 @@ export function createDeckComponent(
       state = { ...state, pendingJump: null };
 
       if (state.composerOpen && composer) {
-        handleComposer(data);
+        handleComposer({
+          store,
+          data,
+          composer,
+          setComposer: (next) => {
+            composer = next;
+          },
+          apply: (event, id) =>
+            applyMotionAssignment(rt, ctx.cwd ?? process.cwd(), event, id),
+          notify,
+        });
         return;
       }
 
@@ -248,7 +229,7 @@ export function createDeckComponent(
         const query = state.searchQuery.trim();
         const hits = query ? searchAppearanceConfig(query) : [];
         const count = query ? hits.length : STRUCTURAL_PRESET_NAMES.length;
-        if (!state.navMode && handleList(data, "selectedAppearance", count)) return;
+        if (!state.navMode && handleList(store, data, "selectedAppearance", count)) return;
         if (matchesKey(data, "enter")) {
           if (query) {
             applyDeckAppearanceHit(
@@ -272,7 +253,7 @@ export function createDeckComponent(
 
       if (state.route === "motion") {
         const count = filterMotions(state.searchQuery).length;
-        if (!state.navMode && handleList(data, "selectedMotion", count)) return;
+        if (!state.navMode && handleList(store, data, "selectedMotion", count)) return;
         if (data === "t") {
           state = { ...state, assignEvent: cycleAssignEvent(state.assignEvent) };
           return;
@@ -350,7 +331,7 @@ export function createDeckComponent(
         }
         const snapshot = liveSnapshot();
         const rows = filterSkillRows(snapshot.skills, state.searchQuery);
-        if (!state.navMode && handleList(data, "selectedSkill", rows.length)) return;
+        if (!state.navMode && handleList(store, data, "selectedSkill", rows.length)) return;
         if (matchesKey(data, "enter")) {
           const selected = rows[state.selectedSkill];
           if (!selected) return;
@@ -362,6 +343,7 @@ export function createDeckComponent(
           }
           insertSkillBody(ctx, entry.name, readSkillBody(entry.filePath));
           ctx.ui.notify(`Inserted skill ${entry.name}`, "info");
+          frames.release();
           done();
           return;
         }
@@ -369,7 +351,7 @@ export function createDeckComponent(
 
       if (state.route === "ideas") {
         const ideas = filteredIdeas(liveSnapshot(), state);
-        if (!state.navMode && handleList(data, "selectedIdea", ideas.length)) return;
+        if (!state.navMode && handleList(store, data, "selectedIdea", ideas.length)) return;
         // Nav ↑↓ must reach the route-column handlers below, like every other
         // list route; the body below used to swallow them (trailing return),
         // stranding the cursor on Ideas forever.
@@ -446,101 +428,9 @@ export function createDeckComponent(
         setRoute("shortcuts");
       }
     },
-    dispose() {},
+    dispose() {
+      frames.release();
+    },
   };
 
-  function handleList(
-    data: string,
-    key: "selectedAppearance" | "selectedMotion" | "selectedSkill" | "selectedIdea",
-    length: number,
-  ): boolean {
-    if (length <= 0) return false;
-    // Clamp first: the catalog can shrink (filter/refresh) while the stored
-    // cursor still points past the end. Without this, ↑ from a stale cursor
-    // lands out of range and the highlight appears stuck.
-    const cursor = Math.min(Math.max(0, state[key]), length - 1);
-    if (matchesKey(data, "up")) {
-      state = { ...state, [key]: Math.max(0, cursor - 1) };
-      return true;
-    }
-    if (matchesKey(data, "down")) {
-      state = { ...state, [key]: Math.min(length - 1, cursor + 1) };
-      return true;
-    }
-    return false;
-  }
-
-  function handleSearch(data: string): void {
-    const next = applyOverlayQueryKey(state.searchQuery, data);
-    if (next !== null) {
-      state = {
-        ...state,
-        searchQuery: next,
-        selectedMotion: 0,
-        selectedSkill: 0,
-        selectedAppearance: 0,
-        selectedIdea: 0,
-      };
-      // List routes consume the query as their own filter; every other route
-      // uses it to jump to a matching route.
-      if (!LIST_SEARCH_ROUTES.includes(state.route)) {
-        const matches = filterDeckRoutes(next);
-        if (matches.length === 1) {
-          state = { ...state, searchOpen: false, searchQuery: "", navMode: false };
-          setRoute(matches[0]!);
-        }
-      }
-      return;
-    }
-    if (matchesKey(data, "enter")) {
-      if (LIST_SEARCH_ROUTES.includes(state.route)) {
-        state = { ...state, searchOpen: false };
-        return;
-      }
-      const matches = filterDeckRoutes(state.searchQuery);
-      if (matches[0]) {
-        state = { ...state, searchOpen: false, searchQuery: "", navMode: false };
-        setRoute(matches[0]);
-      }
-    }
-  }
-
-  function handleComposer(data: string): void {
-    if (!composer) return;
-    if (matchesKey(data, "up")) {
-      state = { ...state, composerField: Math.max(0, state.composerField - 1) };
-      return;
-    }
-    if (matchesKey(data, "down")) {
-      state = {
-        ...state,
-        composerField: Math.min(COMPOSER_FIELDS.length - 1, state.composerField + 1),
-      };
-      return;
-    }
-    const field = COMPOSER_FIELDS[state.composerField] as ComposerField;
-    if (matchesKey(data, "left")) {
-      composer = nudgeComposer(composer, field, -1);
-      return;
-    }
-    if (matchesKey(data, "right")) {
-      composer = nudgeComposer(composer, field, 1);
-      return;
-    }
-    if (matchesKey(data, "enter")) {
-      const ok = applyMotionAssignment(
-        rt,
-        ctx.cwd ?? process.cwd(),
-        composer.assignEvent,
-        composer.id,
-      );
-      notify(
-        ok,
-        `Motion ${composer.assignEvent}: ${composer.id}`,
-        `Motion ${composer.id} (not persisted)`,
-      );
-      state = { ...state, composerOpen: false, assignEvent: composer.assignEvent };
-      composer = null;
-    }
-  }
 }

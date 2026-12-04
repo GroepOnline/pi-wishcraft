@@ -3,7 +3,7 @@
 ## Architectural Invariants
 
 1. **Centralized Dispatch**: Components never launch ad-hoc `setInterval()` loops. All rendering cadences are driven by a single `MotionScheduler`.
-2. **0 FPS Idle Guarantee**: When no animations or active consumers exist, timers are torn down completely. CPU usage is strictly 0%.
+2. **0 FPS Idle Guarantee**: When no animations or active consumers exist, timers are torn down completely. CPU usage is strictly 0%. Ambient breathing is bounded: it leases the clock for 45s after the last activity, then releases it.
 3. **Semantic Event Driven**: Animations are triggered by semantic agent lifecycle events (`streaming`, `tool.start`, `policy.deny`), not arbitrary frame tickers.
 4. **Pure Function Calculations**: Motion algorithms, frame interpolations, and physics math are pure, unit-testable functions independent of the TUI renderer.
 
@@ -68,8 +68,8 @@ Different visual elements operate at distinct frame rates to optimize visual cla
 
 | Channel | Target Cadence | Lifecycle |
 | :--- | :--- | :--- |
-| **`workingGlyph`** | `80ms – 120ms` per frame | Active while agent processes |
-| **`signal` Sweep** | `80ms – 120ms` per frame | Active during stream / tool execution |
+| **`workingGlyph`** | authored `55–85ms`, painted at `33ms` | Active while agent processes |
+| **`signal` Sweep** | `33ms` per painted frame (authored tick 55–85ms) | Active during stream / tool execution |
 | **`panelIndicator`** | `120ms – 250ms` per frame | Active while sub-view is busy |
 | **`borderEmphasis`** | `200ms – 400ms` total burst | Finite (1 to 3 frames) |
 | **`deckTransient`** | `250ms – 500ms` total display | Finite auto-dismissing |
@@ -117,3 +117,82 @@ export interface MotionDef {
   };
 }
 ```
+
+---
+
+## Motion core: two cadences, one vocabulary
+
+The first motion engine animated on a frame counter: every repaint advanced the
+phase by one authored tick, and a 12 FPS sweep over a 22-cell rail could only
+step a cell at a time. That is the difference between "there is an animation"
+and "the interface moves". The current engine separates the two ideas.
+
+### Authored tick vs paint frame
+
+| Idea | Field | Meaning |
+| --- | --- | --- |
+| Authored tick | `intervalMs` | The tempo a motion was designed at. `maxTicks` counts these, so a gesture keeps its authored duration. |
+| Paint frame | `frameMs` | How often the surface is redrawn. May be shorter than the tick. |
+| Tick anchor | `lastTickAt` | The **ideal** wall-clock boundary of the last tick — never the (possibly late) frame time. |
+
+The scheduler (`src/motion/scheduler.ts`) schedules both on absolute deadlines.
+`onTick(tick, now, frame)` delivers the current authored tick plus the anchor;
+renderers interpolate `(now − frame.lastTickAt) / frame.intervalMs`, so a 62ms
+motion painted at 30 FPS moves continuously, and a frame that arrives late
+advances the phase by the time that actually passed instead of by a whole tick.
+A burst of catch-up frames is impossible by construction: one frame advances at
+most one authored tick.
+
+`targetFps` reports the design: **30** active, **8** ambient idle, **3** reduced,
+**0** off. Idle ambient leases the clock for `DURATION_MS.idleSettle` (45s)
+after the last activity and then releases it, so the 0 FPS resting guarantee is
+true again. `WISHCRAFT_MOTION_FPS` overrides the active cadence.
+
+### Design tokens (`src/motion/design.ts`)
+
+| Token | Values |
+| --- | --- |
+| `FRAME_MS` | active 33 · calm 50 · idle 125 · reduced 200 · gallery 16 |
+| `DURATION_MS` | instant 90 · quick 160 · base 240 · slow 400 · settle 900 · idleSettle 45000 |
+| `ease(kind, t)` | linear · sine · cubicOut · cubicInOut · quartOut · expoOut · spring |
+| geometry | `phaseAt`, `triangleAt`, `pingPongAt`, `smoothstep`, `bellAt`, `wave01` |
+| wake | `wakeAmplitude`, `trailForSpeed`, `headHalo`, `decayEnvelope` |
+
+All pure in their arguments, so goldens can pin curves without a clock.
+
+### The wake (`src/render/rail-wake.ts`, `rail-palette.ts`, `rail-gestures.ts`)
+
+One row, one glyph per cell — so the only way to move smoothly is to use the
+glyph's own resolution:
+
+- **two sub-columns per cell** from the braille 2×4 matrix, sampled a quarter
+  cell apart, so a fractional head position renders;
+- **four density levels per sub-column**, so the tail is an amplitude curve
+  rather than four flat tiers;
+- **a continuous colour** per cell, cooling along the Oklab ramp with a
+  whitened core at the head, so neighbouring cells differ by bytes, not tiers.
+
+The head keeps the motion's own frame glyph (identity); the wake carries the
+physics. The ASCII rail intentionally keeps its glyph tiers: a monochrome rail
+has no gradient to carry the falloff.
+
+### Deck motion (`src/extension/ui/deck/anim.ts`, `frames.ts`, `frame.ts`)
+
+A modal dashboard must not hold the clock open. The Deck leases frames for a
+timed gesture (entrance 400ms, route sweep 240ms, key pulse 160ms) and releases
+them; only the Motion and Appearance routes keep a slow 50ms consumer alive,
+because their preview strips are live animations by definition.
+
+Rendering: the outer edge draws from the centre outward (spring-eased), a route
+change paints one travelling accent segment across the top edge, a keypress
+inverts the active route marker for one beat, and the nav → body → rail reveal
+is staggered so the three panes read as one motion. The body height is constant
+across every route.
+
+### Judging motion
+
+`bun run preview` serves the motion lab: time-indexed reels from the real
+renderers on a virtual clock (Signal beats, Deck transitions, the catalog
+gallery, every route), with scrub and step controls. What the lab shows is what
+the terminal paints — the same `renderActivity`, `renderStatusLineV2` and
+`renderDeckFrame` paths.

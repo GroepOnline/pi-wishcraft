@@ -7,6 +7,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { tr } from "../../../i18n/index.ts";
+import { brailleTrace } from "../../../render/rail-wake.ts";
 import { sectionRule } from "./chrome.ts";
 import type { DeckRoute, DeckSessionSnapshot } from "./types.ts";
 
@@ -26,6 +27,21 @@ export function rightRail(
     for (const item of recent.slice(0, 2)) lines.push(theme.fg("dim", fit(`· ${item}`)));
   } else {
     lines.push(theme.fg("muted", tr("deck.rail.noActivity", "No recent activity")));
+  }
+
+  // Throughput trace: real samples from the shared TPS ring, drawn with the
+  // same braille sub-cell grammar as Signal so the Deck and the rail read as
+  // one instrument rather than two.
+  const tps = snapshot.tps;
+  if (tps && tps.spark.length > 1 && (tps.outRate > 0 || tps.spark.some((v) => v > 0))) {
+    lines.push(
+      truncateToWidth(
+        `${theme.fg("accent", brailleTrace(tps.spark, Math.max(4, width - 7)))} ${theme.fg("muted", `${tps.outRate}/s`)}`,
+        width,
+        "…",
+        true,
+      ),
+    );
   }
 
   // Alerts only when there is something to act on — an always-green rail is

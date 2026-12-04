@@ -26,6 +26,7 @@ import type {
 } from "./types.ts";
 import { DEFAULT_MOTION_POLICY, KEYWORD_BURST_MS, KEYWORD_BURST_SPEED, PAINT_TICK_MS } from "./types.ts";
 import type { MotionScheduler } from "./scheduler.ts";
+import { FRAME_MS } from "./design.ts";
 
 export const NONE_PAINT = { kind: "none" } as const satisfies MotionPaint;
 
@@ -175,6 +176,9 @@ export function createPowerlinePaint(
         id: CONSUMER_ID,
         channel: "signal",
         intervalMs: PAINT_TICK_MS,
+        // Paint on the active frame budget: a shimmer that repaints slower
+        // than the rail it sits beside reads as a different instrument.
+        frameMs: FRAME_MS.active,
         // The lease only needs to exist: the scheduler drives the repaint.
         onTick: () => undefined,
       });

@@ -15,6 +15,19 @@ export function bar(percent: number, width: number): string {
   return `${"█".repeat(filled)}${"░".repeat(Math.max(0, width - filled))}`;
 }
 
+/** Eighth-block partials turn a whole-cell bar into a sub-cell meter: the
+ * fill advances 8 times per column instead of jumping a full cell. */
+const EIGHTHS = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
+
+export function meter(percent: number, width: number): string {
+  const clamped = Math.max(0, Math.min(100, percent));
+  const cells = (clamped / 100) * width;
+  const whole = Math.floor(cells);
+  const partial = EIGHTHS[Math.round((cells - whole) * 8)] ?? "";
+  const used = whole + (partial ? 1 : 0);
+  return `${"█".repeat(whole)}${partial}${"░".repeat(Math.max(0, width - used))}`;
+}
+
 /** Context pressure reads green → amber → red, same thresholds as Signal. */
 export function contextColor(percent: number): "success" | "warning" | "error" {
   if (percent >= 90) return "error";
@@ -59,9 +72,13 @@ export function headerLine(
   theme: Theme,
   snapshot: DeckSessionSnapshot,
   inner: number,
+  breathe = 0,
 ): string {
   const dot = theme.fg("dim", "·");
   const idle = snapshot.signalActivity === "ready" || snapshot.signalActivity === "idle";
+  // Live state gets a breathing marker: a filled dot on the inhale, a hollow
+  // one on the exhale. Two glyphs are enough to read as alive at 20 FPS.
+  const activityDot = idle ? "" : breathe > 0.5 ? "● " : "◌ ";
   const parts = [
     theme.fg("accent", theme.bold(`◈ ${snapshot.modelLabel}`)),
     theme.fg("muted", snapshot.branchLabel),
@@ -69,7 +86,10 @@ export function headerLine(
       contextColor(snapshot.contextPercent),
       `${snapshot.contextPercent}%`,
     )}`,
-    theme.fg(idle ? "muted" : "accent", idle ? snapshot.signalActivity : theme.bold(snapshot.signalActivity.toUpperCase())),
+    theme.fg(
+      idle ? "muted" : "accent",
+      idle ? snapshot.signalActivity : `${activityDot}${theme.bold(snapshot.signalActivity.toUpperCase())}`,
+    ),
   ].join(` ${dot} `);
   return ` ${padCol(parts, Math.max(0, inner - 2))} `;
 }
