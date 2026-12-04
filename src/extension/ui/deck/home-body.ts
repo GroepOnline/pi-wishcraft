@@ -68,11 +68,17 @@ export function homeLines(
     ),
   );
   if (snapshot.tps && snapshot.tps.outRate > 0) {
+    // An unmeasured TTFT is not a zero: `0.0s` would claim a measurement the
+    // session never took, so the segment shows a dash instead.
+    const ttft =
+      snapshot.tps.ttftMs == null
+        ? "–"
+        : `${(snapshot.tps.ttftMs / 1000).toFixed(1)}s`;
     body.push(
       field(
         theme,
         tr("deck.home.throughput", "tps"),
-        `${theme.fg("accent", `${snapshot.tps.outRate}/s`)} ${theme.fg("dim", `out · ${snapshot.tps.inRate}/s in · ttft ${((snapshot.tps.ttftMs ?? 0) / 1000).toFixed(1)}s`)}`,
+        `${theme.fg("accent", `${snapshot.tps.outRate}/s`)} ${theme.fg("dim", `out · ${snapshot.tps.inRate}/s in · ttft ${ttft}`)}`,
         width,
       ),
     );

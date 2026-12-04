@@ -56,8 +56,9 @@ function ripple(distance: number, timePhase: number): number {
 
 /**
  * Fill level (0..1) of one sub-column, where 0 is empty and 1 is all four
- * braille dots. `ahead` glows faintly as the light approaches, which is what
- * makes the head read as a light source rather than a moving glyph.
+ * braille dots. Only the trailing side of the head carries the wake: the
+ * sub-columns at or ahead of it stay empty, which is what makes the tail read
+ * as something the light left behind.
  */
 export function subCellLevel(
   distance: number,
@@ -87,7 +88,7 @@ export function wakeGlyphAt(column: number, geometry: WakeGeometry): string {
   return brailleGlyph(left, right);
 }
 
-/** True when a cell carries any visible wake (or leading halo) at all. */
+/** True when a cell carries any visible wake at all. */
 export function hasWakeAt(column: number, geometry: WakeGeometry): boolean {
   const level = subCellLevel(
     subCellDistance(column, geometry.pos, geometry.movingRight),
@@ -98,9 +99,10 @@ export function hasWakeAt(column: number, geometry: WakeGeometry): boolean {
 }
 
 /**
- * A one-row braille activity trace: each cell samples a normalized series and
- * shows it as dot density. Used by the Deck's live rail, where the same
- * sub-cell grammar keeps the dashboard visually related to Signal.
+ * A one-row braille activity trace. The series is normalized against its own
+ * peak, so the row shows the shape of the last N samples rather than an
+ * absolute rate; used by the Deck's live rail, where the same sub-cell grammar
+ * keeps the dashboard visually related to Signal.
  */
 export function brailleTrace(
   values: readonly number[],
@@ -108,13 +110,16 @@ export function brailleTrace(
 ): string {
   if (width <= 0) return "";
   if (values.length === 0) return " ".repeat(width);
+  // Without this the trace saturates: token rates arrive in the tens, and
+  // clamping them to 0..1 would paint every active sample at full height.
+  const scale = Math.max(...values);
   const out: string[] = [];
   for (let cell = 0; cell < width; cell++) {
     const from = Math.floor((cell / width) * values.length);
     const to = Math.max(from + 1, Math.floor(((cell + 1) / width) * values.length));
     const slice = values.slice(from, to);
     const peak = slice.length > 0 ? Math.max(...slice) : 0;
-    const level = clamp01(peak);
+    const level = scale > 0 ? clamp01(peak / scale) : 0;
     out.push(brailleGlyph(level, level));
   }
   return out.join("");

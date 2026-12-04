@@ -20,6 +20,7 @@ import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import {
   createDeckAnim,
   deckAnimFrame,
+  noteDeckInput,
   noteDeckRoute,
 } from "../src/extension/ui/deck/anim.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
@@ -264,16 +265,20 @@ function signalFrame(t, baseName) {
   return [line.topContent, line.secondaryContent].filter(Boolean).join("\n");
 }
 
-/** Deck beat sheet: open, settle, two route changes, one keypress pulse. */
+/** Deck beat sheet: open, two route changes, one keypress pulse. */
 const DECK_BEATS = [
   { at: 900, route: "motion" },
   { at: 2300, route: "skills" },
   { at: 3300, route: "home" },
+  { at: 3900, input: true },
 ];
 
 function deckFrame(t, theme) {
   let anim = createDeckAnim(0, "home");
-  for (const beat of DECK_BEATS) if (t >= beat.at) anim = noteDeckRoute(anim, beat.route, beat.at);
+  for (const beat of DECK_BEATS) {
+    if (t < beat.at) continue;
+    anim = beat.input ? noteDeckInput(anim, beat.at) : noteDeckRoute(anim, beat.route, beat.at);
+  }
   const state = { ...nav, route: anim.route, selectedNav: DECK_ROUTES.indexOf(anim.route) };
   const lines = renderDeckFrame(
     theme,
@@ -318,14 +323,17 @@ function welcomeStill() {
 }
 
 function buildReels({ fps, seconds, baseName }) {
+  // Resolve the preset once: an unknown `?base=` name has to fall back here,
+  // before any renderer reaches `getStructuralPreset` with it.
   const theme = previewTheme(baseName);
+  const preset = theme.baseName;
   const count = Math.max(1, Math.round(fps * seconds));
   const step = 1000 / fps;
   const signal = [];
   const deck = [];
   for (let i = 0; i < count; i++) {
     const t = i * step;
-    signal.push(ansiToHtml(signalFrame(t, baseName)));
+    signal.push(ansiToHtml(signalFrame(t, preset)));
     deck.push(ansiToHtml(deckFrame(t, theme)));
   }
   // Gallery: every catalog motion on the shared virtual clock. Frame motions
@@ -481,6 +489,16 @@ function htmlPage(reels) {
 </html>`;
 }
 
+/** A query number, clamped to the lab's supported range. A non-numeric or
+ * absent value falls back: `?fps=high` must not produce NaN reels. */
+function queryNumber(url, key, fallback, min, max) {
+  const raw = url.searchParams.get(key);
+  if (raw === null || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, value));
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
   if (url.pathname !== "/") {
@@ -488,8 +506,8 @@ const server = http.createServer((req, res) => {
     res.end("not found");
     return;
   }
-  const fps = Math.max(6, Math.min(60, Number(url.searchParams.get("fps") ?? 30)));
-  const seconds = Math.max(1, Math.min(20, Number(url.searchParams.get("seconds") ?? 5)));
+  const fps = queryNumber(url, "fps", 30, 6, 60);
+  const seconds = queryNumber(url, "seconds", 5, 1, 20);
   const baseName = url.searchParams.get("base") ?? "lanternwake";
   const html = htmlPage(buildReels({ fps, seconds, baseName }));
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });

@@ -40,5 +40,7 @@ export const PROMPT_HISTORY_LIMIT = 100;
 export const LAYOUT_CACHE_TTL_MS = 250;
 export const STREAMING_LAYOUT_CACHE_TTL_MS = 1000;
 export const STATUS_RENDER_DEBOUNCE_MS = 33;
+/** RPC widget mirror cadence during motion: ~10 Hz, plus a trailing push. */
+export const MOTION_WIDGET_PUSH_MS = 100;
 export const CONTEXT_STATUS_RENDER_MS = 250;
 export const EDITOR_STATUS_DEFER_MS = 150;

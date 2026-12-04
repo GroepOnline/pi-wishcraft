@@ -170,8 +170,9 @@ export function wave01(phase: number, offset = 0): number {
 
 /**
  * Amplitude of a wake cell `distance` cells behind the head. Falls off
- * exponentially — physical, unlike a linear ramp — and reaches ~0 at the end
- * of the trail so the track and the wake join without a visible seam.
+ * exponentially — physical, unlike a linear ramp — and reaches a low floor
+ * (~0.1 for the default trail depth) at the end of the trail, so the last cell
+ * stays visible and the track picks up from there without a hard seam.
  */
 export function wakeAmplitude(distance: number, trailDepth: number): number {
   if (!(distance > 0) || !(trailDepth > 0)) return 0;

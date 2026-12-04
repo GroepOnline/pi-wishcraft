@@ -138,10 +138,10 @@ and "the interface moves". The current engine separates the two ideas.
 The scheduler (`src/motion/scheduler.ts`) schedules both on absolute deadlines.
 `onTick(tick, now, frame)` delivers the current authored tick plus the anchor;
 renderers interpolate `(now − frame.lastTickAt) / frame.intervalMs`, so a 62ms
-motion painted at 30 FPS moves continuously, and a frame that arrives late
-advances the phase by the time that actually passed instead of by a whole tick.
-A burst of catch-up frames is impossible by construction: one frame advances at
-most one authored tick.
+motion painted at 30 FPS moves continuously instead of stepping a whole tick.
+A frame advances at most one authored tick, and a stall longer than one interval
+is capped there: the missed phase is dropped rather than replayed, so a burst of
+catch-up frames is impossible by construction.
 
 `targetFps` reports the design: **30** active, **8** ambient idle, **3** reduced,
 **0** off. Idle ambient leases the clock for `DURATION_MS.idleSettle` (45s)

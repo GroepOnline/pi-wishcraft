@@ -21,9 +21,12 @@ const EIGHTHS = ["", "▏", "▎", "▍", "▌", "▋", "▊", "▉"];
 
 export function meter(percent: number, width: number): string {
   const clamped = Math.max(0, Math.min(100, percent));
-  const cells = (clamped / 100) * width;
-  const whole = Math.floor(cells);
-  const partial = EIGHTHS[Math.round((cells - whole) * 8)] ?? "";
+  // Round once, in eighths: rounding the fraction to a whole cell after the
+  // fact would drop the eighth that carries into the next cell and the fill
+  // would step backwards at every cell boundary.
+  const eighths = Math.round((clamped / 100) * width * 8);
+  const whole = Math.min(width, Math.floor(eighths / 8));
+  const partial = EIGHTHS[eighths % 8] ?? "";
   const used = whole + (partial ? 1 : 0);
   return `${"█".repeat(whole)}${partial}${"░".repeat(Math.max(0, width - used))}`;
 }

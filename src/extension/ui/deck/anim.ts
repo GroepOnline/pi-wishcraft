@@ -5,9 +5,10 @@
  * how far each timed gesture has progressed — never how the frame is painted.
  *
  * A modal dashboard must not hold the clock open: rendering is 0 FPS unless a
- * timed gesture is running (open, route change, key feedback). The one
- * exception is the Motion route, whose preview strip is a live animation by
- * definition; the component keeps a slow consumer alive there.
+ * timed gesture is running (open, route change, key feedback). The exceptions
+ * are the routes whose previews are live animations by definition — Motion's
+ * preview strip and Appearance's live rail preview — where the component keeps
+ * a slow consumer alive for as long as the route is open.
  *
  * Pure in (state, now), so frames are reproducible and the renderer can be
  * tested without a clock.

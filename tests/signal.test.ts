@@ -497,8 +497,8 @@ test("rail wake trails the head on both ping-pong legs", () => {
     const rail = stripAnsi(renderActivity(signal, spec, false, 80));
     return rail.slice(rail.indexOf("╾") + 1, rail.lastIndexOf("╼"));
   };
-  // The full braille block: a wake cell can carry dots in either sub-column,
-  // so limiting the class to the left-column patterns misses half of them.
+  // The full braille block: wake cells set the bottom-row dots 7/8 (U+2840+),
+  // which the old left-column range `[⠁-⠿]` stopped short of.
   const braille = /[\u2801-\u28ff]/;
   // Outbound (tick 4): head travels right, wake to its left.
   const out = cells(4);
