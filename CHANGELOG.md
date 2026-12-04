@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - Search Wishcraft settings by label, group or path. Browse choices before saving, see which settings file will change and remove an override without editing JSON. Signal colors and rail style can now be chosen independently in the browser.
-- The welcome lantern breathes more slowly, with clearer dusk and neon colors and a static frame under `NO_COLOR`.
+- The welcome lantern breathes more slowly, and stays static under `NO_COLOR`. Threadbound and Vellum use lighter foreground colors on their dark backgrounds.
 
 ## [1.34.0] - 2026-12-02
 

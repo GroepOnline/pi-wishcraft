@@ -163,6 +163,16 @@ test("liveColorScheme uses structural tokens when appearance.base is set", () =>
   assert.equal(live.model, mix.tokens.primary);
 });
 
+test("Threadbound and Vellum keep their lighter inks when the structural layer applies", () => {
+  for (const [name, primary, secondary] of [
+    ["threadbound", "#a5a7ff", "#b1a3cf"], ["vellum", "#efbc78", "#ca9979"],
+  ] as const) {
+    const live = liveColorScheme(PRESETS[name], {}, name, getDefaultColors);
+    assert.equal(live.model, primary);
+    assert.equal(live.path, secondary);
+  }
+});
+
 test("effectiveAppearanceMix treats a structural layout name as the base", () => {
   assert.deepEqual(effectiveAppearanceMix({}, "hexforge"), { base: "hexforge" });
   assert.deepEqual(effectiveAppearanceMix({ base: "wisp" }, "hexforge"), { base: "wisp" });

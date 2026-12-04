@@ -44,15 +44,15 @@ Wishcraft introduces **ten signature structural presets**. A preset is not merel
   ```
   ◇ GPT-5.6 ━━━╾✦╼━━━━ main ━━━━━ read ━━━━━ ctx 47%
   ```
-- **Motion**: `ember.breathe` — utilizes the mathematical formula from `renderLantern` ($\sin(t \times 1.1) + \sin(t \times 7.3)$) to pulse only during active events.
+- **Motion**: The welcome lantern uses one 4.2-second cosine cycle (92–100% brightness). The still frame stays at full brightness.
 
 ---
 
 ### 2. Threadbound
 - **Concept**: Artisan tailoring and woven loom mechanics.
 - **Tokens**:
-  - `primary`: `#6366f1` (Indigo Thread)
-  - `accent`: `#ec4899` (Magenta Stitch)
+  - `primary`: `#a5a7ff` (Indigo Thread)
+  - `accent`: `#ed91bc` (Rose Stitch)
   - `surface`: `#18181b` (Zinc Weave)
 - **Signal Grammar**:
   ```
@@ -122,8 +122,8 @@ Wishcraft introduces **ten signature structural presets**. A preset is not merel
 ### 7. Vellum
 - **Concept**: Modern editorial, typography, and calligraphic ink strokes.
 - **Tokens**:
-  - `primary`: `#d97706` (Old Gold Ink)
-  - `accent`: `#a16207` (Deep Sepia)
+  - `primary`: `#efbc78` (Gold Ink)
+  - `accent`: `#e5c785` (Parchment Gold)
   - `surface`: `#1a1815` (Dark Parchment)
 - **Signal Grammar**:
   ```

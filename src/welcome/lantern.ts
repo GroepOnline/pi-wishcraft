@@ -3,9 +3,7 @@
  * ---------------------------------------------------------------------------
  * Renderer voor de wensballon (lantern-art.ts). Rendert het pixelgrid met
  * half-blocks: bovenste helft = fg-kleur, onderste = bg-kleur, twee
- * pixelrijen per terminal-rij. De vlam flikkert subtiel: helderheid
- * moduleert met een trage adem en een snelle rimpel, als een lantaarn
- * in de wind.
+ * pixelrijen per terminal-rij. De helderheid volgt één rustige ademcyclus.
  * ---------------------------------------------------------------------------
  */
 
