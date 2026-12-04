@@ -260,7 +260,9 @@ test("an overlay-only batch tells the host to skip rail and RPC work", () => {
     channel: "panelIndicator",
     frameMs: 40,
     overlay: true,
-    onTick() {},
+    onTick() {
+      /* the repaint signal is what this test asserts */
+    },
   });
   flush(40);
   assert.deepEqual(calls, [true], "an overlay frame never dirties the rail");
@@ -269,7 +271,9 @@ test("an overlay-only batch tells the host to skip rail and RPC work", () => {
     id: "signal-live",
     channel: "signal",
     frameMs: 40,
-    onTick() {},
+    onTick() {
+      /* the repaint signal is what this test asserts */
+    },
   });
   flush(80);
   assert.deepEqual(calls, [true, false], "a mixed batch repaints the rail");

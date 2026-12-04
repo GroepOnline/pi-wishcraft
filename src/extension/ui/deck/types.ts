@@ -9,6 +9,7 @@ import type { SkillWizardState } from "../../skills/workbench.ts";
 
 export const DECK_ROUTES = [
   "home",
+  "hearth",
   "signal",
   "skills",
   "ideas",

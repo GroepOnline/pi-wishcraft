@@ -80,9 +80,9 @@ const theme = {
   bold: (text: string) => text,
 };
 
-test("deck exposes twelve routes", () => {
-  assert.equal(DECK_ROUTES.length, 12);
-  assert.equal(DECK_ROUTE_DEFS.length, 12);
+test("deck exposes thirteen routes", () => {
+  assert.equal(DECK_ROUTES.length, 13);
+  assert.equal(DECK_ROUTE_DEFS.length, 13);
   // Every route needs a unique jump key so `g <key>` never collides.
   const jumpKeys = DECK_ROUTE_DEFS.map((route) => route.jumpKey);
   assert.equal(new Set(jumpKeys).size, jumpKeys.length);
@@ -312,4 +312,47 @@ test("fitFooter keeps the invariant hints when a route overruns", () => {
 
   // A footer that already fits is untouched.
   assert.equal(fitFooter("esc back", 20), "esc back");
+});
+
+test("the hearth route burns inside the frame at every width", () => {
+  for (const width of [80, 100, 140]) {
+    const lines = renderDeckFrame(
+      theme as never,
+      width,
+      snapshot,
+      { ...navState, route: "hearth" },
+      DEFAULT_SHORTCUTS,
+      null,
+      5000,
+    );
+    for (const line of lines) {
+      assert.equal(visibleWidth(line), width, `a ${width}-column frame line is ${visibleWidth(line)} wide`);
+    }
+    const text = stripAnsi(lines.join("\n"));
+    assert.match(text, /ACTIVE ROUTE: HEARTH/);
+    assert.match(text, /fire \d+%/);
+  }
+});
+
+test("the hearth keeps its lantern when nothing is burning", () => {
+  const cold = stripAnsi(
+    renderDeckFrame(
+      theme as never,
+      100,
+      { ...snapshot, tps: undefined },
+      { ...navState, route: "hearth" },
+      DEFAULT_SHORTCUTS,
+      null,
+      5000,
+    ).join("\n"),
+  );
+  assert.match(cold, /fire 0%/);
+  assert.match(cold, /[\u2801-\u28ff]/, "the lantern is drawn even at zero throughput");
+  assert.doesNotMatch(cold, /ttft/);
+});
+
+test("the hearth is a live route: it leases frames while it is open", async () => {
+  const { routeIsLive } = await import("../src/extension/ui/deck/anim.ts");
+  assert.equal(routeIsLive("hearth"), true, "the fire has to be able to move");
+  assert.equal(routeIsLive("home"), false);
 });

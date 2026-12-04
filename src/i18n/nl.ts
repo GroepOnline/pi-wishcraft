@@ -245,6 +245,10 @@ export const NL: Record<string, string> = {
   "deck.ports.exposed": "{n} bereikbaar vanaf andere machines",
 
   // ── Deck routes ─────────────────────────────────────────────────────────
+  "deck.hearth.label": "Haard",
+  "deck.hearth.desc": "Een lantaarn die brandt op de echte doorvoer van de sessie",
+  "deck.hearth.caption": "vuur {level} · {rate}/s uit",
+  "deck.hearth.hint": "De vonken komen van de echte doorvoer van deze sessie.",
   "deck.home.label": "Start",
   "deck.home.desc": "Sessieoverzicht en volgende stap",
   "deck.signal.label": "Signaal",

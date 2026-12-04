@@ -23,6 +23,9 @@ import {
 } from "./chrome.ts";
 import { rightRail } from "./rail.ts";
 import { homeLines } from "./home-body.ts";
+import { hearthDrive, hearthLines } from "./hearth-body.ts";
+import { auroraActive, auroraCode } from "../../../render/aurora.ts";
+import { motionRampPalette } from "../../../theme/colors.ts";
 import type { DeckAnimFrame } from "./anim.ts";
 import type { DeckNavState, DeckRoute, DeckSessionSnapshot } from "./types.ts";
 import {
@@ -42,6 +45,7 @@ import {
   fitFooter,
   edgeLine,
   reveal,
+  type EdgeAurora,
 } from "./frame.ts";
 
 export { deckFooter, fitFooter } from "./frame.ts";
@@ -84,11 +88,28 @@ export function renderDeckFrame(
   const pulse = clamp01(anim?.pulse ?? 0);
   const breathe = anim?.breathe ?? 0;
 
+  // The frame's own light: every border cell is sampled from a drifting field,
+  // so the edge of the window breathes with the session instead of sitting
+  // there as a grey rectangle. Colour policy still decides whether it paints.
+  const auroraRamp = motionRampPalette("accent", "sep");
+  const frameDrive = hearthDrive(snapshot);
+  const auroraFor = (edge: "top" | "bottom"): EdgeAurora => ({
+    active: auroraActive(frameDrive, pulse),
+    code: (position) =>
+      auroraCode(auroraRamp, {
+        position,
+        now: tick,
+        drive: frameDrive,
+        flare: pulse,
+        edge,
+      }),
+  });
+
   const header = headerLine(theme, snapshot, inner, breathe);
   const lines: string[] = [];
-  lines.push(edgeLine(theme, inner, entrance, sweep, "╭", "╮"));
+  lines.push(edgeLine(theme, inner, entrance, sweep, "╭", "╮", auroraFor("top")));
   lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
-  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
+  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤", auroraFor("top")));
 
   const nav = navLines(snapshot, state, theme, leftW, state.navMode, pulse);
   const center = clipBody(
@@ -124,7 +145,7 @@ export function renderDeckFrame(
   lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
   const footer = fitFooter(deckFooter(state), inner);
   lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
-  lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯"));
+  lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯", auroraFor("bottom")));
   return lines;
 }
 
@@ -188,6 +209,9 @@ function centerRouteBody(
   switch (state.route) {
     case "home":
       body.push(...homeLines(snapshot, theme, width));
+      break;
+    case "hearth":
+      body.push(...hearthLines(snapshot, theme, width, { now: tick }));
       break;
     case "signal":
       body.push("THREE LANES");

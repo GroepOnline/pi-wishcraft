@@ -52,6 +52,7 @@ const snapshot = {
   ideaCount: 3,
   skillsTotal: 12,
   skillsWarnings: 1,
+  skillsFlagged: 1,
   policyEnabled: true,
   policyRuleCount: 2,
   shellName: "bash",
@@ -293,6 +294,17 @@ function deckFrame(t, theme) {
   return lines.join("\n");
 }
 
+/** Hearth reel: the same route with a throughput sweep, so the fire answers. */
+function hearthFrame(t, theme) {
+  const outRate = Math.round(70 * (0.5 + 0.5 * Math.sin(t / 1100)));
+  const state = { ...nav, route: "hearth", selectedNav: DECK_ROUTES.indexOf("hearth") };
+  const live = {
+    ...snapshot,
+    tps: { ...snapshot.tps, outRate, inRate: Math.round(outRate / 3) },
+  };
+  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+}
+
 function routeStill(route, theme) {
   const state = { ...nav, route, selectedNav: DECK_ROUTES.indexOf(route) };
   return renderDeckFrame(theme, DECK_WIDTH, snapshot, state, DEFAULT_SHORTCUTS, null, 620).join("\n");
@@ -350,6 +362,8 @@ function buildReels({ fps, seconds, baseName }) {
     });
     gallery.push(ansiToHtml(rows.join("\n")));
   }
+  const hearth = [];
+  for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme)) }));
   return {
     fps,
@@ -357,6 +371,7 @@ function buildReels({ fps, seconds, baseName }) {
     base: theme.baseName,
     signal,
     deck,
+    hearth,
     gallery,
     routes,
     welcome: ansiToHtml(welcomeStill()),
@@ -411,10 +426,11 @@ function htmlPage(reels) {
 <script type="application/json" id="reels">${json}</script>
 <script>
   const reels = JSON.parse(document.getElementById("reels").textContent);
-  const tabs = ["signal", "deck", "gallery", "welcome", "routes"];
+  const tabs = ["signal", "deck", "hearth", "gallery", "welcome", "routes"];
   const labels = {
     signal: "Signal rail",
     deck: "Deck · transitions",
+    hearth: "Hearth · live fire",
     gallery: "Motion gallery",
     welcome: "Welcome frame",
     routes: "Deck routes",
@@ -454,6 +470,7 @@ function htmlPage(reels) {
   }
   function currentReel() {
     if (state.tab === "deck") return reels.deck;
+    if (state.tab === "hearth") return reels.hearth;
     if (state.tab === "gallery") return reels.gallery;
     // The welcome frame is a still: one entry keeps the same player running.
     if (state.tab === "welcome") return [reels.welcome];

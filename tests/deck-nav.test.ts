@@ -70,6 +70,8 @@ test("↓ on home walks the nav routes (never sideways)", () => {
   const h = makeHarness("home");
   assert.match(h.frame(), /ACTIVE ROUTE: HOME/);
   h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+  h.component.handleInput(DOWN);
   assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
   h.component.handleInput(DOWN);
   assert.match(h.frame(), /ACTIVE ROUTE: SKILLS/);
@@ -110,7 +112,8 @@ test("tab also focuses nav; footer advertises the focus model", () => {
 
 test("↓ walking nav never hands focus to a route list", () => {
   const h = makeHarness("home");
-  h.component.handleInput(DOWN); // home -> signal
+  h.component.handleInput(DOWN); // home -> hearth
+  h.component.handleInput(DOWN); // hearth -> signal
   h.component.handleInput(DOWN); // signal -> skills
   // The skills list must not steal ↓ from the nav walk: the route cursor
   // keeps going DOWN the left column instead of jumping into the center.

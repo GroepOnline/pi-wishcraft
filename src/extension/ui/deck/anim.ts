@@ -116,5 +116,5 @@ export function deckAnimRemainingMs(anim: DeckAnim, now: number): number {
 
 /** Routes whose content is itself a live animation. */
 export function routeIsLive(route: DeckRoute): boolean {
-  return route === "motion" || route === "appearance";
+  return route === "motion" || route === "appearance" || route === "hearth";
 }
