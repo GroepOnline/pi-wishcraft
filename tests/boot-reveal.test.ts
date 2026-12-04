@@ -6,6 +6,7 @@ import {
   renderWelcomeArtWithReveal,
   revealElapsedForArt,
 } from "../src/welcome/banner.ts";
+import { renderWelcomeArt } from "../src/welcome/welcome-art.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
 test("boot reveal: steady state outside the window, ramp inside it", () => {
@@ -60,11 +61,31 @@ test("boot reveal respects the window helper", () => {
   assert.equal(bootRevealActive(1000, 1000 + BOOT_REVEAL_MS), false);
 });
 
-test("boot reveal leaves ASCII and no-color renders plain", () => {
-  const lines = stripAnsi(
-    renderWelcomeArtWithReveal("pi", 96, false, 400, 5000).join("\n"),
-  );
-  assert.ok(lines.length > 0, "pi art renders at width 96");
+test("boot reveal dims the meteor without changing its glyphs", () => {
+  const now = 640;
+  const steady = renderWelcomeArt("meteor", 48, { now, animate: true });
+  const early = renderWelcomeArtWithReveal("meteor", 48, true, 100, now);
+  const late = renderWelcomeArtWithReveal("meteor", 48, true, 1400, now);
+
+  assert.deepEqual(early.map(stripAnsi), steady.map(stripAnsi));
+  assert.deepEqual(late.map(stripAnsi), steady.map(stripAnsi));
+  const red = (frame: string[]) => Number(/\x1b\[38;2;(\d+);/.exec(frame.join(""))?.[1]);
+  assert.ok(red(early) < red(late));
+  assert.ok(red(late) < red(steady));
+});
+
+test("boot reveal leaves no-color meteor static and plain", () => {
+  const previous = process.env.NO_COLOR;
+  process.env.NO_COLOR = "1";
+  try {
+    const steady = renderWelcomeArtWithReveal("meteor", 48, false, 0, 0);
+    const early = renderWelcomeArtWithReveal("meteor", 48, false, 400, 640);
+    assert.deepEqual(early, steady);
+    assert.doesNotMatch(early.join(""), /\x1b/);
+  } finally {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
+  }
 });
 
 test("boot reveal: an animated lantern keeps its frame source after the window", () => {

@@ -51,6 +51,16 @@ test("the balloon theme draws a wish balloon (heart motif)", () => {
   assert.ok(text.includes("⌂"), "balloon should include the basket");
 });
 
+test("the animated meteor traverses every visible row in each pass", () => {
+  const width = 48;
+  const height = renderWelcomeArt("meteor", width).length;
+  for (let phase = 0; phase < height * 2; phase++) {
+    const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);
+    assert.equal(frame.findIndex((line) => line.includes("✦")), phase % height, `phase ${phase}`);
+    assert.ok(frame.every((line) => line.length === width));
+  }
+});
+
 test("NO_COLOR preserves a static, readable silhouette for every art choice", () => {
   const previous = process.env.NO_COLOR;
   process.env.NO_COLOR = "1";
