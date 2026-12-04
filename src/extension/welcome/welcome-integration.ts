@@ -17,6 +17,7 @@ import type { RuntimeState } from "../core/types.ts";
 import { getQueueContext } from "../queue/queue-context.ts";
 import { pickNextReviewIdea } from "../queue/idea-review.ts";
 import { debugLog } from "../core/debug-log.ts";
+import { channelAllowed } from "../../motion/index.ts";
 
 /**
  * Three next steps for an operator who has never run Wishcraft before.
@@ -59,6 +60,10 @@ export function resolveWelcomePanel(): { title: string; entries: string[] } {
  * it repaints while the ramp is running.
  */
 function armHeaderRevealTimer(rt: RuntimeState): void {
+  // A screen reader or `level: off` means no boot reveal at all: the header
+  // renders its settled frame instead of being repainted into a ramp the user
+  // asked not to see.
+  if (!channelAllowed("panelIndicator", rt.motionPolicy)) return;
   const startedAt = Date.now();
   // Prefer the shared motion clock: one scheduler, one cadence policy.
   const scheduler = rt.motionScheduler;
@@ -67,6 +72,7 @@ function armHeaderRevealTimer(rt: RuntimeState): void {
       id: "welcome-header-reveal",
       channel: "panelIndicator",
       frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+      overlay: true,
       maxMs: BOOT_REVEAL_MS,
       onTick() {
         rt.tuiRef?.requestRender();
@@ -214,9 +220,12 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             nextIdeaText,
           );
           const artSettings = readWelcomeArtSettings(ctx);
-          welcome.setArt(artSettings.art, artSettings.animate);
+          const welcomeMotion = channelAllowed("panelIndicator", rt.motionPolicy);
+          welcome.setArt(artSettings.art, artSettings.animate && welcomeMotion);
           welcome.setWhatsNewTitle(panel.title);
-          welcome.armBootReveal();
+          // Motion off: arm the reveal already elapsed, so the overlay paints
+          // its settled frame on the first render and never needs a heartbeat.
+          welcome.armBootReveal(welcomeMotion ? Date.now() : Date.now() - BOOT_REVEAL_MS);
 
           let countdown = 30;
           let dismissed = false;
@@ -255,13 +264,16 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           // while the reveal window is open, continuous while the lantern
           // animates, and released the moment the overlay dismisses.
           const revealStartedAt = Date.now();
-          const animateArt = artSettings.animate;
-          const scheduler = rt.motionScheduler;
+          const animateArt = artSettings.animate && welcomeMotion;
+          const scheduler = welcomeMotion ? rt.motionScheduler : null;
           if (typeof scheduler?.subscribe === "function") {
             revealRelease = scheduler.subscribe({
               id: "welcome-reveal",
               channel: "panelIndicator",
               frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+              // The overlay covers the rail and the RPC mirror: these frames
+              // repaint the screen only.
+              overlay: true,
               maxMs: animateArt ? undefined : BOOT_REVEAL_MS,
               onTick() {
                 if (dismissed) {

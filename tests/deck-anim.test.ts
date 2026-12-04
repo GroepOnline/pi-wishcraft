@@ -34,6 +34,7 @@ const snapshot: DeckSessionSnapshot = {
   queueCount: 1,
   ideaCount: 3,
   skillsTotal: 12,
+  skillsFlagged: 0,
   skillsWarnings: 1,
   policyEnabled: true,
   policyRuleCount: 2,
@@ -204,7 +205,7 @@ test("key feedback flashes the active route marker", () => {
     620,
     { ...settled, pulse: 0.9, active: true },
   );
-  assert.ok(pulsed.some((line) => line.includes("INV( ◉ )")), "the marker inverts on a keypress");
+  assert.ok(pulsed.some((line) => line.includes("INV(◉)")), "the marker inverts on a keypress");
   const quiet = renderDeckFrame(
     theme as never,
     100,
@@ -216,6 +217,11 @@ test("key feedback flashes the active route marker", () => {
     settled,
   );
   assert.ok(!quiet.some((line) => line.includes("INV(")));
+  // The flash must not move the label: an inverse chip with padding made the
+  // route name jump two columns to the right for one beat.
+  const markerColumn = (lines: string[]) =>
+    (lines.find((text) => text.includes("◉")) ?? "").indexOf("◉");
+  assert.equal(markerColumn(pulsed), markerColumn(quiet), "the marker keeps its column");
 });
 
 test("the live throughput trace renders from real samples", () => {

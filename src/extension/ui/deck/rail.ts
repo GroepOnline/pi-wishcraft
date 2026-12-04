@@ -68,7 +68,7 @@ export function rightRail(
   }
 
   lines.push("");
-  const healthy = snapshot.skillsTotal - snapshot.skillsWarnings;
+  const healthy = Math.max(0, snapshot.skillsTotal - snapshot.skillsFlagged);
   lines.push(
     sectionRule(theme, tr("deck.rail.skills", "SKILLS"), width),
   );
@@ -109,10 +109,23 @@ export function rightRail(
   const context = routeContextLines(snapshot, route);
   if (context.length > 0) {
     lines.push("");
-    lines.push(sectionRule(theme, tr("deck.rail.context", "CONTEXT"), width));
+    // The block is titled for what it holds: `CONTEXT` belongs to the context
+    // window on Home and Usage, not to an idea-status or ports hint.
+    lines.push(sectionRule(theme, routeContextTitle(route), width));
     lines.push(...context.map(fit));
   }
   return lines;
+}
+
+function routeContextTitle(route: DeckRoute): string {
+  switch (route) {
+    case "ideas":
+      return tr("deck.rail.ideas", "IDEAS");
+    case "ports":
+      return tr("deck.rail.ports", "PORTS");
+    default:
+      return tr("deck.rail.context", "CONTEXT");
+  }
 }
 
 function routeContextLines(

@@ -13,6 +13,7 @@
  * ---------------------------------------------------------------------------
  */
 
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { clamp01, headHalo } from "../motion/design.ts";
 import {
   ansi,
@@ -63,10 +64,16 @@ export function paint(text: string, color: string): string {
 
 /**
  * Generators such as writing-reveal may contain several columns. A rail cell
- * must always occupy exactly one column or its layout drifts under animation.
+ * must always occupy exactly one column or its layout drifts under animation,
+ * so a first cluster that is wide (or empty) falls back instead.
  */
 export function cellGlyph(value: string, fallback: string): string {
-  return Array.from(value)[0] ?? fallback;
+  const first = Array.from(value)[0];
+  // A blank first column would paint an empty head and read as a flicker, so
+  // it falls back too.
+  return first !== undefined && first.trim() !== "" && visibleWidth(first) === 1
+    ? first
+    : fallback;
 }
 
 export function createRailPalette(options: RailPaletteOptions): RailPalette {

@@ -1,5 +1,6 @@
 import type { Component } from "@earendil-works/pi-tui";
 import { ansi, emberFlicker, fgOnly } from "../theme/colors.ts";
+import { FRAME_MS } from "../motion/design.ts";
 import { centerText, getBoxLayout } from "./layout.ts";
 import { dim } from "./renderer.ts";
 import { renderWelcomeBox } from "./renderer.ts";
@@ -17,11 +18,11 @@ import { DEFAULT_WELCOME_ART, renderWelcomeArt, type WelcomeArtTheme } from "./w
 export const BOOT_REVEAL_MS = 1500;
 
 /**
- * Paint cadence for the boot reveal. A brightness ramp needs more than the
- * ambient band to read as a fade rather than as steps; 25 FPS for the 1.5s
- * window costs ~37 repaints and then stops.
+ * Paint cadence for the boot reveal, from the shared frame tokens. A
+ * brightness ramp needs more than the ambient band to read as a fade rather
+ * than as steps; 25 FPS for the 1.5s window costs ~37 repaints and then stops.
  */
-export const BOOT_REVEAL_HEARTBEAT_MS = 40;
+export const BOOT_REVEAL_HEARTBEAT_MS = FRAME_MS.reveal;
 
 /**
  * Render the welcome art with a boot reveal ramp. `elapsedMs` is time since

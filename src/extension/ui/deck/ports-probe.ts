@@ -7,23 +7,17 @@
  * ---------------------------------------------------------------------------
  */
 
-import {
-  invalidatePortsCache,
-  probeListeningPorts,
-  requestPorts,
-} from "../../../segments/ports.ts";
+import { invalidatePortsCache, requestPorts } from "../../../segments/ports.ts";
 import { deckPortsOptions } from "./route-bodies.ts";
 import type { RuntimeState } from "../../core/types.ts";
 
 export function createPortsProbe(rt: RuntimeState): (force?: boolean) => void {
   return (force = false) => {
     const options = deckPortsOptions();
-    const run = force
-      ? (async () => {
-          invalidatePortsCache();
-          return probeListeningPorts(options);
-        })()
-      : requestPorts(options);
-    void run.then(() => rt.tuiRef?.requestRender());
+    // A forced re-probe drops the cache and then takes the normal path: going
+    // around `requestPorts` spawned overlapping probes on repeated `r` presses
+    // and skipped the update notification the rail and overlays listen for.
+    if (force) invalidatePortsCache();
+    void requestPorts(options).then(() => rt.tuiRef?.requestRender());
   };
 }

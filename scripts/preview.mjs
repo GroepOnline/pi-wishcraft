@@ -265,7 +265,7 @@ function signalFrame(t, baseName) {
   return [line.topContent, line.secondaryContent].filter(Boolean).join("\n");
 }
 
-/** Deck beat sheet: open, two route changes, one keypress pulse. */
+/** Deck beat sheet: open, three route changes, one keypress pulse. */
 const DECK_BEATS = [
   { at: 900, route: "motion" },
   { at: 2300, route: "skills" },
@@ -411,8 +411,14 @@ function htmlPage(reels) {
 <script type="application/json" id="reels">${json}</script>
 <script>
   const reels = JSON.parse(document.getElementById("reels").textContent);
-  const tabs = ["signal", "deck", "gallery", "routes"];
-  const labels = { signal: "Signal rail", deck: "Deck · transitions", gallery: "Motion gallery", routes: "Deck routes" };
+  const tabs = ["signal", "deck", "gallery", "welcome", "routes"];
+  const labels = {
+    signal: "Signal rail",
+    deck: "Deck · transitions",
+    gallery: "Motion gallery",
+    welcome: "Welcome frame",
+    routes: "Deck routes",
+  };
   const state = { tab: "signal", playing: true, index: 0, last: performance.now() };
   const frameEl = document.getElementById("frame");
   const screenEl = document.getElementById("screen");
@@ -447,7 +453,11 @@ function htmlPage(reels) {
     draw();
   }
   function currentReel() {
-    return state.tab === "deck" ? reels.deck : state.tab === "gallery" ? reels.gallery : reels.signal;
+    if (state.tab === "deck") return reels.deck;
+    if (state.tab === "gallery") return reels.gallery;
+    // The welcome frame is a still: one entry keeps the same player running.
+    if (state.tab === "welcome") return [reels.welcome];
+    return reels.signal;
   }
   function draw() {
     if (state.tab === "routes") return;
@@ -484,7 +494,7 @@ function htmlPage(reels) {
   syncTabs();
   requestAnimationFrame(loop);
 </script>
-<p class="hint">Space pause · ←/→ step · the deck reels run open → motion → skills → home, so the entrance, route sweep and focus pulse are all visible.</p>
+<p class="hint">Space pause · ←/→ step · the deck reels run open → motion → skills → home → keypress, so the entrance, route sweep and focus pulse are all visible.</p>
 </body>
 </html>`;
 }

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MotionScheduler, type MotionFrame } from "../src/motion/scheduler.ts";
+import {
+  MotionScheduler,
+  effectiveFrameMs,
+  type MotionFrame,
+} from "../src/motion/scheduler.ts";
+import { frameMsForFps } from "../src/motion/design.ts";
 import type { RenderScheduler } from "../src/render/timer.ts";
 
 /**
@@ -26,7 +31,9 @@ function harness() {
     },
   };
   const scheduler = new MotionScheduler({
-    requestRender() {},
+    requestRender() {
+      /* the harness records renders through `pending` instead */
+    },
     createTimer(fn) {
       callback = fn;
       return timer;
@@ -40,7 +47,6 @@ function harness() {
     },
     advance(ms: number) {
       now += ms;
-      pending = false;
       callback?.();
     },
   };
@@ -91,21 +97,39 @@ test("a late frame advances one authored tick, never a burst", () => {
   h.scheduler.subscribe({
     id: "rail",
     channel: "signal",
-    intervalMs: 50,
+    intervalMs: 60,
     frameMs: 30,
     onTick: sink.onTick,
   });
-  // Four intervals pass in one frame callback: the motion slows down for a
-  // moment instead of teleporting four cells.
-  h.advance(210);
+  // Four intervals pass in one frame callback: the head advances one cell, not
+  // four, so a hitch never teleports it across the rail.
+  h.advance(250);
   assert.equal(sink.frames.length, 1);
   assert.equal(sink.frames[0]!.tick, 1);
-  // The tick schedule resets from now, so the next frame is a paint of the
-  // same tick — the animation slows down instead of jumping to catch up.
+  // The boundary stays on the wall clock: the next paint crosses the next
+  // boundary, so the animation recovers instead of running permanently behind.
+  assert.equal(sink.frames[0]!.frame.lastTickAt, 60);
   h.advance(30);
-  assert.equal(sink.frames[1]!.tick, 1);
-  h.advance(60);
-  assert.equal(sink.frames[2]!.tick, 2);
+  assert.equal(sink.frames[1]!.tick, 2);
+});
+
+test("a paint cadence slower than the tick keeps the authored duration", () => {
+  const h = harness();
+  const sink = collect();
+  // `WISHCRAFT_MOTION_FPS=8` paints every 125ms over a 62ms motion. Counting
+  // one tick per paint would run the animation at half speed, so a slow paint
+  // counts every boundary it crossed.
+  h.scheduler.subscribe({
+    id: "rail",
+    channel: "signal",
+    intervalMs: 60,
+    frameMs: 200,
+    onTick: sink.onTick,
+  });
+  h.advance(200);
+  assert.equal(sink.frames.length, 1);
+  assert.equal(sink.frames[0]!.tick, 3, "three boundaries crossed in one paint");
+  assert.equal(sink.frames[0]!.frame.lastTickAt, 180);
 });
 
 test("maxTicks counts authored ticks, so a gesture keeps its design duration", () => {
@@ -147,7 +171,9 @@ test("maxMs bounds an ambient lease in wall time", () => {
     intervalMs: 290,
     frameMs: 100,
     maxMs: 250,
-    onTick() {},
+    onTick() {
+      /* the lease lifecycle is what this test pins */
+    },
     onDone() {
       done = true;
     },
@@ -178,7 +204,9 @@ test("re-subscribing with the same id replaces the lease and calls onDone once",
     id: "signal-live",
     channel: "signal" as const,
     intervalMs: 60,
-    onTick() {},
+    onTick() {
+      /* the lease lifecycle is what this test pins */
+    },
     onDone() {
       dones += 1;
     },
@@ -187,4 +215,62 @@ test("re-subscribing with the same id replaces the lease and calls onDone once",
   h.scheduler.subscribe(consumer);
   assert.equal(dones, 1, "the replaced lease is closed exactly once");
   assert.equal(h.scheduler.activeCount, 1);
+});
+
+test("an explicit paint cadence keeps the full fps range the override allows", () => {
+  // `WISHCRAFT_MOTION_FPS=1` is a deliberate choice, not a typo: the paint
+  // clamp has to agree with `frameMsForFps` or the slowest setting silently
+  // becomes 2.5 FPS.
+  for (const fps of [1, 2, 8, 30, 60, 120]) {
+    const frameMs = frameMsForFps(fps);
+    assert.equal(
+      effectiveFrameMs({ channel: "signal", frameMs }),
+      frameMs,
+      `${fps} FPS has to survive the paint clamp`,
+    );
+  }
+  assert.equal(effectiveFrameMs({ channel: "signal", frameMs: 5 }), 8);
+});
+
+test("an overlay-only batch tells the host to skip rail and RPC work", () => {
+  const calls: boolean[] = [];
+  let callback: (() => void) | null = null;
+  const timer: RenderScheduler = {
+    schedule() {},
+    cancel() {},
+  };
+  let now = 0;
+  const scheduler = new MotionScheduler({
+    requestRender(overlayOnly = false) {
+      calls.push(overlayOnly);
+    },
+    createTimer(fn) {
+      callback = fn;
+      return timer;
+    },
+    now: () => now,
+  });
+  const flush = (at: number) => {
+    now = at;
+    callback?.();
+  };
+
+  scheduler.subscribe({
+    id: "welcome-reveal",
+    channel: "panelIndicator",
+    frameMs: 40,
+    overlay: true,
+    onTick() {},
+  });
+  flush(40);
+  assert.deepEqual(calls, [true], "an overlay frame never dirties the rail");
+
+  scheduler.subscribe({
+    id: "signal-live",
+    channel: "signal",
+    frameMs: 40,
+    onTick() {},
+  });
+  flush(80);
+  assert.deepEqual(calls, [true, false], "a mixed batch repaints the rail");
 });

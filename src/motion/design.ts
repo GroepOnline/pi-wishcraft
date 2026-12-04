@@ -29,6 +29,8 @@ export const FRAME_MS = {
   reduced: 200,
   /** Gallery previews: run hotter than production so a 90ms motion reads. */
   gallery: 16,
+  /** Boot reveal ramp: 25 FPS, then every timer stops. */
+  reveal: 40,
 } as const;
 
 /**
@@ -62,8 +64,10 @@ export type EaseKind =
   | "spring";
 
 export function clamp01(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return value < 0 ? 0 : value > 1 ? 1 : value;
+  // NaN has no position, so it reads as the start; ±Infinity is past the end,
+  // not at it. Mapping Infinity to 0 made an overflowed elapsed time rewind.
+  if (Number.isNaN(value)) return 0;
+  return value <= 0 ? 0 : value >= 1 ? 1 : value;
 }
 
 export function lerp(from: number, to: number, t: number): number {
@@ -179,6 +183,9 @@ export function wakeAmplitude(distance: number, trailDepth: number): number {
   const tau = Math.max(0.8, trailDepth / 2.4);
   return Math.exp(-(distance - 0.5) / tau);
 }
+
+/** Default wake length in cells for a generator with no explicit trail. */
+export const RAIL_TRAIL_DEFAULT = 4;
 
 /**
  * Trail length scaled by motion speed: a slow head drags a long ember tail,

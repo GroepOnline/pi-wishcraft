@@ -8,7 +8,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sliceByColumn } from "@earendil-works/pi-tui";
+import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { clamp01 } from "../../../motion/design.ts";
 import { tr } from "../../../i18n/index.ts";
 import type { DeckNavState } from "./types.ts";
@@ -33,6 +33,9 @@ const SWEEP_SEGMENT = 7;
 export function reveal(text: string, p: number, width: number): string {
   const amount = clamp01(p);
   if (amount >= 1 || width <= 0) return text;
+  // The peer guard registers this symbol, but a host below the floor still
+  // hands us a module without it: reveal the text instead of throwing.
+  if (typeof sliceByColumn !== "function") return text;
   const cut = Math.min(width, Math.ceil(width * (1 - amount)));
   if (cut <= 0) return text;
   const rest = sliceByColumn(text, cut, Math.max(0, width - cut));
@@ -89,6 +92,23 @@ export function edgeLine(
 }
 
 /** Footer hint for the current mode. */
+/**
+ * Fit the footer to the frame. When a route's key list overruns, drop its
+ * leading segments instead of clipping the tail: the per-route keys are also
+ * printed in the body above, while `Esc Close` is the one hint that always
+ * applies and must survive a narrow terminal.
+ */
+export function fitFooter(footer: string, width: number): string {
+  if (visibleWidth(footer) <= width) return footer;
+  const parts = footer.split(" · ");
+  while (parts.length > 1) {
+    parts.shift();
+    const candidate = `… · ${parts.join(" · ")}`;
+    if (visibleWidth(candidate) <= width) return candidate;
+  }
+  return truncateToWidth(footer, width, "…", true);
+}
+
 export function deckFooter(state: DeckNavState): string {
   if (state.searchOpen) return `/ ${state.searchQuery}_`;
   if (state.composerOpen)

@@ -15,6 +15,8 @@ import {
 } from "./frames.ts";
 import { buildSweepCells } from "./sweep-cells.ts";
 import { phaseAt } from "./design.ts";
+import { RAIL_TRAIL_DEFAULT } from "./design.ts";
+import { cellGlyph } from "../render/rail-palette.ts";
 import { wakeGlyphAt } from "../render/rail-wake.ts";
 import type { MotionDef } from "./types.ts";
 
@@ -66,10 +68,15 @@ export function previewStrip(
   ascii = false,
 ): string {
   const inner = Math.max(8, width);
-  const head = frameAt(def, tick, ascii);
+  // One column per cell, exactly like the status rail: a multi-column frame
+  // would push the strip past the width it was asked for and make the rows
+  // jitter by motion.
+  const head = cellGlyph(frameAt(def, tick, ascii), ascii ? "-" : "─");
   const direction = def.generator?.direction ?? "forward";
   const ease = def.generator?.ease ?? "linear";
-  const trail = def.generator?.trail ?? 2;
+  // Same default wake length the rail paints (rail-wake.ts), so a generator
+  // without an explicit trail previews the geometry it actually ships.
+  const trail = def.generator?.trail ?? RAIL_TRAIL_DEFAULT;
   // Same eased ping-pong phase as the status rail, so the gallery previews
   // the real traversal: decelerate, turn, glide back — no teleport wrap.
   // The shared cell builder keeps preview and rail geometry identical.
@@ -93,7 +100,7 @@ export function previewStrip(
     else if (cell.kind === "trail") {
       if (flow) {
         out += wakeGlyphAt(cell.index, wake);
-      } else if (isBrailleGeometry(def)) {
+      } else if (!ascii && isBrailleGeometry(def)) {
         out += brailleWakeGlyph(cell.index, pos, (1 - cell.distance / (trail + 1)) ** 2.2, 0);
       } else {
         out += trailGlyph(cell.step, ascii);

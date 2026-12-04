@@ -96,7 +96,7 @@ export function homeLines(
       ),
     ),
   );
-  // The key legend lives in the footer; repeating it here cost two rows the
-  // home route needs for live state.
+  // Home keeps its two spare rows for live state: the deck keys it would list
+  // are global shortcuts documented in help (`?`), not footer entries.
   return body;
 }

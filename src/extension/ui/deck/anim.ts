@@ -20,6 +20,8 @@ import {
   clamp01,
   decayEnvelope,
   ease,
+  fpsOverride,
+  frameMsForFps,
   phaseAt,
   progress,
   springAt,
@@ -55,10 +57,21 @@ export const DECK_ENTRANCE_MS = DURATION_MS.slow;
 export const DECK_SWEEP_MS = DURATION_MS.base;
 /** Key feedback must feel instant: quick duration. */
 export const DECK_PULSE_MS = DURATION_MS.quick;
-/** Paint cadence while a gesture runs. */
+/** Paint cadence while a gesture runs, before any FPS override. */
 export const DECK_FRAME_MS = 40;
-/** Slow cadence that keeps the Motion route's preview alive. */
+/** Slow cadence that keeps a live-preview route alive. */
 export const DECK_LIVE_FRAME_MS = 50;
+
+/**
+ * The Deck's paint cadence, on the same budget as the rail: an explicit
+ * `frameMs` wins over the authored interval in the scheduler, so a hard-coded
+ * value here would ignore `WISHCRAFT_MOTION_FPS` and repaint at a different
+ * rhythm than everything else on screen.
+ */
+export function deckFrameMs(base = DECK_FRAME_MS): number {
+  const fps = fpsOverride();
+  return fps === null ? base : frameMsForFps(fps);
+}
 
 export function createDeckAnim(now: number, route: DeckRoute): DeckAnim {
   return { openedAt: now, routeChangedAt: now, route, lastInputAt: now, pulseAt: now };

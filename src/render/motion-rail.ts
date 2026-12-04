@@ -49,7 +49,7 @@ import {
   trailGlyph,
 } from "../motion/frames.ts";
 import { effectiveIntervalMs } from "../motion/scheduler.ts";
-import { phaseAt, trailForSpeed } from "../motion/design.ts";
+import { RAIL_TRAIL_DEFAULT, phaseAt, trailForSpeed } from "../motion/design.ts";
 import { drivePhase } from "../motion/drive.ts";
 import type { MotionDef } from "../motion/types.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
@@ -113,7 +113,7 @@ export function renderActivity(
     intervalMs: def?.generator?.intervalMs,
   });
   const phase = railPhase(runtime, intervalMs, now);
-  const baseTrail = def?.generator?.trail ?? 4;
+  const baseTrail = def?.generator?.trail ?? RAIL_TRAIL_DEFAULT;
   const trailDepth = Math.round(trailForSpeed(baseTrail, runtime.drive?.speed ?? 1));
   // Lantern tie-in: ember/heat heads flicker with layered value noise — a
   // slow breathe plus a fast crackle — so the flame never repeats exactly.
@@ -146,17 +146,17 @@ export function renderActivity(
     // ASCII terminals keep the sweep: the ripple glyphs are not ASCII-safe.
     rail = renderRippleRail(phase, railWidth, palette.hot, palette.dim);
   } else if (ascii) {
-    rail = renderAsciiSweepRail(
-      phase,
-      railWidth,
-      sweepPhase(phase, railWidth, true, direction, ease),
-      sweepMovingRight(phase, railWidth, direction),
+    rail = renderAsciiSweepRail({
+      tick: phase,
+      width: railWidth,
+      pos: sweepPhase(phase, railWidth, true, direction, ease),
+      movingRight: sweepMovingRight(phase, railWidth, direction),
       trailDepth,
       track,
       headGlyph,
       cellColor,
-      palette.dim,
-    );
+      dim: palette.dim,
+    });
   } else {
     rail = renderFlowRail({
       phase,

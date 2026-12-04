@@ -39,11 +39,12 @@ import {
   RAIL_MIN_INNER,
   clipBody,
   deckFooter,
+  fitFooter,
   edgeLine,
   reveal,
 } from "./frame.ts";
 
-export { deckFooter } from "./frame.ts";
+export { deckFooter, fitFooter } from "./frame.ts";
 
 function routeTitle(route: DeckRoute): string {
   return localizedRouteDefs().find((entry) => entry.id === route)?.label ?? "Home";
@@ -121,7 +122,7 @@ export function renderDeckFrame(
   }
 
   lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
-  const footer = deckFooter(state);
+  const footer = fitFooter(deckFooter(state), inner);
   lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
   lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯"));
   return lines;
@@ -152,8 +153,10 @@ function navLines(
     // Confirm feedback: the active marker flashes in reverse for one beat, so
     // a keypress registers even when the pane's content does not change.
     const markerGlyph = active ? "◉" : "◇";
+    // Inverse without padding: the pulse has to read as a flash, not as the
+    // label jumping two columns to the right and back for one beat.
     const marker = active && pulse > 0.45
-      ? theme.fg("accent", theme.inverse(` ${markerGlyph} `))
+      ? theme.fg("accent", theme.inverse(markerGlyph))
       : theme.fg(active ? "accent" : "dim", markerGlyph);
     let suffix = "";
     if (route.id === "skills") suffix = ` ${snapshot.skillsTotal}`;

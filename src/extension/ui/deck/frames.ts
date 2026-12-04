@@ -11,7 +11,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { DECK_FRAME_MS, DECK_LIVE_FRAME_MS, routeIsLive } from "./anim.ts";
+import { DECK_LIVE_FRAME_MS, deckFrameMs, routeIsLive } from "./anim.ts";
 import type { DeckRoute } from "./types.ts";
 import type { RuntimeState } from "../../core/types.ts";
 
@@ -42,7 +42,7 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
       gestureRelease = scheduler.subscribe({
         id: "deck-gesture",
         channel: "panelIndicator",
-        frameMs: DECK_FRAME_MS,
+        frameMs: deckFrameMs(),
         maxMs: durationMs,
         onTick() {
           // The scheduler's requestRender is the repaint.
@@ -59,7 +59,7 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
           liveRelease = scheduler.subscribe({
             id: "deck-live",
             channel: "panelIndicator",
-            frameMs: DECK_LIVE_FRAME_MS,
+            frameMs: deckFrameMs(DECK_LIVE_FRAME_MS),
             onTick() {
               // Live previews advance from the wall clock in render().
             },

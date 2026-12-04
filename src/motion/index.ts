@@ -36,6 +36,7 @@ export {
   allowedChannels,
   allowsColorTransition,
   cadenceFor,
+  channelAllowed,
   channelsForMotion,
   describeMotionEvent,
   effectiveLevel,

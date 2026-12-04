@@ -9,11 +9,15 @@ import {
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import {
   deckFooter,
+  fitFooter,
   filterDeckRoutes,
   renderDeckFrame,
 } from "../src/extension/ui/deck/render.ts";
 import { filterSkillRows } from "../src/extension/ui/deck/skills-body.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
+import { rightRail } from "../src/extension/ui/deck/rail.ts";
+import { stripAnsi } from "../src/tools/text.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
 
@@ -29,6 +33,7 @@ const snapshot: DeckSessionSnapshot = {
   ideaCount: 4,
   skillsTotal: 27,
   skillsWarnings: 2,
+  skillsFlagged: 2,
   policyEnabled: true,
   policyRuleCount: 3,
   shellName: "bash",
@@ -274,4 +279,37 @@ test("skills rows show a run count, not a hash-bar spark", () => {
   assert.match(lines, /wishcraft-tui/);
   assert.match(lines, /4×/, "usage renders as a count");
   assert.doesNotMatch(lines, /####/, "no fake progress bar");
+});
+
+test("rail health counts skills, not doctor rows", () => {
+  // One skill can raise three doctor rows (duplicate, description budget,
+  // unused). Health must never read as a negative count on the rail.
+  const rail = rightRail(
+    { ...snapshot, skillsTotal: 2, skillsWarnings: 4, skillsFlagged: 1 },
+    theme as never,
+    34,
+    "home",
+  ).join("\n");
+  assert.match(stripAnsi(rail), /✓ 1 healthy/);
+  assert.doesNotMatch(stripAnsi(rail), /-\d healthy/);
+
+  const allFlagged = rightRail(
+    { ...snapshot, skillsTotal: 1, skillsWarnings: 3, skillsFlagged: 1 },
+    theme as never,
+    34,
+    "home",
+  ).join("\n");
+  assert.match(stripAnsi(allFlagged), /✓ 0 healthy/);
+});
+
+test("fitFooter keeps the invariant hints when a route overruns", () => {
+  const motion = deckFooter({ ...navState, route: "motion" });
+  assert.ok(visibleWidth(motion) > 60);
+  const fitted = fitFooter(motion, 60);
+  assert.ok(visibleWidth(fitted) <= 60, `width ${visibleWidth(fitted)}`);
+  assert.match(fitted, /Esc Close$/, "the close hint survives truncation");
+  assert.ok(fitted.startsWith("…"), "dropped segments are marked");
+
+  // A footer that already fits is untouched.
+  assert.equal(fitFooter("esc back", 20), "esc back");
 });

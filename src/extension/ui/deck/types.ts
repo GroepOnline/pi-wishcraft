@@ -34,7 +34,10 @@ export interface DeckRouteDef {
 /** Expensive discovery/config data cached outside the render hot path. */
 export interface DeckStaticSnapshot {
   skillsTotal: number;
+  /** Doctor rows that are not `ok` — several rows can describe one skill. */
   skillsWarnings: number;
+  /** Distinct skills those rows describe; what `total - flagged` counts. */
+  skillsFlagged: number;
   policyEnabled: boolean;
   policyRuleCount: number;
   skills: DeckSkillRow[];

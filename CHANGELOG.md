@@ -17,6 +17,13 @@
 - **Deck internals split.** `deck/component.ts` (546 lines, grandfathered) is now `component` + `anim` + `frames` + `navigation` + `ports-probe` + `frame`, and the file-size allowlist entry is gone rather than reduced. `render.ts` dropped 114 lines of chrome into `frame.ts`.
 
 ### Fixed
+- **The Deck reports one skill count and two fewer surprises.** The rail's `✓ N healthy` subtracted doctor *rows* from the skill *total*, so two skills with three findings each printed a negative healthy count; health is now counted in distinct skills. Multi-column motion frames (writing-reveal, dots, arrows, hash-fill) kept only their first column as the head — or nothing when it was blank — so the gallery strip overran its width and the ember vanished for a tick; both paths now share `cellGlyph`'s one-column rule. The rail's Ideas and PORTS blocks are titled for what they hold instead of reusing `CONTEXT`.
+- **A narrow footer keeps `Esc Close`.** Route key legends that overrun drop their leading segments (already printed in the body) instead of clipping the one hint that always applies.
+- **`WISHCRAFT_MOTION_FPS` reaches every surface.** The shimmer, the Deck's gesture and live-preview leases and the scheduler's paint clamp all resolved a fixed cadence, so 1 FPS painted at 2.5 and the Deck never followed the override at all.
+- **The throughput trace shows a curve, not a wall.** `brailleTrace` clamped raw tokens/second into 0..1, so every sample above 1 tok/s filled its column; the series is now normalised against its own peak.
+- **An unmeasured TTFT no longer prints `ttft 0.0s`**, the meter no longer loses the eighth that carries into the next cell, and the RPC widget mirror gets a trailing push so a finite gesture cannot freeze mid-frame on a remote host.
+- **Motion off means no motion in the welcome overlay.** The boot reveal and the animated lantern subscribed to the clock without checking the policy, so a screen reader or `level: off` still animated; they now check `channelAllowed` and paint their settled frame, and their frames no longer dirty the rail or wake the RPC mirror.
+- **The Deck and the status line agree on TPS.** The Deck read a hard-coded 6s window instead of the configured `tps.windowMs`.
 - **Colour tests no longer depend on the developer's shell.** Two motion tests asserted truecolor while assuming `NO_COLOR` was unset; they now force colour for their own duration and restore the environment.
 - **The Deck no longer resizes on navigation** (the overflow notice counted as an extra row outside the clip budget), so switching routes does not make the modal jump.
 

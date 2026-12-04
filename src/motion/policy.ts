@@ -36,18 +36,28 @@ export function allowedChannels(
   event: MotionEvent,
   policy: MotionPolicy,
 ): MotionChannel[] {
-  if (policy.screenReader || policy.level === "off") return [];
+  return CHANNEL_MATRIX[event].filter((channel) => channelAllowed(channel, policy));
+}
 
+/**
+ * Whether one channel may run at all: the a11y filter plus the user's toggles.
+ * Consumers that are not driven by a motion definition — the welcome overlay's
+ * boot reveal, for one — check this directly so a screen reader or `level: off`
+ * is honoured instead of silently animating.
+ */
+export function channelAllowed(
+  channel: MotionChannel,
+  policy: MotionPolicy,
+): boolean {
+  if (policy.screenReader || policy.level === "off") return false;
   const effective = effectiveLevel(policy);
-  return CHANNEL_MATRIX[event].filter((channel) => {
-    if (effective === "functional") {
-      return channel === "workingGlyph" || channel === "panelIndicator";
-    }
-    if (effective === "reduced") {
-      if (channel === "ambient" || channel === "signal") return false;
-    }
-    return policy.toggles[CHANNEL_TOGGLE[channel]];
-  });
+  if (effective === "functional") {
+    return channel === "workingGlyph" || channel === "panelIndicator";
+  }
+  if (effective === "reduced" && (channel === "ambient" || channel === "signal")) {
+    return false;
+  }
+  return policy.toggles[CHANNEL_TOGGLE[channel]];
 }
 
 /** A reduced-motion host preference downgrades full motion, never upgrades it. */

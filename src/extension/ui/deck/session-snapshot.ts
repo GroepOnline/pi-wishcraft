@@ -4,6 +4,8 @@ import { config } from "../../core/state.ts";
 import type { RuntimeState } from "../../core/types.ts";
 import { buildSegmentContext } from "../../core/segment-context.ts";
 import { getQueueContext } from "../../queue/queue-context.ts";
+import { mergeSegmentOptions } from "../../../config/segment-options.ts";
+import { getPreset } from "../../../config/presets.ts";
 import { loadSkillCatalog } from "../../skills/skill-registry.ts";
 import { collectSkillDoctorInputs, diagnoseSkills } from "../../skills/skill-doctor.ts";
 import { parsePolicySettings } from "../../hooks/policy-config.ts";
@@ -25,13 +27,19 @@ export function buildDeckStaticSnapshot(ctx: any): DeckStaticSnapshot {
     doctorInputs.usage,
     doctorInputs.contents,
   );
-  const warnings = doctor.filter((row) => row.status !== "ok").length;
+  const flaggedRows = doctor.filter((row) => row.status !== "ok");
+  const warnings = flaggedRows.length;
+  // The doctor can emit several rows for one skill (duplicate, budget, unused),
+  // so health is counted in skills: subtracting rows from a skill total reads
+  // as a negative healthy count the moment the doctor has something to say.
+  const flagged = new Set(flaggedRows.map((row) => row.skill)).size;
   const settings = readSettings(cwd);
   const policy = parsePolicySettings(settings.wishcraft);
 
   return {
     skillsTotal: skills.length,
     skillsWarnings: warnings,
+    skillsFlagged: flagged,
     policyEnabled: policy.enabled,
     policyRuleCount: policy.rules.length,
     skills: skills.slice(0, 24).map((skill) => {
@@ -94,6 +102,11 @@ export function buildDeckSessionSnapshot(
   }
 
   const usageStats = segmentCtx?.usageStats;
+  // Same window the status line's TPS segment resolves, so the Deck and the
+  // rail cannot report two different rates for the same session.
+  const tpsWindowMs =
+    mergeSegmentOptions(getPreset(config.preset).segmentOptions, config.segmentOptions)
+      .tps?.windowMs ?? 1000;
   let tps: DeckSessionSnapshot["tps"];
   try {
     const summary = summarizeTpsRing(
@@ -104,7 +117,7 @@ export function buildDeckSessionSnapshot(
         output: usageStats?.output ?? 0,
         cacheRead: usageStats?.cacheRead ?? 0,
       },
-      { windowMs: 6000 },
+      { windowMs: tpsWindowMs },
     );
     if (summary.samples > 0) {
       tps = {

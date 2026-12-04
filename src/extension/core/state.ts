@@ -217,10 +217,13 @@ export function createRuntimeState(
     motionWidgetTimer.unref?.();
   };
   rt.motionScheduler = new MotionScheduler({
-    requestRender: () => {
+    requestRender: (overlayOnly = false) => {
+      rt.tuiRef?.requestRender();
+      // A full-screen overlay (the welcome boot reveal) covers both the rail
+      // and the RPC mirror, so its frames repaint the screen and nothing else.
+      if (overlayOnly) return;
       // Motion only changes the Signal rail; segment data remains cached.
       rt.railDirty = true;
-      rt.tuiRef?.requestRender();
       queueMotionWidgetPush(Date.now());
     },
   });

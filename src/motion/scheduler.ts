@@ -58,6 +58,11 @@ export interface MotionConsumer {
   intervalMs?: number;
   /** Paint period in ms; defaults to the authored interval. */
   frameMs?: number;
+  /**
+   * Set when the frames paint a full-screen overlay: they never reach the
+   * rail or the RPC widget mirror, so the host may skip that work.
+   */
+  overlay?: boolean;
   /** Finite motions stop themselves after this many authored ticks. */
   maxTicks?: number;
   /** Finite motions stop themselves after this much wall time. */
@@ -67,8 +72,11 @@ export interface MotionConsumer {
 }
 
 export interface MotionSchedulerOptions {
-  /** Ask the host to repaint after a batch of ticks. */
-  requestRender(): void;
+  /**
+   * Ask the host to repaint after a batch of ticks. `overlayOnly` is true when
+   * every consumer painted in that batch was an overlay frame.
+   */
+  requestRender(overlayOnly?: boolean): void;
   /** Injectable for tests. Defaults to the shared coalescing timer. */
   createTimer?(render: () => void, defaultDelayMs: number): RenderScheduler;
   /** Injectable clock for tests. */
@@ -93,7 +101,7 @@ export class MotionScheduler {
   private readonly records = new Map<string, ConsumerRecord>();
   private readonly timer: RenderScheduler;
   private readonly now: () => number;
-  private readonly requestRender: () => void;
+  private readonly requestRender: (overlayOnly?: boolean) => void;
   private armed = false;
 
   constructor(options: MotionSchedulerOptions) {
@@ -187,6 +195,7 @@ export class MotionScheduler {
 
     const now = this.now();
     let painted = 0;
+    let overlayOnly = true;
     const finished: string[] = [];
 
     for (const record of this.records.values()) {
@@ -195,15 +204,22 @@ export class MotionScheduler {
       // Advance at most one authored tick per frame. A dropped frame slows the
       // motion down for a moment; it never makes the head jump two cells.
       if (now >= record.nextTickAt) {
-        record.tick += 1;
-        record.lastTickAt = record.nextTickAt;
-        record.nextTickAt += record.intervalMs;
-        if (record.nextTickAt <= now) record.nextTickAt = now + record.intervalMs;
+        // The authored tick follows the wall clock. When the paint cadence is
+        // what holds frames back (an explicit slow FPS), every crossed boundary
+        // counts, so an authored duration still takes its authored time. A
+        // one-off hitch under a faster paint cadence advances a single tick per
+        // painted frame instead of teleporting the head several cells.
+        const late = Math.floor((now - record.nextTickAt) / record.intervalMs);
+        const crossed = record.frameMs > record.intervalMs ? 1 + late : 1;
+        record.tick += crossed;
+        record.lastTickAt = record.nextTickAt + (crossed - 1) * record.intervalMs;
+        record.nextTickAt += crossed * record.intervalMs;
       }
 
       record.frames += 1;
       record.nextPaintAt = now + record.frameMs;
       painted += 1;
+      if (record.consumer.overlay !== true) overlayOnly = false;
 
       record.consumer.onTick(record.tick, now, {
         elapsedMs: now - record.startedAt,
@@ -219,7 +235,7 @@ export class MotionScheduler {
     }
 
     for (const id of finished) this.release(id);
-    if (painted > 0) this.requestRender();
+    if (painted > 0) this.requestRender(overlayOnly);
     if (this.records.size > 0) this.arm();
   }
 }
@@ -245,15 +261,19 @@ function authoredIntervalMs(
 }
 
 /**
- * Paint period for a consumer. An explicit `frameMs` wins (within a sane
- * terminal budget); otherwise the consumer is painted on its authored tick,
- * which is the behaviour every pre-existing caller was written against.
+ * Paint period for a consumer. An explicit `frameMs` wins (within the same
+ * 8–1000ms budget `frameMsForFps` applies); otherwise the consumer is painted
+ * on its authored tick, which is the behaviour every pre-existing caller was
+ * written against.
  */
 export function effectiveFrameMs(
   consumer: Pick<MotionConsumer, "channel" | "preview" | "intervalMs" | "frameMs">,
 ): number {
   if (consumer.frameMs !== undefined) {
-    return Math.max(8, Math.min(400, Math.round(consumer.frameMs)));
+    // The same bounds `frameMsForFps` uses: a 1 FPS override is a 1000ms
+    // paint, and a 400ms ceiling here would quietly quadruple the cadence the
+    // operator asked for.
+    return Math.max(8, Math.min(1000, Math.round(consumer.frameMs)));
   }
   return effectiveIntervalMs(consumer);
 }

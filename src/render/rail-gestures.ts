@@ -11,6 +11,7 @@
 
 import { clamp01 } from "../tools/num.ts";
 import { framesOf, rippleRings } from "../motion/frames.ts";
+import { buildSweepCells } from "../motion/sweep-cells.ts";
 import { defaultMotionFor, getMotion } from "../motion/catalog.ts";
 import { cellGlyph, paint } from "./rail-palette.ts";
 import { fatBand } from "./motion-candidates.ts";
@@ -151,34 +152,31 @@ export function renderRippleRail(
  * ASCII sweep: the directional comet used on terminals without truecolor or
  * when motion is forced to ASCII. Glyph tiers are intentional here — a
  * monochrome rail has no gradient to carry the falloff, so the glyphs do.
+ *
+ * Geometry comes from `buildSweepCells`, the same builder the flow rail and
+ * the gallery preview use, so a monochrome terminal cannot drift away from
+ * what the colour path paints.
  */
-export function renderAsciiSweepRail(
-  tick: number,
-  width: number,
-  pos: number,
-  movingRight: boolean,
-  trailDepth: number,
-  track: string,
-  headGlyph: (tick: number, distance: number) => string,
-  cellColor: (distance: number) => string,
-  dim: string,
-): string {
-  const cells: Array<{ index: number; kind: "head" | "trail" | "track"; distance: number }> = [];
-  for (let index = 0; index < width; index++) {
-    const distance = movingRight ? pos - index : index - pos;
-    if (distance > -0.5 && distance <= 0.5) {
-      cells.push({ index, kind: "head", distance: 0 });
-    } else if (distance > 0.5 && distance <= trailDepth + 0.5) {
-      cells.push({ index, kind: "trail", distance });
-    } else {
-      cells.push({ index, kind: "track", distance });
-    }
-  }
-  return cells
+export interface AsciiSweepOptions {
+  tick: number;
+  width: number;
+  pos: number;
+  movingRight: boolean;
+  trailDepth: number;
+  track: string;
+  headGlyph: (tick: number, distance: number) => string;
+  cellColor: (distance: number) => string;
+  dim: string;
+}
+
+export function renderAsciiSweepRail(options: AsciiSweepOptions): string {
+  const { tick, width, pos, movingRight, trailDepth, track, headGlyph, cellColor, dim } =
+    options;
+  return buildSweepCells({ width, pos, movingRight, trailDepth })
     .map((cell) => {
       if (cell.kind === "head") return paint(headGlyph(tick, 0), cellColor(0));
       if (cell.kind === "trail") {
-        return paint(headGlyph(tick, Math.round(cell.distance)), cellColor(cell.distance));
+        return paint(headGlyph(tick, cell.step), cellColor(cell.distance));
       }
       return paint(track, dim);
     })

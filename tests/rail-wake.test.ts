@@ -9,6 +9,7 @@ import {
   wakeGlyphAt,
   type WakeGeometry,
 } from "../src/render/rail-wake.ts";
+import { cellGlyph } from "../src/render/rail-palette.ts";
 
 const geometry: WakeGeometry = {
   pos: 5,
@@ -66,9 +67,20 @@ test("the two sub-columns differ at a moving head — the source of sub-cell mot
   const between: WakeGeometry = { ...geometry, pos: 4.5 };
   const glyph = wakeGlyphAt(3, between);
   assert.match(glyph, /[\u2801-\u28ff]/);
-  const dotsOf = (text: string) => [...text].map((ch) => ch.codePointAt(0)! - 0x2800);
-  const [pattern] = dotsOf(glyph);
-  assert.ok(pattern! > 0, "the cell carries dots");
+  // The slope itself: the sub-column nearer the head has to be filled at
+  // least as much as the far one, and the far one lower than a full column.
+  const read = (x: number) =>
+    subCellLevel(
+      subCellDistance(x, between.pos, between.movingRight),
+      between.trailDepth,
+      between.timePhase,
+    );
+  // Travelling right, so the right sub-column of the cell is the one nearer
+  // the head and the left one is deeper into the tail.
+  const near = read(3 + 0.25);
+  const far = read(3 - 0.25);
+  assert.ok(near > far, `near ${near} should outrank far ${far}`);
+  assert.ok(far < 1, "the trailing sub-column is a partial, not a full block");
 });
 
 test("the return leg mirrors the wake", () => {
@@ -89,4 +101,26 @@ test("brailleTrace renders one cell per requested column", () => {
   // Empty input is spaces, not a crash or an empty line.
   assert.equal(brailleTrace([], 4), "    ");
   assert.equal(brailleTrace(spark, 0), "");
+});
+
+test("cellGlyph keeps one column and rejects blanks", () => {
+  // A rail cell must always occupy exactly one column, and a blank first
+  // column would paint an empty head (a flicker, not the motion's glyph).
+  assert.equal(cellGlyph("█", "─"), "█");
+  assert.equal(cellGlyph("█▉", "─"), "█", "multi-column frames keep one cell");
+  assert.equal(cellGlyph("  >", "─"), "─", "a blank first column falls back");
+  assert.equal(cellGlyph("界", "─"), "─", "a wide glyph would drift the layout");
+  assert.equal(cellGlyph("", "─"), "─");
+});
+
+test("brailleTrace normalizes a token-rate series instead of saturating", () => {
+  // The Deck's rail feeds real tokens/s samples (tens, not 0..1). Clamping
+  // those directly painted every active sample at full height.
+  assert.equal(
+    brailleTrace([10, 20, 30, 40], 4),
+    brailleTrace([100, 200, 300, 400], 4),
+    "the trace shows shape, not absolute rate",
+  );
+  assert.notEqual(brailleTrace([0, 0, 0, 0], 4), brailleTrace([0, 0, 0, 40], 4));
+  assert.match(brailleTrace([0, 0, 0, 0], 4), /^[\u2800 ]+$/, "an empty trace sets no dots");
 });
