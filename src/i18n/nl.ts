@@ -29,6 +29,10 @@ export const NL: Record<string, string> = {
   "setting.motion.keywords.label": "Trefwoorden",
   "setting.motion.keywords.hint": "Woorden die de werkboodschap sturen",
   "setting.status.preset.label": "Preset",
+  "setting.appearance.palette.label": "Kleurenpalet",
+  "setting.appearance.palette.hint": "Wijzig de Signal-kleuren zonder de indeling te veranderen",
+  "setting.appearance.signalLayout.label": "Stijl van de activiteitsbalk",
+  "setting.appearance.signalLayout.hint": "Gebruik de activiteitsbalk van een andere preset en behoud je kleuren",
   "setting.appearance.base.label": "Structurele basis",
   "setting.appearance.base.hint":
     "kleuren en beweging van Signal; de layout-preset blijft apart",
@@ -215,6 +219,7 @@ export const NL: Record<string, string> = {
     "↑↓ idee · enter status · / filter · ←/tab nav · → lijst · Esc Sluiten",
   "deck.footer.ports":
     "↑↓ selecteren · enter kopiëren · r opnieuw · / filter · ←/tab nav · Esc Sluiten",
+  "deck.footer.home": ", Instellingen · ↑↓ route · / Zoeken · ? Hulp · Esc Sluiten",
   "deck.footer.default":
     "/ Zoeken · g h Start · g s Signaal · g i Ideeën · ? Help · Esc Sluiten",
   "deck.diag.envHint":
@@ -271,7 +276,13 @@ export const NL: Record<string, string> = {
   // ── Config overlay ──────────────────────────────────────────────────────
   "config.title": "Wishcraft · configuratie",
   "config.hint.editing": "waarde=typen · enter=opslaan · esc=annuleren",
-  "config.hint.browsing": "↑↓ · enter=wijzigen (←→ wisselt) · esc=sluiten",
+  "config.hint.browsing": "/ zoek · enter wijzig · r herstel · esc sluit",
+  "config.reset": "Waarde uit {source} verwijderen?",
+  "config.confirmReset": "enter verwijder · esc annuleer",
+  "config.noOverride": "Geen eigen waarde in het actieve instellingenbestand.",
+  "config.choose": "↑↓ kies · enter bewaar · esc annuleer",
+  "config.searchHint": "typ om te zoeken · enter lijst · esc wis",
+  "config.noMatches": "Geen instellingen gevonden. Probeer een kortere zoekterm.",
   "config.saved": "opgeslagen",
   "config.notSaved": "niet opgeslagen (settings.json?)",
   "config.on": "aan",

@@ -47,11 +47,13 @@ function makeHarness(initialRoute: any) {
     motionPolicy: { level: "full" },
   };
   let closed = false;
-  const component = createDeckComponent(rt, ctx, initialRoute, theme as never, () => {
+  let destination: "settings" | undefined;
+  const component = createDeckComponent(rt, ctx, initialRoute, theme as never, next => {
+    destination = next;
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, closed: () => closed };
+  return { component, frame, closed: () => closed, destination: () => destination };
 }
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
@@ -65,6 +67,13 @@ function appearanceCursorName(body: string): string {
   assert.ok(name, `no preset named on cursor row: ${marked}`);
   return name;
 }
+
+test("Home advertises settings and comma hands off to the browser", () => {
+  const h = makeHarness("home");
+  assert.match(h.frame(), /, Settings/);
+  h.component.handleInput(",");
+  assert.equal(h.destination(), "settings");
+});
 
 test("↓ on home walks the nav routes (never sideways)", () => {
   const h = makeHarness("home");

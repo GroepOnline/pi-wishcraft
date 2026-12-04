@@ -1,4 +1,5 @@
 import type { RuntimeState } from "../../core/types.ts";
+import { showWishcraftConfig } from "../../settings/settings-browser.ts";
 import { createDeckComponent } from "./component.ts";
 import type { DeckRoute } from "./types.ts";
 
@@ -20,8 +21,8 @@ export async function openWishcraftDeck(
   }
   rt.currentCtx = ctx;
 
-  await ctx.ui.custom(
-    (_tui: any, theme: any, _keybindings: any, done: () => void) =>
+  const next = await ctx.ui.custom(
+    (_tui: any, theme: any, _keybindings: any, done: (next?: "settings") => void) =>
       createDeckComponent(rt, ctx, route, theme, done),
     {
       overlay: true,
@@ -31,4 +32,5 @@ export async function openWishcraftDeck(
       }),
     },
   );
+  if (next === "settings") await showWishcraftConfig(rt, ctx);
 }

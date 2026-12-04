@@ -47,7 +47,7 @@ Kongming lanterns started as battlefield signals and later carried wishes. Wishc
 | Surface | What it does |
 | --- | --- |
 | Signal | Motion-aware three-lane operator status: model/Git, live activity/tool state, and context/queue. Default placement is the editor top border; `/signal placement below` moves it. |
-| `alt+p` | Wishcraft Deck: session, Signal, skills, ideas, guardrails, shell, **ports**, usage, appearance, motion, shortcuts, diagnostics. `g` + jump key. `/wishcraft settings` is the flat list; `/signal menu` is Navigate / Configure / Status. |
+| `alt+p` | Wishcraft Deck: session, Signal, skills, ideas, guardrails, shell, **ports**, usage, appearance, motion, shortcuts, diagnostics. `g` + jump key. `/wishcraft settings` opens the searchable settings list; `/signal menu` is Navigate / Configure / Status. |
 | `# <idea>` | File-backed inbox. Does not send the prompt. `/ideas` reviews status, tags, and skill insert. `/ideas next` feeds the oldest active idea into the session. |
 | `alt+s` | Stash the draft, ask something else, get it back when the run finishes. |
 | `/skills` | Overlay search on name, description, and path. Enter inserts. `/skills doctor` is the health table. `/skills new` writes a SKILL.md from a template. |
@@ -77,7 +77,7 @@ Activates on load. `/signal` toggles it. `/signal <preset>` switches the informa
 /wishcraft get <key>  one setting: stored → source → effective
 /wishcraft set <k> <v> validated write (Tab completes paths + values)
 /wishcraft unset <k>  remove a stored value, back to default
-/wishcraft settings   flat settings TUI  ·  setup  ·  doctor
+/wishcraft settings   searchable settings  ·  setup  ·  doctor
 /open-ports           listening sockets (filter, r refresh, enter copy)
 /cd <path>            continue this conversation in another directory
 /bash-mode            sticky shell  (also ctrl+shift+b)

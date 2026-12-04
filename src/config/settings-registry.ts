@@ -79,6 +79,8 @@ const STATUS_PRESETS = ["default", "minimal", "compact", "full", "nerd", "ascii"
 export const SETTINGS_REGISTRY = [
   { id: "status.preset", path: "powerline.preset", group: "status", label: "Preset", kind: "select", choices: STATUS_PRESETS, defaultValue: SETTING_DEFAULTS["powerline.preset"] },
   { id: "appearance.base", path: "powerline.appearance.base", group: "status", label: "Structural base", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "colors and motion for Signal; layout preset stays separate" },
+  { id: "appearance.palette", path: "powerline.appearance.palette", group: "status", label: "Color palette", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Change Signal colors without switching the layout" },
+  { id: "appearance.signalLayout", path: "powerline.appearance.signalLayout", group: "status", label: "Signal rail style", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Use another preset’s activity rail; keep your colors" },
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
   { id: "status.separator", path: "powerline.separator", group: "status", label: "Separator", kind: "select", choices: SEPARATORS },

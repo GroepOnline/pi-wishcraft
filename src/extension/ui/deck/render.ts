@@ -73,6 +73,7 @@ export function deckFooter(state: DeckNavState): string {
     return tr("deck.footer.wizard", "type · enter next · [ ] template · esc back");
   if (state.skillCreate)
     return tr("deck.footer.create", "type a name · enter create · esc cancel");
+  if (state.route === "home") return tr("deck.footer.home", ", Settings · ↑↓ route · / Search · ? Help · Esc Close");
   // Nav column has focus: ↑↓ walks routes, → jumps back into the list.
   if (state.navMode)
     return tr("deck.footer.nav", "↑↓ route · → list · / Search · g h Home · Esc Close");

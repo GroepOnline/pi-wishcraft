@@ -77,7 +77,7 @@ export function parseConfigCliArgs(args: string): ConfigCliArgs | null {
 export const CONFIG_CLI_USAGE =
   "/wishcraft get <setting> · set <setting> <value> · unset <setting> · settings · doctor";
 
-function postWrite(rt: RuntimeState, cwd: string, path: string): void {
+export function refreshAfterConfigWrite(rt: RuntimeState, cwd: string, path: string): void {
   const settings = readSettings(cwd);
   syncLocaleFromSettings(settings);
   invalidateConfigDiagnosticsCache();
@@ -159,7 +159,7 @@ export function runConfigCli(
       ctx.ui.notify(result.message, "warning");
       return;
     }
-    postWrite(rt, cwd, result.path);
+    refreshAfterConfigWrite(rt, cwd, result.path);
     const target = writeTarget(cwd, result.path.split(".")[0]!);
     const suffix = result.restartRequired
       ? ` · ${tr("config.restartNeeded", "restart required to take effect")}`
@@ -188,7 +188,7 @@ export function runConfigCli(
     ctx.ui.notify(result.message, "warning");
     return;
   }
-  postWrite(rt, cwd, result.path);
+  refreshAfterConfigWrite(rt, cwd, result.path);
   ctx.ui.notify(
     tr("cli.removed", "{label} removed — effective value: {value}", {
       label: result.label,
