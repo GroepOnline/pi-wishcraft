@@ -1,4 +1,4 @@
-import type { ReadonlyFooterDataProvider } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, ReadonlyFooterDataProvider } from "@earendil-works/pi-coding-agent";
 
 import type { SessionScope } from "../../core/disposable.ts";
 import type { BashModeSettings } from "../../../bash-mode/types.ts";
@@ -56,6 +56,7 @@ export interface RuntimeState {
    */
   sessionScope: SessionScope;
   currentCtx: any;
+  openSettings?: (ctx: ExtensionContext) => Promise<void>;
   footerDataRef: ReadonlyFooterDataProvider | null;
   getThinkingLevelFn: (() => string) | null;
   currentThinkingLevel: string | null;

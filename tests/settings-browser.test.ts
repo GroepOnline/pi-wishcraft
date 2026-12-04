@@ -6,7 +6,7 @@ import test from "node:test";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { createRuntimeState } from "../src/extension/core/state.ts";
-import { showWishcraftConfig } from "../src/extension/settings/settings-browser.ts";
+import { showWishcraftConfig } from "../src/extension/settings/wishcraft-config.ts";
 
 test("search → inspect → cancel/save → reset only the project override", async t => {
   const root = mkdtempSync(join(tmpdir(), "wishcraft-settings-"));

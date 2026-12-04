@@ -1,6 +1,5 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RuntimeState } from "../../core/types.ts";
-import { showWishcraftConfig } from "../../settings/settings-browser.ts";
 import { createDeckComponent } from "./component.ts";
 import type { DeckRoute } from "./types.ts";
 
@@ -27,5 +26,5 @@ export async function openWishcraftDeck(
       createDeckComponent(rt, ctx, route, theme, done),
     { overlay: true },
   );
-  if (next === "settings") await showWishcraftConfig(rt, ctx);
+  if (next === "settings") await rt.openSettings?.(ctx);
 }
