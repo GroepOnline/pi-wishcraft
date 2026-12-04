@@ -51,6 +51,19 @@ test("the balloon theme draws a wish balloon (heart motif)", () => {
   assert.ok(text.includes("⌂"), "balloon should include the basket");
 });
 
+test("NO_COLOR preserves a static, readable silhouette for every art choice", () => {
+  const previous = process.env.NO_COLOR;
+  process.env.NO_COLOR = "1";
+  try {
+    for (const theme of WELCOME_ART_THEMES) {
+      const frame = renderWelcomeArt(theme, 26, { now: 0, animate: true });
+      assert.doesNotMatch(frame.join(""), /\x1b/);
+      assert.match(frame.join(""), /[π♥]/);
+      assert.deepEqual(frame, renderWelcomeArt(theme, 26, { now: 2100, animate: true }));
+    }
+  } finally { if (previous === undefined) delete process.env.NO_COLOR; else process.env.NO_COLOR = previous; }
+});
+
 test("the normal theme draws the pi mark", () => {
   const text = renderWelcomeArt("normal", 26).map(stripAnsi).join("\n");
   assert.ok(text.includes("π"), "normal should include the pi glyph");

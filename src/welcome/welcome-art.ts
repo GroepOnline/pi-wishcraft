@@ -13,7 +13,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { ansi } from "../theme/colors.ts";
+import { ansi, colorEnabled } from "../theme/colors.ts";
 import { centerText } from "./layout.ts";
 import { renderLantern, LANTERN_WIDTH } from "./lantern.ts";
 
@@ -125,6 +125,10 @@ export function renderWelcomeArt(
   width: number,
   opts: WelcomeArtOptions = {},
 ): string[] {
+  if (!colorEnabled()) {
+    const art = theme === "balloon" ? BALLOON_ART : PI_LOGO;
+    return art.map(line => centerText(line, width));
+  }
   if (theme === "lantern") {
     const lantern = renderLantern(
       { now: opts.now ?? 0, still: !opts.animate },

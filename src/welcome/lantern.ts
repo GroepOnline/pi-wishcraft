@@ -18,8 +18,7 @@ export interface LanternFrame {
   still?: boolean;
 }
 
-const GLOW_BASE = 1.0;
-const GLOW_AMP = 0.14;
+const BREATH_MS = 4200;
 
 interface Cell {
   r: number;
@@ -52,12 +51,8 @@ function bg(cell: Cell, f: number): string {
 export function renderLantern(frame: LanternFrame, maxWidth: number): string[] {
   if (WIDTH === 0 || WIDTH > maxWidth) return [];
 
-  const t = frame.now / 1000;
-  const breathe = Math.sin(t * 1.1) * 0.5 + 0.5;
-  const ripple = Math.sin(t * 7.3) * 0.5 + 0.5;
-  const f = frame.still
-    ? GLOW_BASE
-    : GLOW_BASE + GLOW_AMP * (0.55 * breathe + 0.45 * ripple - 0.5);
+  // A single breathing cycle; no high-frequency shimmer across the entire panel.
+  const f = frame.still ? 1 : 0.96 + 0.04 * Math.cos(2 * Math.PI * frame.now / BREATH_MS);
 
   const lines: string[] = [];
   for (let y = 0; y < GRID.length; y += 2) {
@@ -74,7 +69,7 @@ export function renderLantern(frame: LanternFrame, maxWidth: number): string[] {
       } else if (up) {
         line += `${fg(up, f)}▀\x1b[0m`;
       } else {
-        line += `\x1b[38;2;0;0;0m${bg(lo!, f)}▀\x1b[0m`;
+        line += `${fg(lo!, f)}▄\x1b[0m`;
       }
     }
     lines.push(line);

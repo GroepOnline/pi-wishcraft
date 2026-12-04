@@ -65,9 +65,9 @@ const LANTERNWAKE_TOKENS = createTokens({
 });
 
 const THREADBOUND_TOKENS = createTokens({
-  primary: "#6366f1",
-  secondary: "#818cf8",
-  accent: "#ec4899",
+  primary: "#a5a7ff",
+  secondary: "#b1a3cf",
+  accent: "#ed91bc",
   surface: "#18181b",
   surfaceRaised: "#27272a",
   motionHot: "#a855f7",
@@ -110,9 +110,9 @@ const HEXFORGE_TOKENS = createTokens({
 });
 
 const VELLUM_TOKENS = createTokens({
-  primary: "#d97706",
-  secondary: "#b45309",
-  accent: "#a16207",
+  primary: "#efbc78",
+  secondary: "#ca9979",
+  accent: "#e5c785",
   surface: "#1a1815",
   surfaceRaised: "#292520",
   motionHot: "#f59e0b",
