@@ -85,20 +85,6 @@ export function resolveAppearanceMix(
   };
 }
 
-/** True when the user (or a structural layout name) has set any appearance layer. */
-export function appearanceHasExplicitLayers(mix: AppearanceMixConfig): boolean {
-  return Boolean(
-    mix.base ||
-      mix.palette ||
-      mix.signalLayout ||
-      mix.chrome ||
-      mix.glyphs ||
-      mix.deck ||
-      mix.welcome ||
-      mix.motion,
-  );
-}
-
 /**
  * A structural layout supplies the base unless one was explicitly selected.
  * Overriding one layer must not reset its siblings to Lanternwake.

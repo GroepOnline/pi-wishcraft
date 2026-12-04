@@ -40,9 +40,7 @@ export function applyOverlayQueryKey(query: string, data: string): string | null
 export function renderOverlayBox(
   theme: Theme,
   width: number,
-  title: string,
-  body: readonly string[],
-  hint: string,
+  { title, body, hint }: { title: string; body: readonly string[]; hint: string },
 ): string[] {
   const innerWidth = Math.max(1, width - 2);
   const border = (text: string) => theme.fg("dim", text);

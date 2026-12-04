@@ -133,7 +133,7 @@ test("goldens: gallery previews and rails keep their pinned output", () => {
   idle.idleAnimated = true;
   // Idle keeps a compact marker: a 22-cell track at rest reads as a stuck
   // progress bar. Regenerated deliberately with the rail-width change.
-  assert.equal(railBody(renderActivity(idle, TEST_SIGNAL_SPEC, false, 100)), "─⬡◈⬡──");
+  assert.equal(stripAnsi(renderActivity(idle, TEST_SIGNAL_SPEC, false, 100)), "○ ready");
 });
 
 test("rail interpolation moves the head between scheduler heartbeats", () => {

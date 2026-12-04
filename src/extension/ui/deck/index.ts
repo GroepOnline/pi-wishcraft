@@ -1,5 +1,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RuntimeState } from "../../core/types.ts";
+import { openSkillStudio } from "../../../studio/open.ts";
 import { createDeckComponent } from "./component.ts";
 import type { DeckRoute } from "./types.ts";
 
@@ -21,10 +22,11 @@ export async function openWishcraftDeck(
   }
   rt.currentCtx = ctx;
 
-  const next = await ctx.ui.custom<"settings" | undefined>(
+  const next = await ctx.ui.custom<"settings" | "studio" | undefined>(
     (_tui, theme, _keybindings, done) =>
       createDeckComponent(rt, ctx, route, theme, done),
     { overlay: true },
   );
   if (next === "settings") await rt.openSettings?.(ctx);
+  if (next === "studio") await openSkillStudio(rt, ctx);
 }

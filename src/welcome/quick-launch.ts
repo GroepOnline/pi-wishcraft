@@ -26,7 +26,8 @@ export function quickLaunchItems(): QuickLaunchItem[] {
     },
     {
       id: "deck",
-      keys: "alt+p",
+      keys: "/wishcraft",
+      insert: "/wishcraft",
       label: tr("welcome.shortcuts.deck", "tactical powerline overlay"),
     },
     {
@@ -35,6 +36,7 @@ export function quickLaunchItems(): QuickLaunchItem[] {
       label: tr("welcome.shortcuts.bash", "sticky bash session"),
       insert: "! ",
     },
+    { id: "studio", keys: "/studio", label: tr("welcome.studio", "inspect and use skills"), insert: "/studio" },
     {
       id: "stash",
       keys: "alt+s",

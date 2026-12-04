@@ -1,6 +1,6 @@
 import type { Component } from "@earendil-works/pi-tui";
-import { ansi, emberFlicker, fgOnly } from "../theme/colors.ts";
-import { centerText, getBoxLayout } from "./layout.ts";
+import { ansi, emberFlicker } from "../theme/colors.ts";
+import { getBoxLayout } from "./layout.ts";
 import { dim } from "./renderer.ts";
 import { renderWelcomeBox } from "./renderer.ts";
 import type { LoadedCounts, RecentSession, WelcomeData } from "./types.ts";
@@ -179,20 +179,7 @@ export class WelcomeHeader implements Component {
     const elapsed = now - this.mountedAt;
     if (elapsed >= BOOT_REVEAL_MS) return undefined;
     const theme: WelcomeArtTheme = this.data.art ?? DEFAULT_WELCOME_ART;
-    const frames = renderWelcomeArtWithReveal(
-      theme,
-      termWidth,
-      this.data.animateArt === true,
-      elapsed,
-      now,
-    );
-    const boxLayout = getBoxLayout(termWidth);
-    if (!boxLayout) return undefined;
-    const identity = [
-      "",
-      centerText(fgOnly("model", this.data.modelName), boxLayout.leftCol),
-      centerText(dim(this.data.providerName), boxLayout.leftCol),
-    ];
-    return [...frames, ...identity];
+    const layout = getBoxLayout(termWidth);
+    return layout && renderWelcomeArtWithReveal(theme, layout.leftCol, this.data.animateArt === true, elapsed, now) || undefined;
   }
 }

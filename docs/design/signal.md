@@ -66,8 +66,7 @@ Active sweeps traverse the rail on an eased ping-pong: the head decelerates at
 the edges, turns, and glides back instead of teleporting from the last cell to
 the first. Each motion's `ease` curve (`linear`, `pulse`, `breathe`) shapes the
 traversal, the wake cools through a truecolor ramp from the hot head to the
-dim track, and ember/heat heads flicker with the rail's breathe-plus-ripple
-curve. ASCII terminals keep the plain directional comet.
+dim track, and ember/heat heads flicker with layered value noise from `emberFlicker`. ASCII terminals keep the plain directional comet.
 
 Reduced/functional/off motion policies may suppress frames entirely; status text must still communicate the state. `NO_COLOR`, screen-reader flags and ASCII fallback are first-class inputs to the same policy.
 

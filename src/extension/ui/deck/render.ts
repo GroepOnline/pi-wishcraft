@@ -1,5 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
+import { meteorRow } from "../../../motion/meteor.ts";
 import { MOTION_CATALOG } from "../../../motion/catalog.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
 import { config } from "../../core/state.ts";
@@ -73,10 +74,10 @@ export function deckFooter(state: DeckNavState): string {
     return tr("deck.footer.wizard", "type · enter next · [ ] template · esc back");
   if (state.skillCreate)
     return tr("deck.footer.create", "type a name · enter create · esc cancel");
-  if (state.route === "home") return tr("deck.footer.home", ", Settings · ↑↓ route · / Search · ? Help · Esc Close");
   // Nav column has focus: ↑↓ walks routes, → jumps back into the list.
   if (state.navMode)
     return tr("deck.footer.nav", "↑↓ route · → list · / Search · g h Home · Esc Close");
+  if (state.route === "home") return tr("deck.footer.home", ", Settings · w Studio · / Search · Esc Close");
   switch (state.route) {
     case "appearance":
       return tr(
@@ -155,7 +156,8 @@ export function renderDeckFrame(
   const rowCount = Math.max(nav.length, center.length, right.length, 8);
   for (let i = 0; i < rowCount; i++) {
     const left = padCol(nav[i] ?? "", leftW);
-    const mid = padCol(center[i] ?? "", centerW);
+    const sky = snapshot.skyPhase !== undefined && !center[i] ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase)) : "";
+    const mid = padCol(center[i] || sky, centerW);
     const rightCol = showRail ? ` ${padCol(right[i] ?? "", rightW)}` : "";
     lines.push(wrap(`${left} ${mid}${rightCol}`));
   }

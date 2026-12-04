@@ -1,0 +1,10 @@
+/** Sparse sky sampled by the host's existing paint clock. No terminal cursor or timers. */
+export function meteorRow(width: number, row: number, phase: number): string {
+  const cells = Array<string>(Math.max(0, width)).fill(" ");
+  for (let x = (7 + row * 11) % 17; x < cells.length; x += 23) cells[x] = row % 3 ? "·" : "✧";
+  const y = phase % 16;
+  const x = ((Math.floor(phase / 16) * 13 + 19) % Math.max(1, width)) - y;
+  if (row === y && x >= 0 && x < width) cells[x] = "✦";
+  if (row === y - 1 && x + 1 >= 0 && x + 1 < width) cells[x + 1] = "╱";
+  return cells.join("");
+}

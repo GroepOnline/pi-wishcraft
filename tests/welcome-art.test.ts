@@ -10,8 +10,8 @@ import {
 
 const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
-test("WELCOME_ART_THEMES lists the three themes and defaults to lantern", () => {
-  assert.deepEqual([...WELCOME_ART_THEMES], ["lantern", "balloon", "normal"]);
+test("WELCOME_ART_THEMES lists the available scenes and defaults to lantern", () => {
+  assert.deepEqual([...WELCOME_ART_THEMES], ["lantern", "balloon", "normal", "meteor"]);
   assert.equal(DEFAULT_WELCOME_ART, "lantern");
 });
 
@@ -58,7 +58,7 @@ test("NO_COLOR preserves a static, readable silhouette for every art choice", ()
     for (const theme of WELCOME_ART_THEMES) {
       const frame = renderWelcomeArt(theme, 26, { now: 0, animate: true });
       assert.doesNotMatch(frame.join(""), /\x1b/);
-      assert.match(frame.join(""), /[π♥]/);
+      assert.match(frame.join(""), /[π♥✦]/);
       assert.deepEqual(frame, renderWelcomeArt(theme, 26, { now: 2100, animate: true }));
     }
   } finally { if (previous === undefined) delete process.env.NO_COLOR; else process.env.NO_COLOR = previous; }

@@ -47,7 +47,7 @@ function makeHarness(initialRoute: any) {
     motionPolicy: { level: "full" },
   };
   let closed = false;
-  let destination: "settings" | undefined;
+  let destination: "settings" | "studio" | undefined;
   const component = createDeckComponent(rt, ctx, initialRoute, theme as never, next => {
     destination = next;
     closed = true;
@@ -73,6 +73,12 @@ test("Home advertises settings and comma hands off to the browser", () => {
   assert.match(h.frame(), /, Settings/);
   h.component.handleInput(",");
   assert.equal(h.destination(), "settings");
+});
+
+test("Studio opens only after leaving the Deck", () => {
+  const h = makeHarness("home");
+  h.component.handleInput("w");
+  assert.equal(h.destination(), "studio");
 });
 
 test("↓ on home walks the nav routes (never sideways)", () => {

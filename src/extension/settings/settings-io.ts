@@ -66,6 +66,8 @@ export function readSettingsFile(
       return {};
     }
 
+    // Expand legacy shorthand before merging project and global settings.
+    if (typeof parsed.powerline === "string") parsed.powerline = { preset: parsed.powerline };
     return parsed;
   } catch (error) {
     // Settings are user-edited input. Log and keep the extension running with defaults

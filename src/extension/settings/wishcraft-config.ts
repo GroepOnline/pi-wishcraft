@@ -95,7 +95,7 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
             hint = tr("config.confirmReset", "enter remove · esc cancel");
           } else if (picker) {
             body.push(...picker.render(inner));
-            const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", scene, rt.motionPolicy, theme, inner);
+            const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", { sceneIndex: scene, policy: rt.motionPolicy, theme, width: inner });
             body.push(...audition);
             hint = audition.length ? tr("config.audition.keys", "Tab scene · ↑↓ choose · enter save · esc cancel") : tr("config.choose", "↑↓ choose · enter save · esc cancel");
           } else {
@@ -127,12 +127,12 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
             if (preview.length) body.push(theme.fg("dim", tr("config.preview", "live status line")), ...preview);
           }
         }
-        return renderOverlayBox(theme, width, title, body, hint);
+        return renderOverlayBox(theme, width, { title, body, hint });
       },
       handleInput(data) {
         const row = rows[cursor];
         if (data === "\x03") return done(null);
-        if (picker && matchesKey(data, "tab") && (row?.item.id === "appearance.palette" || row?.item.id === "appearance.signalLayout")) scene++;
+        if (picker && matchesKey(data, "tab") && (row?.item.id === "appearance.palette" || row?.item.id === "appearance.signalLayout" || row?.item.id === "signal.indicator")) scene++;
         else if (picker) picker.handleInput(data);
         else if (mode === "search") {
           if (matchesKey(data, "escape")) { query = ""; filter(row?.item.path); mode = "browse"; }

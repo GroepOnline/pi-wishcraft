@@ -31,7 +31,7 @@ import { publishPowerlineStatuses } from "../core/status-export.ts";
 import { config, normalizePreset } from "../core/state.ts";
 import type { RuntimeState } from "../core/types.ts";
 import { getPowerlineArgumentCompletions } from "./powerline-completions.ts";
-import { settleSignal } from "../../signal/integration.ts";
+import { dispatchSignalEvent, settleSignal } from "../../signal/integration.ts";
 import { formatProductIdentity, readProductIdentity } from "../../product-identity.ts";
 
 export function registerCommands(pi: ExtensionAPI, rt: RuntimeState): void {
@@ -108,6 +108,22 @@ export function registerCommands(pi: ExtensionAPI, rt: RuntimeState): void {
       }
 
       const normalizedArgs = args.trim().toLowerCase();
+      if (normalizedArgs.split(/\s+/)[0] === "pulse") {
+        const [, event, extra] = normalizedArgs.split(/\s+/);
+        if (extra || (event !== "success" && event !== "warning" && event !== "error")) {
+          ctx.ui.notify("Usage: /signal pulse success|warning|error", "warning");
+          return;
+        }
+        if (!rt.enabled || rt.isStreaming || rt.powerlineCompacting) return ctx.ui.notify("Signal is disabled or busy.", "info");
+        dispatchSignalEvent(rt, config.appearance, event, "pulse: " + event);
+        rt.rpcWidgetRefresh?.();
+        if (!rt.signal.active) {
+          ctx.ui.notify("Signal: " + event, "info");
+          settleSignal(rt);
+          rt.rpcWidgetRefresh?.();
+        }
+        return;
+      }
       if (normalizedArgs === "menu") {
         await showPowerlineClassicMenu(rt, ctx);
         return;

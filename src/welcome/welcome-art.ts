@@ -13,16 +13,17 @@
  * ---------------------------------------------------------------------------
  */
 
+import { meteorRow } from "../motion/meteor.ts";
 import { ansi, colorEnabled } from "../theme/colors.ts";
 import { centerText } from "./layout.ts";
 import { renderLantern, LANTERN_WIDTH } from "./lantern.ts";
 
-export type WelcomeArtTheme = "lantern" | "balloon" | "normal";
+export type WelcomeArtTheme = "lantern" | "balloon" | "normal" | "meteor";
 
 export const WELCOME_ART_THEMES: readonly WelcomeArtTheme[] = [
   "lantern",
   "balloon",
-  "normal",
+  "normal", "meteor",
 ];
 
 export const DEFAULT_WELCOME_ART: WelcomeArtTheme = "lantern";
@@ -125,6 +126,13 @@ export function renderWelcomeArt(
   width: number,
   opts: WelcomeArtOptions = {},
 ): string[] {
+  if (theme === "meteor") {
+    const phase = colorEnabled() && opts.animate ? Math.floor((opts.now ?? 0) / 160) : 3;
+    return Array.from({ length: 8 }, (_, row) => {
+      const line = meteorRow(width, row, phase);
+      return colorEnabled() ? rowColor(line, row, PI_GRADIENT) : line;
+    });
+  }
   if (!colorEnabled()) {
     const art = theme === "balloon" ? BALLOON_ART : PI_LOGO;
     return art.map(line => centerText(line, width));

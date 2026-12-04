@@ -99,6 +99,7 @@ export function buildDeckSessionSnapshot(
     contextPercent: Math.round(segmentCtx?.contextPercent ?? 0),
     contextTokens: segmentCtx?.contextTokens ?? 0,
     contextWindow: segmentCtx?.contextWindow ?? 0,
+    skyPhase: config.deckSky && !rt.motionPolicy.screenReader ? (rt.motionPolicy.level === "full" && !rt.motionPolicy.reducedMotion && !rt.motionPolicy.noColor && !rt.motionPolicy.lowColor ? Math.floor(rt.signal.tick / 2) : 3) : undefined,
     signalActivity: rt.signal.activity,
     signalMotion: rt.signal.motionId,
     queueCount: queue.queueCount,

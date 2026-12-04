@@ -15,7 +15,7 @@ test("search → inspect → cancel/save → reset only the project override", a
   const globalFile = join(root, "settings.json");
   const projectFile = join(project, ".pi/settings.json");
   writeFileSync(globalFile, JSON.stringify({ powerline: { appearance: { palette: "hexforge" } } }));
-  writeFileSync(projectFile, JSON.stringify({ powerline: { preset: "vellum" } }));
+  writeFileSync(projectFile, JSON.stringify({ powerline: "vellum" }));
   const original = readFileSync(projectFile, "utf8");
   const previous = process.env.PI_CODING_AGENT_DIR;
   process.env.PI_CODING_AGENT_DIR = root;
@@ -25,13 +25,15 @@ test("search → inspect → cancel/save → reset only the project override", a
     rmSync(root, { force: true, recursive: true });
   });
   type Screen = { handleInput(key: string): void; render(width: number): string[] };
+  let closed = 0;
   const notifications: string[] = [];
   const ctx = { cwd: project, ui: { notify(message: string) { notifications.push(message); }, custom(factory: (...args: unknown[]) => Screen) {
-    const ui = factory({ requestRender: () => undefined, terminal: { rows: 24 } }, { fg: (_: string, s: string) => s, bold: (s: string) => s }, {}, () => undefined);
+    const ui = factory({ requestRender: () => undefined, terminal: { rows: 24 } }, { fg: (_: string, s: string) => s, bold: (s: string) => s }, {}, () => { closed++; });
     const press = (...keys: string[]) => keys.forEach(key => ui.handleInput(key));
     const draw = (width = 64) => ui.render(width).join("\n");
     press("*");
     assert.match(draw(), /Saved settings/);
+    assert.match(draw(), /Preset[^\n]*vellum/);
     assert.doesNotMatch(draw(), /⚠ Preset/);
     assert.match(draw(), /Color palette/);
     assert.doesNotMatch(draw(), /Motion level/);
@@ -54,10 +56,13 @@ test("search → inspect → cancel/save → reset only the project override", a
     assert.match(draw(), /enter save/);
     press("\x1b");
     assert.equal(readFileSync(projectFile, "utf8"), original);
-    press("\r", "\x1b[B", "\r");
+    press("\r", "\x1b[B");
+    const candidate = /Try  (\S+)/.exec(draw())?.[1];
+    assert.ok(candidate);
+    press("\r");
     const edited = JSON.parse(readFileSync(projectFile, "utf8"));
     assert.equal(edited.powerline.preset, "vellum");
-    assert.equal(typeof edited.powerline.appearance.palette, "string");
+    assert.equal(edited.powerline.appearance.palette, candidate);
     assert.notEqual(edited.powerline.appearance.palette, "hexforge");
     press("r", "\x1b");
     assert.deepEqual(JSON.parse(readFileSync(projectFile, "utf8")), edited);
@@ -70,6 +75,10 @@ test("search → inspect → cancel/save → reset only the project override", a
     assert.match(draw(), /Try  woven/);
     press("\t", "\t");
     assert.match(draw(), /compact/);
+    press("\x1b", "\x1b");
+    assert.equal(closed, 0);
+    press("\x1b");
+    assert.equal(closed, 1);
   } } };
   await showWishcraftConfig(createRuntimeState({}), ctx as unknown as ExtensionCommandContext);
 });

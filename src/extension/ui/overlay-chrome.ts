@@ -117,9 +117,7 @@ async function renderSelectOverlay(
           renderOverlayBox(
             theme,
             width,
-            title,
-            selectList.render(Math.max(1, width - 2)),
-            filterHint(),
+            { title, body: selectList.render(Math.max(1, width - 2)), hint: filterHint() },
           ),
         invalidate: () => selectList.invalidate(),
         handleInput: (data: string) => {

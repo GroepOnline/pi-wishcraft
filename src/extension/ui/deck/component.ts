@@ -91,7 +91,7 @@ export function createDeckComponent(
   ctx: any,
   initialRoute: DeckRoute,
   theme: import("@earendil-works/pi-coding-agent").Theme,
-  done: (next?: "settings") => void,
+  done: (next?: "settings" | "studio") => void,
 ) {
   let staticSnapshot = buildDeckStaticSnapshot(ctx);
   const liveSnapshot = () => buildDeckSessionSnapshot(rt, ctx, staticSnapshot);
@@ -197,6 +197,7 @@ export function createDeckComponent(
         return;
       }
 
+      if (data === "w" && state.route === "home" && !state.pendingJump) return done("studio");
       if (data === "," && state.route === "home" && !state.pendingJump) return done("settings");
 
       if (data === "g" && !state.composerOpen) {
