@@ -1,4 +1,4 @@
-import type { ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, SelectList, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { settingHint, settingLabel } from "../../config/settings-registry.ts";
 import { tr } from "../../i18n/index.ts";
@@ -16,7 +16,7 @@ export function safeStatusPreview(rt: RuntimeState, width: number, theme: Theme)
   try { return renderPowerlinePrimaryLines(rt, width, theme); } catch { return []; }
 }
 
-export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionCommandContext): Promise<void> {
+export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContext): Promise<void> {
   const cwd = ctx.cwd;
   const load = () => {
     const global = readSettingsFile(getSettingsPath());

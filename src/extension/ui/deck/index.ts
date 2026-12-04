@@ -1,3 +1,4 @@
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RuntimeState } from "../../core/types.ts";
 import { showWishcraftConfig } from "../../settings/settings-browser.ts";
 import { createDeckComponent } from "./component.ts";
@@ -12,7 +13,7 @@ export { buildDeckSessionSnapshot } from "./session-snapshot.ts";
 /** Open the unified Wishcraft Deck at the requested route. */
 export async function openWishcraftDeck(
   rt: RuntimeState,
-  ctx: any,
+  ctx: ExtensionContext,
   route: DeckRoute = "home",
 ): Promise<void> {
   if (!rt.enabled || !ctx.hasUI) {
@@ -21,16 +22,10 @@ export async function openWishcraftDeck(
   }
   rt.currentCtx = ctx;
 
-  const next = await ctx.ui.custom(
-    (_tui: any, theme: any, _keybindings: any, done: (next?: "settings") => void) =>
+  const next = await ctx.ui.custom<"settings" | undefined>(
+    (_tui, theme, _keybindings, done) =>
       createDeckComponent(rt, ctx, route, theme, done),
-    {
-      overlay: true,
-      overlayOptions: () => ({
-        verticalAlign: "center",
-        horizontalAlign: "center",
-      }),
-    },
+    { overlay: true },
   );
   if (next === "settings") await showWishcraftConfig(rt, ctx);
 }

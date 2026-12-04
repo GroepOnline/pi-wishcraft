@@ -25,8 +25,9 @@ test("search → inspect → cancel/save → reset only the project override", a
     rmSync(root, { force: true, recursive: true });
   });
   type Screen = { handleInput(key: string): void; render(width: number): string[] };
-  const ctx = { cwd: project, ui: { notify() {}, custom(factory: (...args: unknown[]) => Screen) {
-    const ui = factory({ requestRender() {}, terminal: { rows: 24 } }, { fg: (_: string, s: string) => s, bold: (s: string) => s }, {}, () => {});
+  const notifications: string[] = [];
+  const ctx = { cwd: project, ui: { notify(message: string) { notifications.push(message); }, custom(factory: (...args: unknown[]) => Screen) {
+    const ui = factory({ requestRender: () => undefined, terminal: { rows: 24 } }, { fg: (_: string, s: string) => s, bold: (s: string) => s }, {}, () => undefined);
     const press = (...keys: string[]) => keys.forEach(key => ui.handleInput(key));
     const draw = (width = 64) => ui.render(width).join("\n");
     press("/", ..."nonexistent", "\r", "\r");
@@ -36,6 +37,7 @@ test("search → inspect → cancel/save → reset only the project override", a
     assert.match(draw(), /project settings/);
     assert.ok(ui.render(28).every(line => visibleWidth(line) <= 28));
     press("r"); // inherited: no project value to remove
+    assert.match(notifications.at(-1) ?? "", /No override/);
     assert.doesNotMatch(draw(), /Remove the override/);
     press("\r", "\x1b[B");
     assert.match(draw(), /enter save/);
