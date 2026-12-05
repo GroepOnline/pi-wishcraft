@@ -103,14 +103,15 @@ test("brailleTrace renders one cell per requested column", () => {
   assert.equal(brailleTrace(spark, 0), "");
 });
 
-test("cellGlyph keeps one column and rejects blanks", () => {
-  // A rail cell must always occupy exactly one column, and a blank first
-  // column would paint an empty head (a flicker, not the motion's glyph).
+test("cellGlyph keeps one column, including an authored blank", () => {
+  // A rail cell must always occupy exactly one column. A blank first column
+  // is a real authored frame (mist-veil, ember-drift), not a flicker — only
+  // wide or empty clusters fall back.
   assert.equal(cellGlyph("█", "─"), "█");
   assert.equal(cellGlyph("█▉", "─"), "█", "multi-column frames keep one cell");
-  assert.equal(cellGlyph("  >", "─"), "─", "a blank first column falls back");
+  assert.equal(cellGlyph(" ", "─"), " ", "an authored blank frame is a real frame");
   assert.equal(cellGlyph("界", "─"), "─", "a wide glyph would drift the layout");
-  assert.equal(cellGlyph("", "─"), "─");
+  assert.equal(cellGlyph("", "─"), "─", "only an empty cluster falls back");
 });
 
 test("brailleTrace normalizes a token-rate series instead of saturating", () => {

@@ -103,7 +103,8 @@ export function buildDeckSessionSnapshot(
 
   const usageStats = segmentCtx?.usageStats;
   // Same window the status line's TPS segment resolves, so the Deck and the
-  // rail cannot report two different rates for the same session.
+  // rail read one window. The POWERLINE_TPS override is a display-only value
+  // in the segment and is deliberately not applied here.
   const tpsWindowMs =
     mergeSegmentOptions(getPreset(config.preset).segmentOptions, config.segmentOptions)
       .tps?.windowMs ?? 1000;

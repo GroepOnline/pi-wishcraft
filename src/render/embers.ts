@@ -105,6 +105,10 @@ export function stepEmbers(field: EmberField, options: EmberStepOptions): EmberF
     });
   }
 
+  // The guard bounds work per step, not the debt: keep at most one pending
+  // spark so a burst frame does not replay a stale backlog one ember at a time.
+  if (guard >= 32 && carry > 1) carry = 1;
+
   const alive: Ember[] = [];
   for (const ember of field.embers) {
     const age = ember.age + dt;
@@ -169,7 +173,7 @@ export function overlayCells(
     for (let col = 0; col < cols; col++) {
       const top = b[col];
       const bottom = a[col] ?? { glyph: " ", heat: 0 };
-      if (!top || (top.glyph === " " && top.heat === 0)) {
+      if (!top || ((top.glyph === " " || top.glyph === "\u2800") && top.heat === 0)) {
         line.push(bottom);
         continue;
       }
@@ -179,7 +183,7 @@ export function overlayCells(
       }
       // Both have ink: combine the dot patterns so nothing is lost.
       line.push({
-        glyph: mergeGlyphs(bottom.glyph, top.glyph),
+        glyph: mergeGlyphs(bottom, top),
         heat: Math.max(bottom.heat, top.heat),
       });
     }
@@ -189,12 +193,14 @@ export function overlayCells(
 }
 
 /** OR two braille patterns together; non-braille glyphs keep the hotter one. */
-function mergeGlyphs(a: string, b: string): string {
-  const codeA = a.codePointAt(0) ?? 0;
-  const codeB = b.codePointAt(0) ?? 0;
+function mergeGlyphs(a: LanternCell, b: LanternCell): string {
+  const codeA = a.glyph.codePointAt(0) ?? 0;
+  const codeB = b.glyph.codePointAt(0) ?? 0;
   const braille = (code: number) => code >= 0x2800 && code <= 0x28ff;
   if (braille(codeA) && braille(codeB)) {
     return String.fromCharCode(0x2800 + ((codeA - 0x2800) | (codeB - 0x2800)));
   }
-  return b.trim() === "" ? a : b;
+  if (a.glyph.trim() === "") return b.glyph;
+  if (b.glyph.trim() === "") return a.glyph;
+  return b.heat >= a.heat ? b.glyph : a.glyph;
 }

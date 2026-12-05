@@ -91,11 +91,11 @@ test("channelAllowed mirrors the per-channel a11y filter and toggles", () => {
   assert.equal(channelAllowed("signal", reduced), false);
   assert.equal(channelAllowed("panelIndicator", reduced), true);
 
-  // A user toggle still wins: every allowedChannels result is a channel the
-  // single-channel check accepts, for every event.
+  // A user toggle still wins: with the state toggle off, panelIndicator is
+  // excluded by the per-channel check and by the event filter alike.
+  const toggledOff = { ...full, toggles: { ...full.toggles, state: false } };
+  assert.equal(channelAllowed("panelIndicator", toggledOff), false);
   for (const event of ["streaming", "idle", "thinking"] as const) {
-    for (const channel of allowedChannels(event, full)) {
-      assert.equal(channelAllowed(channel, full), true);
-    }
+    assert.ok(!allowedChannels(event, toggledOff).includes("panelIndicator"));
   }
 });

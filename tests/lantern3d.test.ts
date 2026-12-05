@@ -63,7 +63,7 @@ test("heat is a 0..1 field per cell, hotter at the flame than at the frame", () 
 test("the ASCII fallback keeps the footprint and marks the wick", () => {
   const lines = renderLanternAscii(18, 8, 0.9);
   assert.equal(lines.length, 8);
-  for (const line of lines) assert.ok(line.length <= 18);
+  for (const line of lines) assert.equal(line.length, 18, "every row keeps the requested width");
   assert.ok(lines.some((line) => line.includes("@")), "a bright fire shows on the wick");
   const plain = renderLanternAscii(18, 8, 0.1);
   assert.ok(plain.some((line) => line.includes("*")));

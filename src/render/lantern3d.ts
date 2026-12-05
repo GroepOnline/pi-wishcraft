@@ -128,9 +128,11 @@ function drawFrame(canvas: BrailleCanvas, options: LanternOptions): void {
     connect(top[i]!, top[(i + 1) % RIBS]!);
     // Skip the rib that projects onto the centre line: it would cut straight
     // through the flame, and a lantern seen slightly off-axis still reads as a
-    // cylinder with six side ribs.
+    // cylinder with six side ribs. The frame is rotated, so the projected
+    // width is cos(angle + yaw) — testing the unrotated angle drops the wrong
+    // rib as soon as the lantern turns.
     const angle = (i / RIBS) * Math.PI * 2;
-    if (Math.abs(Math.cos(angle)) < 0.3) continue;
+    if (Math.abs(Math.cos(angle + yaw)) < 0.3) continue;
     connect(bottom[i]!, top[i]!);
   }
   for (let i = 0; i < cap.length; i++) {
@@ -178,7 +180,7 @@ function drawFlame(canvas: BrailleCanvas, options: LanternOptions): void {
     canvas.dot(cx + i, baseY + 0.8, 0.9);
   }
   // Halo: a single dim dot ring around the wick reads as light on the glass.
-  for (const [dx, dy] of [[-3, 1.6], [3, 1.6], [-2, 2.6], [2, 2.6]] as Array<[number, number]>) {
+  for (const [dx, dy] of [[-3, 1.6], [3, 1.6], [-2, 2.6], [2, 2.6]] as [number, number][]) {
     canvas.dot(cx + dx, baseY + dy, 0.3);
   }
 }

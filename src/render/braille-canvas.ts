@@ -54,6 +54,10 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
   let lit = 0;
 
   const dot = (x: number, y: number, level = 1): void => {
+    // Validate the sub-cell coordinates before rounding: -0.1 is offscreen,
+    // not the top-left dot, and NaN must never address index zero.
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (x < 0 || y < 0 || x >= width * 2 || y >= height * 4) return;
     const px = Math.round(x);
     const py = Math.round(y);
     if (px < 0 || py < 0 || px >= width * 2 || py >= height * 4) return;

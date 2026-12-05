@@ -16,9 +16,9 @@ test("the field is deterministic: same seed, same sparks", () => {
     for (let i = 0; i < 20; i++) {
       field = stepEmbers(field, { ...region, dtMs: 40, rate: 12, drive: 0.5 });
     }
-    return field.embers.map((ember) => [Math.round(ember.x), Math.round(ember.y)]);
+    return field;
   };
-  assert.deepEqual(run(), run());
+  assert.deepEqual(run(), run(), "every ember value, carry and seed matches");
 });
 
 test("embers rise, and they die", () => {
@@ -60,9 +60,11 @@ test("the field is bounded, whatever the rate", () => {
 test("brightness is a rise and a fall, never negative", () => {
   const ember = { x: 0, y: 0, vx: 0, vy: -1, age: 0.05, life: 1, seed: 1 };
   const young = emberLevel(ember);
+  const mid = emberLevel({ ...ember, age: 0.5 });
   const old = emberLevel({ ...ember, age: 0.95 });
   assert.ok(young > 0);
-  assert.ok(young > old, "an ember cools as it ages");
+  assert.ok(mid > young, "an ember brightens as it catches");
+  assert.ok(mid > old, "an ember cools as it ages");
   assert.equal(emberLevel({ ...ember, age: 2 }), 0);
   assert.equal(emberLevel({ ...ember, age: 0 }), 0, "a spark is invisible at birth");
 });

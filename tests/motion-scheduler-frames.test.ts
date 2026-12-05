@@ -30,6 +30,7 @@ function harness() {
       pending = false;
     },
   };
+
   const scheduler = new MotionScheduler({
     requestRender() {
       /* the harness records renders through `pending` instead */
@@ -53,7 +54,7 @@ function harness() {
 }
 
 function collect() {
-  const frames: Array<{ tick: number; at: number; frame: MotionFrame }> = [];
+  const frames: { tick: number; at: number; frame: MotionFrame }[] = [];
   return {
     frames,
     onTick(tick: number, at: number, frame: MotionFrame) {
@@ -116,8 +117,8 @@ test("a late frame advances one authored tick, never a burst", () => {
 test("a paint cadence slower than the tick keeps the authored duration", () => {
   const h = harness();
   const sink = collect();
-  // `WISHCRAFT_MOTION_FPS=8` paints every 125ms over a 62ms motion. Counting
-  // one tick per paint would run the animation at half speed, so a slow paint
+  // A 200ms paint (the 5 FPS override) over a 60ms motion. Counting one tick
+  // per paint would run the animation at a third of its speed, so a slow paint
   // counts every boundary it crossed.
   h.scheduler.subscribe({
     id: "rail",
@@ -130,6 +131,62 @@ test("a paint cadence slower than the tick keeps the authored duration", () => {
   assert.equal(sink.frames.length, 1);
   assert.equal(sink.frames[0]!.tick, 3, "three boundaries crossed in one paint");
   assert.equal(sink.frames[0]!.frame.lastTickAt, 180);
+});
+
+test("a finite motion at 1 FPS paints its final frame before settling", () => {
+  // WISHCRAFT_MOTION_FPS=1 is a 1000ms paint over a 60ms tick: a six-tick
+  // signal reaches its bound on the very first painted frame. Releasing in
+  // that same batch would let `onDone` erase the event before the host ever
+  // rendered it — the whole signal would vanish without a single frame.
+  const renders: (boolean | undefined)[] = [];
+  let callback: (() => void) | null = null;
+  const timer: RenderScheduler = {
+    schedule() {
+      /* the test flushes the callback directly */
+    },
+    cancel() {
+      /* the test flushes the callback directly */
+    },
+  };
+  let now = 0;
+  const scheduler = new MotionScheduler({
+    requestRender(overlayOnly) {
+      renders.push(overlayOnly);
+    },
+    createTimer(fn) {
+      callback = fn;
+      return timer;
+    },
+    now: () => now,
+  });
+  const ticks: number[] = [];
+  let done = false;
+  scheduler.subscribe({
+    id: "signal-live",
+    channel: "signal",
+    intervalMs: 60,
+    frameMs: 1000,
+    maxTicks: 6,
+    onTick(tick) {
+      ticks.push(tick);
+    },
+    onDone() {
+      done = true;
+    },
+  });
+
+  now += 1000;
+  callback?.();
+  assert.deepEqual(ticks, [16], "every crossed boundary counts once");
+  assert.equal(done, false, "the final frame survives its own paint");
+  assert.equal(renders.length, 1, "the host is asked to show that frame");
+  assert.equal(scheduler.activeCount, 1, "the lease is still held");
+
+  now += 1000;
+  callback?.();
+  assert.equal(done, true, "the lease releases one paint later");
+  assert.equal(renders.length, 2, "and the settled state gets its own render");
+  assert.equal(scheduler.activeCount, 0);
 });
 
 test("maxTicks counts authored ticks, so a gesture keeps its design duration", () => {
@@ -157,7 +214,9 @@ test("maxTicks counts authored ticks, so a gesture keeps its design duration", (
   assert.equal(sink.frames.at(-1)!.tick, 1);
   h.advance(60);
   assert.equal(sink.frames.at(-1)!.tick, 2);
-  assert.equal(done, true, "the gesture ends on its second authored tick");
+  assert.equal(done, false, "the final frame holds one paint before settling");
+  h.advance(20);
+  assert.equal(done, true, "the lease releases on the paint after its last tick");
   assert.equal(h.scheduler.activeCount, 0);
   assert.equal(h.pending, false);
 });
@@ -182,7 +241,9 @@ test("maxMs bounds an ambient lease in wall time", () => {
   h.advance(100);
   assert.equal(done, false);
   h.advance(100);
-  assert.equal(done, true, "ambient settles after its bounded window");
+  assert.equal(done, false, "the bound is reached but the last frame still holds a paint");
+  h.advance(100);
+  assert.equal(done, true, "ambient settles a paint after its bounded window");
   assert.equal(h.scheduler.running, false);
 });
 
@@ -236,8 +297,12 @@ test("an overlay-only batch tells the host to skip rail and RPC work", () => {
   const calls: boolean[] = [];
   let callback: (() => void) | null = null;
   const timer: RenderScheduler = {
-    schedule() {},
-    cancel() {},
+    schedule() {
+      /* the test flushes the callback directly */
+    },
+    cancel() {
+      /* the test flushes the callback directly */
+    },
   };
   let now = 0;
   const scheduler = new MotionScheduler({
@@ -261,7 +326,7 @@ test("an overlay-only batch tells the host to skip rail and RPC work", () => {
     frameMs: 40,
     overlay: true,
     onTick() {
-      /* the repaint signal is what this test asserts */
+      /* the render batch is what this test pins */
     },
   });
   flush(40);
@@ -272,7 +337,7 @@ test("an overlay-only batch tells the host to skip rail and RPC work", () => {
     channel: "signal",
     frameMs: 40,
     onTick() {
-      /* the repaint signal is what this test asserts */
+      /* the render batch is what this test pins */
     },
   });
   flush(80);

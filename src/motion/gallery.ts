@@ -14,8 +14,7 @@ import {
   trailGlyph,
 } from "./frames.ts";
 import { buildSweepCells } from "./sweep-cells.ts";
-import { phaseAt } from "./design.ts";
-import { RAIL_TRAIL_DEFAULT } from "./design.ts";
+import { phaseAt, RAIL_TRAIL_DEFAULT } from "./design.ts";
 import { cellGlyph } from "../render/rail-palette.ts";
 import { wakeGlyphAt } from "../render/rail-wake.ts";
 import type { MotionDef } from "./types.ts";

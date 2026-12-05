@@ -148,8 +148,9 @@ otherwise an authored 240ms sweep would silently take twice as long.
 
 ## Signature surfaces
 
-Three things in this system exist to be remembered rather than read, and all
-three are built on the same primitive.
+Four things in this system exist to be remembered rather than read. The dot
+matrix, the lantern and the ember field share one primitive; the Deck frame
+draws on a separate colour field.
 
 **A dot matrix, not a character grid.** `src/render/braille-canvas.ts` exposes a
 `cols x rows` cell region as an `(2*cols) x (4*rows)` bitmap: `dot()`,

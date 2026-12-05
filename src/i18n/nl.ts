@@ -166,7 +166,7 @@ export const NL: Record<string, string> = {
   "deck.keys.clipboard": "prompt kopiëren · knippen",
   "deck.keys.editorStart": "editor boven",
   "deck.keys.editorEnd": "editor onder",
-  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën",
+  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën · Haard",
   "deck.keys.deck": "zoeken · help · sluiten",
   "deck.rail.context": "CONTEXT",
   "deck.rail.ideas": "IDEEËN",
@@ -219,7 +219,7 @@ export const NL: Record<string, string> = {
   "deck.footer.ports":
     "↑↓ selecteren · enter kopiëren · r opnieuw · / filter · ←/tab nav · Esc Sluiten",
   "deck.footer.default":
-    "/ Zoeken · g h Start · g s Signaal · g i Ideeën · ? Help · Esc Sluiten",
+    "/ Zoeken · g h Start · g s Signaal · g f Haard · ? Help · Esc Sluiten",
   "deck.diag.envHint":
     "Draai /signal doctor voor het volledige omgevingsrapport",
   "deck.moreRows": "… nog {n} meer — ↑↓ om te scrollen",

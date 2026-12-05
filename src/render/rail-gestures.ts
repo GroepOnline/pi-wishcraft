@@ -153,9 +153,9 @@ export function renderRippleRail(
  * when motion is forced to ASCII. Glyph tiers are intentional here — a
  * monochrome rail has no gradient to carry the falloff, so the glyphs do.
  *
- * Geometry comes from `buildSweepCells`, the same builder the flow rail and
- * the gallery preview use, so a monochrome terminal cannot drift away from
- * what the colour path paints.
+ * Geometry comes from `buildSweepCells`, which the gallery preview strip also
+ * uses. The truecolour flow rail resolves its sub-cell wake separately in
+ * `rail-wake.ts`, so the two paths are not guaranteed to match.
  */
 export interface AsciiSweepOptions {
   tick: number;
