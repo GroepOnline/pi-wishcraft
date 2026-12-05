@@ -112,7 +112,6 @@ test("quiet startup with motion off mounts the header settled, not mid-reveal", 
       motionScheduler: {
         subscribe: (consumer: { id: string }) => {
           subscribed.push(consumer.id);
-          return () => {};
         },
       },
       tuiRef: null,
