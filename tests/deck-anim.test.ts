@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DECK_ENTRANCE_MS,
+  DECK_FRAME_MS,
   DECK_PULSE_MS,
   DECK_SWEEP_MS,
   createDeckAnim,
   deckAnimFrame,
   deckAnimRemainingMs,
+  deckFrameMs,
   noteDeckInput,
   noteDeckRoute,
   routeIsLive,
 } from "../src/extension/ui/deck/anim.ts";
+import { frameMsForFps } from "../src/motion/design.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
@@ -222,6 +225,21 @@ test("key feedback flashes the active route marker", () => {
   const markerColumn = (lines: string[]) =>
     (lines.find((text) => text.includes("◉")) ?? "").indexOf("◉");
   assert.equal(markerColumn(pulsed), markerColumn(quiet), "the marker keeps its column");
+});
+
+test("deckFrameMs honours the WISHCRAFT_MOTION_FPS override", () => {
+  const previous = process.env.WISHCRAFT_MOTION_FPS;
+  try {
+    delete process.env.WISHCRAFT_MOTION_FPS;
+    assert.equal(deckFrameMs(), DECK_FRAME_MS, "no override keeps the authored cadence");
+    process.env.WISHCRAFT_MOTION_FPS = "1";
+    assert.equal(deckFrameMs(), 1000, "a 1 FPS override is a 1000ms paint");
+    process.env.WISHCRAFT_MOTION_FPS = "30";
+    assert.equal(deckFrameMs(), frameMsForFps(30));
+  } finally {
+    if (previous === undefined) delete process.env.WISHCRAFT_MOTION_FPS;
+    else process.env.WISHCRAFT_MOTION_FPS = previous;
+  }
 });
 
 test("the live throughput trace renders from real samples", () => {

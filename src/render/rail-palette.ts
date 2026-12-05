@@ -69,11 +69,10 @@ export function paint(text: string, color: string): string {
  */
 export function cellGlyph(value: string, fallback: string): string {
   const first = Array.from(value)[0];
-  // A blank first column would paint an empty head and read as a flicker, so
-  // it falls back too.
-  return first !== undefined && first.trim() !== "" && visibleWidth(first) === 1
-    ? first
-    : fallback;
+  // A space is a valid one-column frame (mist-veil and ember-drift author
+  // blank frames on purpose); swapping it for the fallback would flash a
+  // bright head every cycle. Only wide or empty clusters fall back.
+  return first !== undefined && visibleWidth(first) === 1 ? first : fallback;
 }
 
 export function createRailPalette(options: RailPaletteOptions): RailPalette {

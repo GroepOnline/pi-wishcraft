@@ -102,6 +102,14 @@ test("terminal Signal one-shots settle back to idle without a second timer", () 
   now += 1000;
   callback?.();
 
+  // The bound is reached on this paint, but the lease holds the final frame
+  // for one more paint before `onDone` settles it back to idle.
+  assert.equal(signal.event, "success");
+  assert.equal(signal.active, true);
+
+  now += 100;
+  callback?.();
+
   assert.equal(signal.event, "idle");
   assert.equal(signal.activity, "ready");
   assert.equal(signal.active, false);

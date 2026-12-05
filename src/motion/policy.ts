@@ -80,18 +80,7 @@ export function channelsForMotion(
   motion: MotionDef,
   policy: MotionPolicy,
 ): MotionChannel[] {
-  if (policy.screenReader || policy.level === "off") return [];
-
-  const effective = effectiveLevel(policy);
-  return motion.channels.filter((channel) => {
-    if (effective === "functional") {
-      return channel === "workingGlyph" || channel === "panelIndicator";
-    }
-    if (effective === "reduced") {
-      if (channel === "ambient" || channel === "signal") return false;
-    }
-    return policy.toggles[CHANNEL_TOGGLE[channel]];
-  });
+  return motion.channels.filter((channel) => channelAllowed(channel, policy));
 }
 
 export function cadenceFor(

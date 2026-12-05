@@ -52,6 +52,7 @@ const snapshot = {
   ideaCount: 3,
   skillsTotal: 12,
   skillsWarnings: 1,
+  skillsFlagged: 1,
   policyEnabled: true,
   policyRuleCount: 2,
   shellName: "bash",

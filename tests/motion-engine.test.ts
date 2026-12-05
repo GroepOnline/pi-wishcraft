@@ -253,6 +253,9 @@ test("finite motions release themselves after maxTicks", () => {
   h.advance(100);
   h.fire();
 
+  assert.equal(done, false, "the final frame holds one paint before settling");
+  h.advance(75);
+  h.fire();
   assert.equal(done, true);
   assert.equal(h.scheduler.activeCount, 0);
   assert.equal(h.scheduler.running, false);

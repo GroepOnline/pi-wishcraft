@@ -10,8 +10,10 @@
  * preview strip and Appearance's live rail preview — where the component keeps
  * a slow consumer alive for as long as the route is open.
  *
- * Pure in (state, now), so frames are reproducible and the renderer can be
- * tested without a clock.
+ * `deckAnimFrame` is pure in (state, now), so frames are reproducible and the
+ * renderer can be tested without a clock. The one deliberate exception is
+ * `deckFrameMs`: the paint cadence answers to `WISHCRAFT_MOTION_FPS`, on the
+ * same budget as the rail.
  * ---------------------------------------------------------------------------
  */
 
