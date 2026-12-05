@@ -166,7 +166,7 @@ export const NL: Record<string, string> = {
   "deck.keys.clipboard": "prompt kopiëren · knippen",
   "deck.keys.editorStart": "editor boven",
   "deck.keys.editorEnd": "editor onder",
-  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën",
+  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën · Haard",
   "deck.keys.deck": "zoeken · help · sluiten",
   "deck.rail.context": "CONTEXT",
   "deck.rail.ideas": "IDEEËN",
@@ -218,7 +218,7 @@ export const NL: Record<string, string> = {
   "deck.footer.ports":
     "↑↓ selecteren · enter kopiëren · r opnieuw · / filter · ←/tab nav · Esc Sluiten",
   "deck.footer.default":
-    "/ Zoeken · g h Start · g s Signaal · g i Ideeën · ? Help · Esc Sluiten",
+    "/ Zoeken · g h Start · g s Signaal · g f Haard · ? Help · Esc Sluiten",
   "deck.diag.envHint":
     "Draai /signal doctor voor het volledige omgevingsrapport",
   "deck.moreRows": "… nog {n} meer — ↑↓ om te scrollen",
@@ -245,6 +245,10 @@ export const NL: Record<string, string> = {
   "deck.ports.exposed": "{n} bereikbaar vanaf andere machines",
 
   // ── Deck routes ─────────────────────────────────────────────────────────
+  "deck.hearth.label": "Haard",
+  "deck.hearth.desc": "Een lantaarn die brandt op de echte doorvoer van de sessie",
+  "deck.hearth.caption": "vuur {level} · {rate}/s uit",
+  "deck.hearth.hint": "De vonken komen van de echte doorvoer van deze sessie.",
   "deck.home.label": "Start",
   "deck.home.desc": "Sessieoverzicht en volgende stap",
   "deck.signal.label": "Signaal",

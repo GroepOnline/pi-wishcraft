@@ -146,6 +146,48 @@ cadence deliberately slower than the tick (`WISHCRAFT_MOTION_FPS` below the
 channel's authored fps): there every boundary the paint crossed counts, because
 otherwise an authored 240ms sweep would silently take twice as long.
 
+## Signature surfaces
+
+Four things in this system exist to be remembered rather than read. The dot
+matrix, the lantern and the ember field share one primitive; the Deck frame
+draws on a separate colour field.
+
+**A dot matrix, not a character grid.** `src/render/braille-canvas.ts` exposes a
+`cols x rows` cell region as an `(2*cols) x (4*rows)` bitmap: `dot()`,
+`segment()` (Bresenham), a per-cell `heat` in 0..1, and `lines()`. Dots carry no
+colour; cells do. That is what lets a monochrome matrix produce a gradient —
+the renderer cools a whole cell by its hottest dot.
+
+**The lantern** (`src/render/lantern3d.ts`) is a wire frame — eight ribs, a cap
+ring, a handle, a base plate — rotated around its vertical axis and projected
+with perspective into that matrix. Depth drives brightness (the far side of the
+rotation is dimmer, which is the entire trick behind it reading as an object),
+the rib that would project onto the centre line is skipped so it cannot cut
+through the flame, and the flame is a wavering teardrop whose height is the
+fire level. It turns a full revolution every 26 seconds.
+
+**The fire is data.** `src/render/embers.ts` is a particle field: sparks are
+born in the flame, rise with buoyancy and a curl, cool over their life, and the
+spawn rate is the session's real throughput (`2/s` idle to `44/s` at full
+drive). The field is deterministic in its seed and stepped on the shared clock,
+so a recorded reel and a live session show the same fire, and rendering the
+same instant twice gives the same pixels.
+
+**The frame breathes.** `src/render/aurora.ts` samples a drifting field for
+every border cell of the Deck, so the window's edge carries a continuous colour
+ramp (roughly 50 distinct tones along a 90-column border) that travels instead
+of flashing, and pulls toward the hot end as throughput rises. It is the one
+surface always in peripheral vision, which is why the frame moves with the
+session and not only the rail.
+
+The Hearth route (`f` inside the Deck, `src/extension/ui/deck/hearth-body.ts`)
+is where all three meet: lantern, sparks, and a readout that says what the fire
+means. It is registered as a live route, so it leases frames only while it is
+open and nothing burns anywhere else.
+
+Cost: one screen, no timers of its own. A hearth frame is a braille grid, one
+particle step per ~42ms of elapsed time, and one ANSI run per lit cell.
+
 `targetFps` reports the design: **30** active, **8** ambient idle, **3** reduced,
 **0** off. Idle ambient leases the clock for `DURATION_MS.idleSettle` (45s)
 after the last activity and then releases it, so the 0 FPS resting guarantee is
