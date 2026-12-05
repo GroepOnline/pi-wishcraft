@@ -45,7 +45,7 @@ The Deck has exactly the fourteen routes in `DECK_ROUTES`
 | Route | Jump | Deep Link | Purpose & Main Components |
 | :--- | :--- | :--- | :--- |
 | **`Home`** | `h` | `/wishcraft` / `Alt+P` | Session, context bar, right-now state, next intent, quick keys. |
-| **`Hearth`** | `f` | `/hearth` | Braille lantern burning with the session's throughput, sparks and edge aurora. |
+| **`Hearth`** | `f` | `/wishcraft hearth` | Braille lantern burning with the session's throughput, sparks and edge aurora. |
 | **`Signal`** | `s` | `/signal` | Lane identity, active layout, base + motion, where to change them. |
 | **`Skills`** | `k` | `/skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
 | **`Ideas`** | `i` | `/ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |

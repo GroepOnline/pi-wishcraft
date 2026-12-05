@@ -8,10 +8,11 @@
  *
  * Why braille again: a single character row can only show eight steps, which
  * is why the rail's wake uses the same 2x4 dot matrix. Here the matrix is used
- * vertically instead — each cell column is a tiny eight-dot bar, so a bucket
- * with one spark and a bucket with a burst differ by five dots rather than by
- * one glyph tier. The playhead fills all eight dots in its column, so it reads
- * as one solid bar even in a monochrome host.
+ * vertically instead — each cell row of a column is an eight-dot step, so the
+ * default three-row band resolves 24 steps and a bucket with one spark and a
+ * bucket with a burst differ by many dots rather than by one glyph tier. The
+ * playhead fills every dot in its column, so it reads as one solid bar even in
+ * a monochrome host.
  *
  * Pure in (beats, window, width, height, playhead): no clock, no colour. The
  * Deck owns the theme and paints the returned cells.
@@ -45,7 +46,7 @@ export interface CinemaBandOptions {
   playhead: number;
 }
 
-/** Three cell rows is a 12-dot bar: enough resolution, still one glance. */
+/** Three cell rows: 24 dots of vertical resolution, still one glance. */
 export const CINEMA_BAND_ROWS = 3;
 
 /** One cell row of a column holds a 2x4 braille matrix. */

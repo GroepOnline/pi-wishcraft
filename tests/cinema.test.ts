@@ -188,8 +188,26 @@ test("locateBeat keeps the anchored beat selected when the ring grows", () => {
   buffer = recordBeat(buffer, beat(2_000, 0.5, "late"));
   assert.equal(locateBeat(buffer, 2, 3_000), 2);
   assert.equal(buffer.beats[locateBeat(buffer, 2, 3_000)]?.label, "selected");
-  // An evicted anchor falls back to the nearest beat still in the window.
-  assert.equal(locateBeat(buffer, 0, 500), 0);
+});
+
+test("locateBeat recovers when the ring evicts the anchored beat", () => {
+  let buffer = createCinemaBuffer();
+  buffer = recordBeat(buffer, beat(1_000, 0.5, "anchor"));
+  for (let at = 2_000; at < 2_000 + (CINEMA_CAPACITY + 5) * 10; at += 10) {
+    buffer = recordBeat(buffer, beat(at));
+  }
+
+  assert.equal(buffer.beats.length, CINEMA_CAPACITY);
+  assert.ok(
+    !buffer.beats.some((entry) => entry.at === 1_000),
+    "the anchor really fell off the ring",
+  );
+  const recovered = locateBeat(buffer, 0, 1_000);
+  assert.equal(
+    buffer.beats[recovered]?.at,
+    buffer.beats[0]?.at,
+    "the cursor falls forward to the oldest beat still in the window",
+  );
 });
 
 test("the same event sequence always records the same reel", () => {
@@ -243,16 +261,26 @@ function fakePi(): { pi: any; handler: (name: string) => (...args: any[]) => Pro
   };
 }
 
-test("tool_result records the completion beat the tool.start opened", async () => {
+test("tool_call and tool_result record the start and completion pair", async () => {
   const rt = createRuntimeState({});
+  rt.motionScheduler = schedulerHarness();
+  rt.motionPolicy = { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles } };
   const { pi, handler } = fakePi();
   registerSessionContextEvents(pi, rt);
+
+  await handler("tool_call")({ toolName: "read_file", input: {} }, { cwd: "/tmp", hasUI: false });
+  assert.deepEqual(
+    rt.cinema.beats.map((entry) => [entry.kind, entry.label]),
+    [["tool", "tool read_file"]],
+    "the start beat opens the pair",
+  );
 
   await handler("tool_result")({ toolName: "read_file", input: {} }, { cwd: "/tmp", hasUI: false });
   const last = rt.cinema.beats.at(-1);
   assert.equal(last?.kind, "tool");
   assert.equal(last?.label, "read_file done");
   assert.equal(last?.intensity, 0.45);
+  assert.equal(rt.cinema.beats.length, 2, "one start beat, one completion beat");
 });
 
 test("agent_end records the idle boundary after success", async () => {
