@@ -166,7 +166,7 @@ export const NL: Record<string, string> = {
   "deck.keys.clipboard": "prompt kopiëren · knippen",
   "deck.keys.editorStart": "editor boven",
   "deck.keys.editorEnd": "editor onder",
-  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën",
+  "deck.keys.jumps": "spring naar Start · Signaal · Ideeën · Haard",
   "deck.keys.deck": "zoeken · help · sluiten",
   "deck.rail.context": "CONTEXT",
   "deck.rail.ideas": "IDEEËN",

@@ -367,7 +367,7 @@ function centerRouteBody(
       const operator: Array<[string, string]> = [
         [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
         ["!", tr("deck.home.keyBash", "bash command")],
-        ["g h · g s · g i", tr("deck.keys.jumps", "jump to Home · Signal · Ideas")],
+        ["g h · g s · g i · g f", tr("deck.keys.jumps", "jump to Home · Signal · Ideas · Hearth")],
         ["/ · ? · esc", tr("deck.keys.deck", "search · help · close")],
       ];
       for (const [key, label] of operator) body.push(field(theme, key, label, width, 18));
