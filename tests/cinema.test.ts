@@ -17,6 +17,7 @@ import { registerSessionContextEvents } from "../src/extension/session/session-c
 import { registerSessionStreamEvents } from "../src/extension/session/session-stream-events.ts";
 import { DEFAULT_MOTION_POLICY, MotionScheduler } from "../src/motion/index.ts";
 import type { RenderScheduler } from "../src/render/timer.ts";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 function beat(at: number, intensity = 0.5, label = "tool read_file"): CinemaBeat {
   return { at, kind: "tool", label, intensity };
@@ -223,9 +224,18 @@ test("the same event sequence always records the same reel", () => {
 
 /** A scheduler with no clock: the reel must not depend on painted frames. */
 function schedulerHarness(): MotionScheduler {
-  const timer: RenderScheduler = { schedule() {}, cancel() {} };
+  const timer: RenderScheduler = {
+    schedule() {
+      /* the test never asks the timer to flush */
+    },
+    cancel() {
+      /* nothing is queued to cancel */
+    },
+  };
   return new MotionScheduler({
-    requestRender() {},
+    requestRender() {
+      /* the reel is written on the event, never on a repaint */
+    },
     createTimer() {
       return timer;
     },
@@ -253,12 +263,28 @@ test("a dispatched motion event lands on the live reel, and settling lands idle"
   assert.equal(rt.cinema.beats[1]?.label, "idle");
 });
 
-function fakePi(): { pi: any; handler: (name: string) => (...args: any[]) => Promise<void> } {
-  const handlers = new Map<string, (...args: any[]) => Promise<void>>();
-  return {
-    pi: { on: (name: string, fn: (...args: any[]) => Promise<void>) => handlers.set(name, fn) },
-    handler: (name: string) => handlers.get(name)!,
-  };
+/** The handler shape the fixture replays; the real overloads narrow it. */
+type FakeHandler = (
+  event: Record<string, unknown>,
+  ctx: Record<string, unknown>,
+) => Promise<void>;
+
+/**
+ * A minimal extension host: `on` records handlers so a test can replay one
+ * event through the real registration path. Authored object literals are
+ * narrower than the overload set, so the host is cast once here.
+ */
+function fakePi(): { pi: ExtensionAPI; handler: (name: string) => FakeHandler } {
+  const handlers = new Map<string, FakeHandler>();
+  const pi = {
+    on(name: string, fn: FakeHandler) {
+      handlers.set(name, fn);
+      return () => {
+        handlers.delete(name);
+      };
+    },
+  } as unknown as ExtensionAPI;
+  return { pi, handler: (name: string) => handlers.get(name)! };
 }
 
 test("tool_call and tool_result record the start and completion pair", async () => {
