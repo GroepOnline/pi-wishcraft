@@ -100,7 +100,7 @@ interface ConsumerRecord {
    * frame. The lease releases on the paint after that one, so the final state
    * stays up for a render before `onDone` rewrites it.
    */
-  done: boolean;
+  isDone: boolean;
 }
 
 export class MotionScheduler {
@@ -139,7 +139,7 @@ export class MotionScheduler {
       nextPaintAt: now + frameMs,
       intervalMs,
       frameMs,
-      done: false,
+      isDone: false,
     });
     this.arm();
     return () => this.release(consumer.id);
@@ -210,7 +210,7 @@ export class MotionScheduler {
       // the same batch that delivered the final tick would let `onDone`
       // rewrite the state before the host ever rendered it — at a 1 FPS
       // override the whole event would vanish without a single frame.
-      if (record.done) {
+      if (record.isDone) {
         if (now < record.nextPaintAt) continue;
         finished.push(record.consumer.id);
         painted += 1;
@@ -249,7 +249,7 @@ export class MotionScheduler {
 
       const timedOut = record.consumer.maxMs !== undefined && now - record.startedAt >= record.consumer.maxMs;
       const tickedOut = record.consumer.maxTicks !== undefined && record.tick >= record.consumer.maxTicks;
-      if (timedOut || tickedOut) record.done = true;
+      if (timedOut || tickedOut) record.isDone = true;
     }
 
     for (const id of finished) this.release(id);
