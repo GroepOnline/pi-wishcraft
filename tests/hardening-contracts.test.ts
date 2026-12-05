@@ -71,7 +71,7 @@ test("status segment context consumes cached token budget without filesystem rea
   );
 });
 
-test("terminal Signal one-shots settle back to idle without a second timer", () => {
+function runSignalOneShotSettle(): void {
   let callback: (() => void) | null = null;
   let now = 0;
   const timer: RenderScheduler = {
@@ -107,13 +107,33 @@ test("terminal Signal one-shots settle back to idle without a second timer", () 
   assert.equal(signal.event, "success");
   assert.equal(signal.active, true);
 
-  now += 100;
+  // 1000ms covers the slowest legal paint (1 FPS override); a fixed +100ms
+  // only lands a frame at the default 30 FPS cadence.
+  now += 1000;
   callback?.();
 
   assert.equal(signal.event, "idle");
   assert.equal(signal.activity, "ready");
   assert.equal(signal.active, false);
   assert.equal(scheduler.activeCount, 0);
+}
+
+test("terminal Signal one-shots settle back to idle without a second timer", () => {
+  runSignalOneShotSettle();
+});
+
+test("terminal Signal one-shots settle under a slow WISHCRAFT_MOTION_FPS paint", () => {
+  const original = process.env.WISHCRAFT_MOTION_FPS;
+  process.env.WISHCRAFT_MOTION_FPS = "5";
+  try {
+    runSignalOneShotSettle();
+  } finally {
+    if (original === undefined) {
+      delete process.env.WISHCRAFT_MOTION_FPS;
+    } else {
+      process.env.WISHCRAFT_MOTION_FPS = original;
+    }
+  }
 });
 
 test("release is blocked on the same reusable Verify contract as pull requests", () => {
