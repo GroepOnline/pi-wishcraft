@@ -36,7 +36,7 @@ export interface DeckStaticSnapshot {
   skillsTotal: number;
   /** Doctor rows that are not `ok` — several rows can describe one skill. */
   skillsWarnings: number;
-  /** Distinct skills those rows describe; what `total - flagged` counts. */
+  /** Catalog entries whose skill has a non-ok doctor row; what `total - flagged` counts. */
   skillsFlagged: number;
   policyEnabled: boolean;
   policyRuleCount: number;
