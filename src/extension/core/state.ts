@@ -12,6 +12,7 @@ import { createRenderScheduler } from "../../render/timer.ts";
 import { MotionScheduler, policyFromEnvironment } from "../../motion/index.ts";
 import { createPowerlinePaint } from "../../motion/paint.ts";
 import { createSignalRuntime } from "../../signal/controller.ts";
+import { createCinemaBuffer } from "../../session/cinema.ts";
 import { resolveShortcutConfig, parseBashModeSettings } from "./shortcuts-config.ts";
 import {
   EDITOR_STATUS_DEFER_MS,
@@ -167,6 +168,7 @@ export function createRuntimeState(
     bashModeSettings,
     motionPolicy: policyFromEnvironment(process.env, config.motionLevel),
     signal: createSignalRuntime(),
+    cinema: createCinemaBuffer(),
   } as RuntimeState;
 
   rt.welcomeDismissScheduler = createWelcomeDismissScheduler({

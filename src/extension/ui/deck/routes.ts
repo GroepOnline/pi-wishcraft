@@ -20,6 +20,12 @@ export const BUILTIN_DECK_ROUTE_DEFS: readonly DeckRouteDef[] = [
   { id: "usage", label: "Usage", jumpKey: "u", description: "Context and token metrics" },
   { id: "appearance", label: "Appearance", jumpKey: "a", description: "Presets, palette, and chrome" },
   { id: "motion", label: "Motion", jumpKey: "m", description: "Animation gallery and sensitivity" },
+  {
+    id: "cinema",
+    label: "Cinema",
+    jumpKey: "v",
+    description: "Replay the session so far as a film you can scrub",
+  },
   { id: "shortcuts", label: "Shortcuts", jumpKey: "c", description: "Keyboard navigation reference" },
   { id: "diagnostics", label: "Diagnostics", jumpKey: "d", description: "Environment and capability checks" },
 ];

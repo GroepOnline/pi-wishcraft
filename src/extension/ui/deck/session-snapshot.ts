@@ -141,6 +141,7 @@ export function buildDeckSessionSnapshot(
     contextWindow: segmentCtx?.contextWindow ?? 0,
     signalActivity: rt.signal.activity,
     signalMotion: rt.signal.motionId,
+    cinema: rt.cinema,
     queueCount: queue.queueCount,
     ideaCount: queue.ideaCount,
     shellName: rt.shellSession?.state.shellName ?? null,

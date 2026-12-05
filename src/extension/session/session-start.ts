@@ -8,6 +8,7 @@ import { policyFromEnvironment } from "../../motion/accessibility.ts";
 import { parseMotionSettings } from "../../motion/policy.ts";
 import { registerCustomSegments } from "../../segments/index.ts";
 import { settleSignal } from "../../signal/integration.ts";
+import { createCinemaBuffer } from "../../session/cinema.ts";
 import { estimateUnknownContextUsage } from "../../usage/context.ts";
 import { initVibeManager, setVibeWorkingMessageColor } from "../../working-vibes/index.ts";
 import { maybeNotifyPeerGuard } from "../core/peer-guard.ts";
@@ -63,6 +64,9 @@ export function registerSessionStart(
     rt.powerlineCompacting = false;
     rt.deliverAfterRetrySettles = false;
     rt.stashedEditorText = null;
+    // The reel belongs to the session it recorded: a fresh session starts
+    // with an empty Cinema rather than the previous one's film.
+    rt.cinema = createCinemaBuffer();
 
     const settings = readSettings(ctx.cwd);
     rt.resolvedShortcuts = resolveShortcutConfig(settings);

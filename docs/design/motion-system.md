@@ -173,6 +173,33 @@ drive). The field is deterministic in its seed and stepped on the shared clock,
 so a recorded reel and a live session show the same fire, and rendering the
 same instant twice gives the same pixels.
 
+**The session becomes a film.** The Cinema route (`v` inside the Deck,
+`src/extension/ui/deck/cinema-body.ts`) replays what the session actually did.
+`src/session/cinema.ts` is the reel: a 600-beat ring of `{ at, kind, label,
+intensity }`, kept in wall-clock order so a late beat (a tool result resolving
+after the next turn started) takes its own place instead of appending at the
+end. `src/signal/cinema.ts` is the only module that knows what a motion event is
+worth — a `tool.start` is the brightest tool beat on the tape (`error` is the
+brightest overall), a turn boundary is structural, an idle settle is the
+baseline. The buffer has no clock and no IO:
+the caller supplies `at`, so the same event sequence always records the same
+reel.
+
+`src/render/cinema-band.ts` projects that reel into the same braille matrix the
+lantern uses: one cell column per time bucket, density spread across the band's
+full dot height (a three-row band has 24 vertical steps, not 8), and a playhead
+column filled edge to edge so it reads as a solid bar in a monochrome host. Beats in one bucket add up rather than taking the maximum —
+three quick tool calls are busier than one. The band is pure in (beats, window,
+width, height, playhead) and deterministic; rendering the same instant twice
+gives the same pixels.
+
+The Deck parks the playhead on the live edge when the route opens, `↑↓` walks
+the recorded beats, and `t` jumps back to the newest one. Scrubbing writes only
+`state.selectedCinema`, so it cannot touch the live session or the buffer. An
+empty session says so instead of drawing an empty tape. The route is static by
+design: it leases no frames and costs nothing at rest, unlike the Hearth, whose
+fire needs the clock.
+
 **The frame breathes.** `src/render/aurora.ts` samples a drifting field for
 every border cell of the Deck, so the window's edge carries a continuous colour
 ramp (roughly 50 distinct tones along a 90-column border) that travels instead

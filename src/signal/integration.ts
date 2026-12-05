@@ -3,6 +3,7 @@ import { effectiveAppearanceMix, resolveAppearanceMix } from "../config/appearan
 import type { AppearanceMixConfig } from "../config/types.ts";
 import { config } from "../extension/core/state.ts";
 import type { RuntimeState } from "../extension/core/types.ts";
+import { recordMotionBeat } from "./cinema.ts";
 import { setSignalEvent, stopSignal } from "./controller.ts";
 
 export function dispatchSignalEvent(
@@ -11,6 +12,7 @@ export function dispatchSignalEvent(
   event: MotionEvent,
   activity?: string,
 ): void {
+  rt.cinema = recordMotionBeat(rt.cinema, event, activity, Date.now());
   const resolved = resolveAppearanceMix(
     effectiveAppearanceMix(appearance, config.preset),
   );
@@ -27,6 +29,9 @@ export function dispatchSignalEvent(
 
 export function settleSignal(rt: RuntimeState): void {
   stopSignal(rt.signal, rt.motionScheduler, rt.motionPolicy);
+  // The reel records rest as well as work: the gap after a turn is part of the
+  // film, and off-screen settling is exactly the boundary an operator scrubs to.
+  rt.cinema = recordMotionBeat(rt.cinema, "idle", undefined, Date.now());
   rt.railDirty = true;
   rt.tuiRef?.requestRender();
 }

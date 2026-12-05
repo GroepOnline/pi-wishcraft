@@ -2,6 +2,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 import { defaultMotionFor } from "../../motion/catalog.ts";
 import { dispatchSignalEvent } from "../../signal/integration.ts";
+import { recordMotionBeat } from "../../signal/cinema.ts";
 import { getUsageTokenTotal, isSessionAssistantMessage } from "../../usage/ledger.ts";
 import { onVibeAgentEnd, onVibeAgentStart, onVibeBeforeAgentStart } from "../../working-vibes/index.ts";
 import { applyNativeWorkingIndicator, resetNativeWorkingIndicator } from "../../working-vibes/native-indicator.ts";
@@ -116,6 +117,9 @@ export function registerSessionStreamEvents(
     rt.coreContextUsageCache.reset();
     recordSessionUsageDelta(rt, ctx);
     dispatchSignalEvent(rt, config.appearance, "success");
+    // Success ends the work but not the session: record the settle boundary so
+    // the Cinema can scrub to the idle gap between turns.
+    rt.cinema = recordMotionBeat(rt.cinema, "idle", undefined, Date.now());
 
     let hasUI = false;
     try {

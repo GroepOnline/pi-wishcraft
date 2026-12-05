@@ -39,7 +39,7 @@ Unlike cheap TUIs that stack boxes inside boxes with conflicting borders, the De
 
 ## Route Catalog & Deep Links
 
-The Deck has exactly the thirteen routes in `DECK_ROUTES`
+The Deck has exactly the fourteen routes in `DECK_ROUTES`
 (`src/extension/ui/deck/types.ts`); the jump key is what `g <key>` matches.
 
 | Route | Jump | Deep Link | Purpose & Main Components |
@@ -55,6 +55,7 @@ The Deck has exactly the thirteen routes in `DECK_ROUTES`
 | **`Usage`** | `u` | `/usage` | Context pressure plus in / out / cache / cost for the session. |
 | **`Appearance`** | `a` | `/appearance` | Structural bases with a live Signal preview before applying. |
 | **`Motion`** | `m` | `/motion` | Motion gallery, event assignment, composer, live strip. |
+| **`Cinema`** | `v` | `/cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
 | **`Shortcuts`** | `c` | `/shortcuts` | Every powerline binding plus the operator keys. |
 | **`Diagnostics`** | `d` | `/diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
 
@@ -71,7 +72,7 @@ Wishcraft combines **Posting-style jump shortcuts** with a fast **fuzzy command 
 1. **Global Jump Keys** — `g` then the route's jump key: `g h` Home,
    `g s` Signal, `g k` Skills, `g i` Ideas, `g r` Guardrails, `g l` Shell,
    `g f` Hearth, `g p` Ports, `g u` Usage, `g a` Appearance, `g m` Motion,
-   `g c` Shortcuts, `g d` Diagnostics.
+   `g v` Cinema, `g c` Shortcuts, `g d` Diagnostics.
 2. **Fuzzy Search Palette (`/`)**:
    - Typing `/` anywhere in the Deck opens the instant search bar.
    - Matches routes, config keys, actions, and skills with real-time highlighted filtering.
