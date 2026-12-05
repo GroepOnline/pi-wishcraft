@@ -220,8 +220,20 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             nextIdeaText,
           );
           const artSettings = readWelcomeArtSettings(ctx);
+          // The bounded boot reveal is a state cue and lives on the
+          // panelIndicator channel; the lantern is decoration, so it answers
+          // to `ambient` — under functional or reduced the reveal still ramps
+          // but the lantern stops repainting.
           const welcomeMotion = channelAllowed("panelIndicator", rt.motionPolicy);
-          welcome.setArt(artSettings.art, artSettings.animate && welcomeMotion);
+          const lanternMotion = channelAllowed("ambient", rt.motionPolicy);
+          // Only the lantern has live frames; a static theme with
+          // animateLantern set would lease the clock forever while repainting
+          // identical art.
+          const animateArt =
+            artSettings.art === "lantern" &&
+            artSettings.animate &&
+            lanternMotion;
+          welcome.setArt(artSettings.art, animateArt);
           welcome.setWhatsNewTitle(panel.title);
           // Motion off: arm the reveal already elapsed, so the overlay paints
           // its settled frame on the first render and never needs a heartbeat.
@@ -264,8 +276,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           // while the reveal window is open, continuous while the lantern
           // animates, and released the moment the overlay dismisses.
           const revealStartedAt = Date.now();
-          const animateArt = artSettings.animate && welcomeMotion;
-          const scheduler = welcomeMotion ? rt.motionScheduler : null;
+          const scheduler = welcomeMotion || animateArt ? rt.motionScheduler : null;
           if (typeof scheduler?.subscribe === "function") {
             revealRelease = scheduler.subscribe({
               id: "welcome-reveal",

@@ -102,7 +102,6 @@ export function edgeLine(
   return `${theme.fg("borderMuted", open)}${body}${theme.fg("borderMuted", close)}`;
 }
 
-/** Footer hint for the current mode. */
 /**
  * Fit the footer to the frame. When a route's key list overruns, drop its
  * leading segments instead of clipping the tail: the per-route keys are also
@@ -120,6 +119,7 @@ export function fitFooter(footer: string, width: number): string {
   return truncateToWidth(footer, width, "…", true);
 }
 
+/** Footer hint for the current mode. */
 export function deckFooter(state: DeckNavState): string {
   if (state.searchOpen) return `/ ${state.searchQuery}_`;
   if (state.composerOpen)
