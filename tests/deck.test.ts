@@ -19,6 +19,7 @@ import { rightRail } from "../src/extension/ui/deck/rail.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { setLocale } from "../src/i18n/index.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
 
 const snapshot: DeckSessionSnapshot = {
@@ -155,6 +156,23 @@ test("deckFooter is route-specific", () => {
   // one-press return to the NAVIGATION column is advertised on list routes
   assert.match(deckFooter({ ...navState, route: "skills" }), /←\/tab nav/);
   assert.match(deckFooter({ ...navState, route: "motion" }), /←\/tab nav/);
+});
+
+test("the default footer advertises the Hearth jump in both locales", () => {
+  const footer = deckFooter({ ...navState, route: "home" });
+  assert.match(footer, /g f Hearth/, "the new route is discoverable from the footer");
+  assert.match(footer, /\? Help/, "the help key keeps its hint");
+  assert.doesNotMatch(footer, /g i Ideas/, "the stale Ideas jump is gone");
+
+  setLocale("nl");
+  try {
+    const dutch = deckFooter({ ...navState, route: "home" });
+    assert.match(dutch, /g f Haard/, "the Dutch override carries the new jump");
+    assert.match(dutch, /\? Help/, "and keeps the help hint");
+    assert.doesNotMatch(dutch, /g i Ideeën/, "the Dutch override is not stale");
+  } finally {
+    setLocale("en");
+  }
 });
 
 test("filterSkillRows matches name, category, and description", () => {

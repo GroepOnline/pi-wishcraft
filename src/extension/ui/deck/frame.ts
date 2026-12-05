@@ -160,7 +160,7 @@ export function deckFooter(state: DeckNavState): string {
     default:
       return tr(
         "deck.footer.default",
-        "/ Search · g h Home · g s Signal · g f Hearth · Esc Close",
+        "/ Search · g h Home · g s Signal · g f Hearth · ? Help · Esc Close",
       );
   }
 }

@@ -218,7 +218,7 @@ export const NL: Record<string, string> = {
   "deck.footer.ports":
     "↑↓ selecteren · enter kopiëren · r opnieuw · / filter · ←/tab nav · Esc Sluiten",
   "deck.footer.default":
-    "/ Zoeken · g h Start · g s Signaal · g i Ideeën · ? Help · Esc Sluiten",
+    "/ Zoeken · g h Start · g s Signaal · g f Haard · ? Help · Esc Sluiten",
   "deck.diag.envHint":
     "Draai /signal doctor voor het volledige omgevingsrapport",
   "deck.moreRows": "… nog {n} meer — ↑↓ om te scrollen",
