@@ -39,8 +39,8 @@ export const SCAN_DIRS = ["src", "bash-mode", "queue"];
 // entries for new files — a new file over the limit should be split before it
 // lands, not exempted.
 export const GRANDFATHERED = new Map([
-  // src/extension/ui/deck/component.ts — deck component factory for all routes; split pending.
-  ["src/extension/ui/deck/component.ts", 546],
+  // src/extension/ui/deck/component.ts split into anim/frames/navigation/
+  // ports-probe at the motion-core upgrade; the entry is gone on purpose.
   // bash-mode/editor.ts — editor class + bracketed-paste handling; split pending.
   ["bash-mode/editor.ts", 470],
   // bash-mode/completion.ts — completion engine; split pending.

@@ -16,6 +16,7 @@ function snapshot(): DeckSessionSnapshot {
     queueCount: 0,
     ideaCount: 0,
     skillsTotal: 4,
+    skillsFlagged: 0,
     skillsWarnings: 0,
     policySummary: "",
     shellName: "bash",

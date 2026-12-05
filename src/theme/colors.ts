@@ -184,7 +184,7 @@ function linearToSrgb01(linear: number): number {
 }
 
 /** Mix two sRGB colors in Oklab space. */
-function mixOklab(from: Rgb, to: Rgb, t: number): Rgb {
+export function mixOklab(from: Rgb, to: Rgb, t: number): Rgb {
   const a = srgbToOklab(from);
   const b = srgbToOklab(to);
   return oklabToSrgb({
@@ -235,8 +235,7 @@ export function motionRampPalette(hotToken: ColorName, trackToken: ColorName): M
  * covers the first 45%, warm→cool the next 35%, cool→track the tail. Every
  * segment mixes in Oklab so lightness falls monotonically and hues glide.
  */
-export function motionRampCode(ramp: MotionRampPalette, t: number): string {
-  if (!colorEnabled()) return "";
+export function motionRampRgb(ramp: MotionRampPalette, t: number): Rgb {
   const clamped = clamp01(t);
   const stops: Array<[number, Rgb]> = [
     [0, ramp.hot],
@@ -255,8 +254,25 @@ export function motionRampCode(ramp: MotionRampPalette, t: number): string {
   }
   const span = hi[0] - lo[0];
   const local = span <= 0 ? 0 : (clamped - lo[0]) / span;
-  const [r, g, b] = mixOklab(lo[1], hi[1], local);
+  return mixOklab(lo[1], hi[1], local);
+}
+
+export function motionRampCode(ramp: MotionRampPalette, t: number): string {
+  if (!colorEnabled()) return "";
+  const [r, g, b] = motionRampRgb(ramp, t);
   return ansi.getFgAnsi(r, g, b);
+}
+
+/** Truecolor foreground for an already-resolved RGB, or "" without color. */
+export function fgRgbCode(rgb: Rgb): string {
+  if (!colorEnabled()) return "";
+  const [r, g, b] = rgb.map((channel) => Math.max(0, Math.min(255, Math.round(channel)))) as Rgb;
+  return ansi.getFgAnsi(r, g, b);
+}
+
+/** Perceptual blend toward white — the hot core of a light source. */
+export function whiten(rgb: Rgb, amount: number): Rgb {
+  return mixOklab(rgb, [255, 255, 255], clamp01(amount));
 }
 
 /**

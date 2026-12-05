@@ -41,6 +41,13 @@ test("terminal Signal settlement preserves the configured idle motion", () => {
   });
   harness.advance();
 
+  // The bound is reached on this paint, but the lease holds the final frame
+  // for one more paint before `onDone` settles it.
+  assert.equal(signal.event, "success");
+  assert.equal(signal.active, true);
+
+  harness.advance();
+
   assert.equal(signal.event, "idle");
   assert.equal(signal.motionId, "lunar-breathe");
   assert.equal(signal.activity, "ready");

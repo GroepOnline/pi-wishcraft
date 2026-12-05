@@ -7,6 +7,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { tr } from "../../../i18n/index.ts";
+import { brailleTrace } from "../../../render/rail-wake.ts";
 import { sectionRule } from "./chrome.ts";
 import type { DeckRoute, DeckSessionSnapshot } from "./types.ts";
 
@@ -26,6 +27,21 @@ export function rightRail(
     for (const item of recent.slice(0, 2)) lines.push(theme.fg("dim", fit(`· ${item}`)));
   } else {
     lines.push(theme.fg("muted", tr("deck.rail.noActivity", "No recent activity")));
+  }
+
+  // Throughput trace: real samples from the shared TPS ring, drawn with the
+  // same braille sub-cell grammar as Signal so the Deck and the rail read as
+  // one instrument rather than two.
+  const tps = snapshot.tps;
+  if (tps && tps.spark.length > 1 && (tps.outRate > 0 || tps.spark.some((v) => v > 0))) {
+    lines.push(
+      truncateToWidth(
+        `${theme.fg("accent", brailleTrace(tps.spark, Math.max(4, width - 7)))} ${theme.fg("muted", `${tps.outRate}/s`)}`,
+        width,
+        "…",
+        true,
+      ),
+    );
   }
 
   // Alerts only when there is something to act on — an always-green rail is
@@ -52,7 +68,7 @@ export function rightRail(
   }
 
   lines.push("");
-  const healthy = snapshot.skillsTotal - snapshot.skillsWarnings;
+  const healthy = Math.max(0, snapshot.skillsTotal - snapshot.skillsFlagged);
   lines.push(
     sectionRule(theme, tr("deck.rail.skills", "SKILLS"), width),
   );
@@ -93,10 +109,23 @@ export function rightRail(
   const context = routeContextLines(snapshot, route);
   if (context.length > 0) {
     lines.push("");
-    lines.push(sectionRule(theme, tr("deck.rail.context", "CONTEXT"), width));
+    // The block is titled for what it holds: `CONTEXT` belongs to the context
+    // window on Home and Usage, not to an idea-status or ports hint.
+    lines.push(sectionRule(theme, routeContextTitle(route), width));
     lines.push(...context.map(fit));
   }
   return lines;
+}
+
+function routeContextTitle(route: DeckRoute): string {
+  switch (route) {
+    case "ideas":
+      return tr("deck.rail.ideas", "IDEAS");
+    case "ports":
+      return tr("deck.rail.ports", "PORTS");
+    default:
+      return tr("deck.rail.context", "CONTEXT");
+  }
 }
 
 function routeContextLines(

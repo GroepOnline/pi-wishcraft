@@ -42,6 +42,9 @@ export interface StatusLineV2Options {
    * status side of the bar.
    */
   rightAlign?: boolean;
+  /** Clock reading for the rail. Defaults to the wall clock; tests and the
+   * preview lab drive it explicitly so frames are reproducible. */
+  now?: number;
 }
 
 const ANSI_CONTROL_RE =
@@ -182,6 +185,6 @@ export function renderStatusLineV2(
   options: StatusLineV2Options,
 ): { topContent: string; secondaryContent: string } {
   const parts = buildStatusLineParts(ctx, preset, options);
-  const rail = renderActivity(runtime, options.signal, options.ascii, width);
+  const rail = renderActivity(runtime, options.signal, options.ascii, width, options.now);
   return composeStatusLine(parts, rail, width, options);
 }

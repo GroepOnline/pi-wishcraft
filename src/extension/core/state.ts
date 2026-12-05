@@ -15,6 +15,7 @@ import { createSignalRuntime } from "../../signal/controller.ts";
 import { resolveShortcutConfig, parseBashModeSettings } from "./shortcuts-config.ts";
 import {
   EDITOR_STATUS_DEFER_MS,
+  MOTION_WIDGET_PUSH_MS,
   STATUS_RENDER_DEBOUNCE_MS,
 } from "./constants.ts";
 import { SessionScope } from "../../core/disposable.ts";
@@ -191,12 +192,39 @@ export function createRuntimeState(
     rt.rpcWidgetRefresh?.();
   }, STATUS_RENDER_DEBOUNCE_MS);
 
+  // Remote widgets are a JSON channel, not a terminal: pushing every animated
+  // frame would multiply RPC traffic for motion the host cannot draw. The TUI
+  // repaints at the authored cadence; the RPC mirror follows at ~10 Hz, with a
+  // trailing push so a finite gesture still ends on its final frame instead of
+  // freezing the mirror wherever the throttle happened to cut it off.
+  let lastMotionWidgetPush = 0;
+  let motionWidgetTimer: ReturnType<typeof setTimeout> | null = null;
+  const pushMotionWidget = (): void => {
+    lastMotionWidgetPush = Date.now();
+    rt.rpcWidgetRefresh?.();
+  };
+  const queueMotionWidgetPush = (now: number): void => {
+    const wait = MOTION_WIDGET_PUSH_MS - (now - lastMotionWidgetPush);
+    if (wait <= 0) {
+      pushMotionWidget();
+      return;
+    }
+    if (motionWidgetTimer !== null) return;
+    motionWidgetTimer = setTimeout(() => {
+      motionWidgetTimer = null;
+      pushMotionWidget();
+    }, wait);
+    motionWidgetTimer.unref?.();
+  };
   rt.motionScheduler = new MotionScheduler({
-    requestRender: () => {
+    requestRender: (overlayOnly = false) => {
+      rt.tuiRef?.requestRender();
+      // A full-screen overlay (the welcome boot reveal) covers both the rail
+      // and the RPC mirror, so its frames repaint the screen and nothing else.
+      if (overlayOnly) return;
       // Motion only changes the Signal rail; segment data remains cached.
       rt.railDirty = true;
-      rt.tuiRef?.requestRender();
-      rt.rpcWidgetRefresh?.();
+      queueMotionWidgetPush(Date.now());
     },
   });
 

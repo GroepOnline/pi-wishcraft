@@ -9,7 +9,12 @@ import {
   policyFromEnvironment,
   screenReaderStatus,
 } from "../src/motion/accessibility.ts";
-import { allowedChannels, effectiveLevel, targetFps } from "../src/motion/policy.ts";
+import {
+  allowedChannels,
+  channelAllowed,
+  effectiveLevel,
+  targetFps,
+} from "../src/motion/policy.ts";
 
 test("detectEnvironment honors NO_COLOR, dumb TERM, and screen-reader flags", () => {
   const env = detectEnvironment({
@@ -64,4 +69,33 @@ test("screen reader status is a stable sentence and levels are described", () =>
   );
   assert.match(describeMotionLevel("off"), /zero animated frames/i);
   assert.match(describeMotionLevel("full"), /sweeps/i);
+});
+
+test("channelAllowed mirrors the per-channel a11y filter and toggles", () => {
+  const full = policyFromEnvironment({}, "full");
+  assert.equal(channelAllowed("panelIndicator", full), true);
+  assert.equal(channelAllowed("signal", full), true);
+
+  // The welcome overlay checks this directly: a panel indicator must not
+  // animate under a screen reader or an explicit off.
+  const screenReader = policyFromEnvironment({ WISHCRAFT_SCREEN_READER: "1" }, "full");
+  assert.equal(channelAllowed("panelIndicator", screenReader), false);
+  const off = policyFromEnvironment({ WISHCRAFT_MOTION: "off" }, "full");
+  assert.equal(channelAllowed("panelIndicator", off), false);
+
+  const functional = policyFromEnvironment({ WISHCRAFT_MOTION: "functional" }, "full");
+  assert.equal(channelAllowed("panelIndicator", functional), true);
+  assert.equal(channelAllowed("deckTransient", functional), false);
+
+  const reduced = policyFromEnvironment({ PREFER_REDUCED_MOTION: "1" }, "full");
+  assert.equal(channelAllowed("signal", reduced), false);
+  assert.equal(channelAllowed("panelIndicator", reduced), true);
+
+  // A user toggle still wins: with the state toggle off, panelIndicator is
+  // excluded by the per-channel check and by the event filter alike.
+  const toggledOff = { ...full, toggles: { ...full.toggles, state: false } };
+  assert.equal(channelAllowed("panelIndicator", toggledOff), false);
+  for (const event of ["streaming", "idle", "thinking"] as const) {
+    assert.ok(!allowedChannels(event, toggledOff).includes("panelIndicator"));
+  }
 });

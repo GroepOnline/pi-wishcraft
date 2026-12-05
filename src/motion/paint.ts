@@ -26,6 +26,7 @@ import type {
 } from "./types.ts";
 import { DEFAULT_MOTION_POLICY, KEYWORD_BURST_MS, KEYWORD_BURST_SPEED, PAINT_TICK_MS } from "./types.ts";
 import type { MotionScheduler } from "./scheduler.ts";
+import { FRAME_MS, fpsOverride, frameMsForFps } from "./design.ts";
 
 export const NONE_PAINT = { kind: "none" } as const satisfies MotionPaint;
 
@@ -147,6 +148,12 @@ export interface PowerlinePaintOptions {
 
 const CONSUMER_ID = "powerline-paint";
 
+/** Paint cadence: the active frame budget, or the configured FPS override. */
+function paintFrameMs(): number {
+  const fps = fpsOverride();
+  return fps === null ? FRAME_MS.active : frameMsForFps(fps);
+}
+
 export function createPowerlinePaint(
   opts: PowerlinePaintOptions,
 ): PowerlinePaint {
@@ -175,6 +182,10 @@ export function createPowerlinePaint(
         id: CONSUMER_ID,
         channel: "signal",
         intervalMs: PAINT_TICK_MS,
+        // Paint on the same frame budget as the rail it sits beside: a
+        // shimmer at a different cadence reads as a different instrument,
+        // and `WISHCRAFT_MOTION_FPS` has to move both together.
+        frameMs: paintFrameMs(),
         // The lease only needs to exist: the scheduler drives the repaint.
         onTick: () => undefined,
       });

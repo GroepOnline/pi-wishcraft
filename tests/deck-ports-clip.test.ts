@@ -45,6 +45,7 @@ function snapshotWith(overrides: Partial<DeckSessionSnapshot> = {}): DeckSession
     queueCount: 0,
     ideaCount: 0,
     skillsTotal: 4,
+    skillsFlagged: 0,
     skillsWarnings: 0,
     policyEnabled: true,
     policyRuleCount: 3,

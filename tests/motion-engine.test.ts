@@ -179,8 +179,8 @@ test("cadence stays inside the documented bands", () => {
 
 test("idle without an ambient consumer is 0 FPS", () => {
   assert.equal(targetFps(DEFAULT_MOTION_POLICY, ["ambient"], []), 0);
-  assert.equal(targetFps(DEFAULT_MOTION_POLICY, ["ambient"], ["ambient"]), 6);
-  assert.equal(targetFps(DEFAULT_MOTION_POLICY, ["signal"], ["signal"]), 12);
+  assert.equal(targetFps(DEFAULT_MOTION_POLICY, ["ambient"], ["ambient"]), 8);
+  assert.equal(targetFps(DEFAULT_MOTION_POLICY, ["signal"], ["signal"]), 30);
 });
 
 test("scheduler stays stopped until a consumer subscribes", () => {
@@ -253,6 +253,9 @@ test("finite motions release themselves after maxTicks", () => {
   h.advance(100);
   h.fire();
 
+  assert.equal(done, false, "the final frame holds one paint before settling");
+  h.advance(75);
+  h.fire();
   assert.equal(done, true);
   assert.equal(h.scheduler.activeCount, 0);
   assert.equal(h.scheduler.running, false);

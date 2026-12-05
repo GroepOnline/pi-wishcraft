@@ -22,7 +22,7 @@ The render pipeline is a pure, acyclic chain:
 
 ### Motion & Signal
 
-The motion engine (`src/motion/*`) defines a catalog of animations (`src/motion/catalog.ts`), a centralized scheduler (`src/motion/scheduler.ts`), and an accessibility policy (`src/motion/policy.ts`). The Signal controller (`src/signal/controller.ts`) leases one motion consumer per runtime event and manages the lifecycle of rendered signals on the status-line rail.
+The motion engine (`src/motion/*`) defines a catalog of animations (`src/motion/catalog.ts`), a design-token and easing layer (`src/motion/design.ts`), a centralized two-cadence scheduler (`src/motion/scheduler.ts`), and an accessibility policy (`src/motion/policy.ts`). The Signal controller (`src/signal/controller.ts`) leases one motion consumer per runtime event and manages the lifecycle of rendered signals on the status-line rail.
 
 ### Leaf Domains
 
@@ -59,7 +59,7 @@ Cycles are only half the rule — the other half is that `src/extension/` leaves
 | `src/config/` | Powerline config parsing, presets, settings registry, tokens |
 | `src/segments/` | Segment registry and builtin renderers (core, system, usage, custom) |
 | `src/theme/` | Colors, icons, separators, token mapping |
-| `src/render/` | Paint primitives, v2 adapter, layout, motion-rail |
+| `src/render/` | Paint primitives, v2 adapter, layout, motion-rail (+ `rail-wake`, `rail-palette`, `rail-gestures`) |
 | `src/motion/` | Motion catalog, scheduler, policy, types, gallery, composer |
 | `src/signal/` | Signal controller and event dispatching |
 | `src/welcome/` | Welcome overlay, renderer, art, layout |
