@@ -8,6 +8,8 @@ import { createDeckComponent } from "../src/extension/ui/deck/component.ts";
 import { deckFooter } from "../src/extension/ui/deck/render.ts";
 import type { DeckNavState } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { MotionScheduler } from "../src/motion/scheduler.ts";
+import { DEFAULT_MOTION_POLICY, type MotionPolicy } from "../src/motion/types.ts";
 
 const DOWN = "[B";
 const UP = "[A";
@@ -18,9 +20,14 @@ const TAB = "	";
 const theme = {
   fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
+  inverse: (text: string) => text,
 };
 
-function makeHarness(initialRoute: any) {
+function makeHarness(
+  initialRoute: any,
+  motionPolicy = DEFAULT_MOTION_POLICY,
+  motionScheduler?: MotionScheduler,
+) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
   mkdirSync(join(cwd, ".pi", "skills", "demo"), { recursive: true });
   writeFileSync(
@@ -44,7 +51,8 @@ function makeHarness(initialRoute: any) {
     shellSession: null,
     bashModeActive: false,
     lastUserPrompt: null,
-    motionPolicy: { level: "full" },
+    motionPolicy,
+    motionScheduler,
   };
   let closed = false;
   const component = createDeckComponent(rt, ctx, initialRoute, theme as never, () => {
@@ -53,6 +61,40 @@ function makeHarness(initialRoute: any) {
   const frame = () => component.render(96).join("\n");
   return { component, frame, closed: () => closed };
 }
+
+test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const scheduler = new MotionScheduler({ requestRender() {} });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policies: MotionPolicy[] = [
+    { ...DEFAULT_MOTION_POLICY, level: "off" },
+    { ...DEFAULT_MOTION_POLICY, screenReader: true },
+    { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles, state: false } },
+  ];
+  for (const policy of policies) {
+    const h = makeHarness("hearth", policy, scheduler);
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    h.component.handleInput(DOWN);
+    assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
+    assert.equal(subscribe.mock.callCount(), 0);
+    assert.equal(scheduler.running, false);
+    h.component.dispose();
+  }
+
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    assert.equal(scheduler.activeCount, 1, "enabled live route leases frames");
+    h.component.handleInput(LEFT);
+    assert.equal(scheduler.activeCount, 2, "input adds a gesture lease");
+    assert.doesNotMatch(h.frame(), /ACTIVE ROUTE: HEARTH/, "entrance starts animated");
+    policy.screenReader = true;
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    assert.equal(scheduler.activeCount, 0, "disabling motion releases existing leases");
+  } finally {
+    h.component.dispose();
+  }
+});
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
  *  a fixed row index would go stale as soon as it scrolls. */

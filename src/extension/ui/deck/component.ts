@@ -118,6 +118,8 @@ export function createDeckComponent(
     invalidate() {},
     render(width: number) {
       const now = Date.now();
+      const canAnimate = frames.canAnimate;
+      if (!canAnimate) frames.release();
       return renderDeckFrame(
         theme,
         width,
@@ -126,7 +128,7 @@ export function createDeckComponent(
         rt.resolvedShortcuts,
         composer,
         now,
-        frames.canAnimate ? deckAnimFrame(anim, now) : null,
+        canAnimate ? deckAnimFrame(anim, now) : deckAnimFrame(null, 0),
       );
     },
     handleInput(data: string) {
