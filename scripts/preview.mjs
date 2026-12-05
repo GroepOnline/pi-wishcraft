@@ -296,7 +296,7 @@ function deckFrame(t, theme) {
 
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
 function hearthFrame(t, theme) {
-  const outRate = Math.round(70 * (0.5 + 0.5 * Math.sin(t / 1100)));
+  const outRate = Math.round(70 * (0.5 + 0.5 * Math.sin(t / 1000)));
   const state = { ...nav, route: "hearth", selectedNav: DECK_ROUTES.indexOf("hearth") };
   const live = {
     ...snapshot,

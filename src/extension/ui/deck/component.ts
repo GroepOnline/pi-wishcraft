@@ -73,6 +73,9 @@ export function createDeckComponent(
   let composer: ComposerDraft | null = null;
   const frames = createDeckFrames(rt);
   let anim = createDeckAnim(Date.now(), initialRoute);
+  // The initial route never goes through setRoute, so acquire its live lease
+  // here: opening the Deck directly on Hearth must animate too.
+  frames.syncLive(initialRoute);
   const store: NavStore = {
     get: () => state,
     set: (next) => {

@@ -83,6 +83,7 @@ const theme = {
 test("deck exposes thirteen routes", () => {
   assert.equal(DECK_ROUTES.length, 13);
   assert.equal(DECK_ROUTE_DEFS.length, 13);
+  assert.ok(DECK_ROUTE_DEFS.some((route) => route.id === "hearth"), "Hearth is registered");
   // Every route needs a unique jump key so `g <key>` never collides.
   const jumpKeys = DECK_ROUTE_DEFS.map((route) => route.jumpKey);
   assert.equal(new Set(jumpKeys).size, jumpKeys.length);

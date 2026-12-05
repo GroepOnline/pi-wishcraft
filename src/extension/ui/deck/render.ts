@@ -146,7 +146,28 @@ export function renderDeckFrame(
   const footer = fitFooter(deckFooter(state), inner);
   lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
   lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯", auroraFor("bottom")));
-  return lines;
+
+  // The aurora is a ring, not two rails: colour the vertical sides of every
+  // wrapped row with the same drifting field, positioned by row.
+  const rows = lines.length;
+  const sideBorder = border("│");
+  const sideCell = (edge: "left" | "right", position: number): string => {
+    if (!auroraActive(frameDrive, pulse)) return sideBorder;
+    const code = auroraCode(auroraRamp, {
+      position,
+      now: tick,
+      drive: frameDrive,
+      flare: pulse,
+      edge,
+    });
+    return code ? `${code}│\x1b[39m` : sideBorder;
+  };
+  return lines.map((line, row) => {
+    if (!line.startsWith(sideBorder) || !line.endsWith(sideBorder)) return line;
+    const position = rows <= 1 ? 0 : row / (rows - 1);
+    const body = line.slice(sideBorder.length, line.length - sideBorder.length);
+    return `${sideCell("left", position)}${body}${sideCell("right", position)}`;
+  });
 }
 
 /** ~/ for the operator's home directory, so the cwd row stays short. */

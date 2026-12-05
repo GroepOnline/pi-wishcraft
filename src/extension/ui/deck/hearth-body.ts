@@ -40,6 +40,8 @@ const LANTERN_ROWS = 9;
 const EMBER_STEP_MS = 1000 / 24;
 /** How much history a cold field simulates so the first paint already has fire. */
 const EMBER_WARMUP_MS = 2400;
+/** Fixed seed: one Hearth has one fire, and a replayed instant matches it. */
+const EMBER_SEED = 11;
 /** Sparks per second at idle and at a full burst. */
 const EMBER_RATE_IDLE = 2;
 const EMBER_RATE_FULL = 44;
@@ -70,7 +72,6 @@ function fieldAt(
   dotWidth: number,
   dotHeight: number,
   drive: number,
-  seed = 11,
 ): EmberField {
   const rate = EMBER_RATE_IDLE + (EMBER_RATE_FULL - EMBER_RATE_IDLE) * drive;
   const options = {
@@ -92,7 +93,7 @@ function fieldAt(
   if (rewind) {
     // Cold start (or a reel playing backwards): simulate the warm-up window so
     // the first frame is a fire that has been burning, not an empty box.
-    let field = createEmberField(seed);
+    let field = createEmberField(EMBER_SEED);
     let at = now - EMBER_WARMUP_MS;
     for (let guard = 0; guard < 240 && at < now; guard++) {
       field = stepEmbers(field, { ...options, dtMs: Math.min(EMBER_STEP_MS, now - at) });
@@ -102,14 +103,13 @@ function fieldAt(
     return field;
   }
   let field = current.field;
-  let at = current.lastAt;
-  // Cap the catch-up so a long pause does not spend a second integrating.
-  const from = Math.max(at, now - EMBER_WARMUP_MS);
+  // Cap the catch-up to the warm-up window: after a long pause the fire is
+  // rebuilt from the recent past instead of integrating every missed step.
+  let at = Math.max(current.lastAt, now - EMBER_WARMUP_MS);
   for (let guard = 0; guard < 240 && at < now; guard++) {
     field = stepEmbers(field, { ...options, dtMs: Math.min(EMBER_STEP_MS, now - at) });
     at += EMBER_STEP_MS;
   }
-  void from;
   runtime = { field, lastAt: now, dotWidth, dotHeight };
   return field;
 }
