@@ -27,7 +27,8 @@ const NAMED_TOKENS = {
   warning: "#fb923c", error: "#f87171", success: "#4ade80",
   background: "#0f172a", borderMuted: "#334155", borderAccent: "#f59e0b",
 };
-const presetTokens = getStructuralPreset("lanternwake").tokens ?? {};
+const lanternwake = getStructuralPreset("lanternwake");
+const presetTokens = lanternwake.tokens ?? {};
 const roleTokens = {
   accent: presetTokens.primary ?? presetTokens.accent,
   text: presetTokens.text,
@@ -119,7 +120,8 @@ function signalLine(width) {
   signal.lastTickAt = 1200 - 8 * 62;
   signal.startedAt = 1200 - 8 * 62;
   return renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
-    separatorStyle: "slash", signal: getStructuralPreset("lanternwake").signal,
+    separatorStyle: "slash", signal: lanternwake.signal,
+    motionTokens: lanternwake.tokens,
     ascii: width < 72, now: 1200,
   }).topContent;
 }

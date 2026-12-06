@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createSignalRuntime } from "../src/signal/controller.ts";
+import { renderActivity } from "../src/render/motion-rail.ts";
+import { getStructuralPreset } from "../src/config/structural-presets.ts";
+import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
+import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
+import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
+import { stripAnsi } from "./helpers/strip-ansi.ts";
+
+const theme = {
+  fg: (_color: string, text: string) => text,
+  bold: (text: string) => text,
+  inverse: (text: string) => text,
+};
+
+function cinemaFixture(): { snapshot: DeckSessionSnapshot; state: DeckNavState } {
+  const beats: CinemaBeat[] = [
+    { at: 0, kind: "turn", label: "turn 1", intensity: 0.3 },
+    { at: 500, kind: "stream", label: "streaming burst", intensity: 0.55 },
+    { at: 1_000, kind: "tool", label: "tool read_file", intensity: 0.9 },
+    { at: 1_500, kind: "motion", label: "blocked", intensity: 0.9 },
+    { at: 2_000, kind: "motion", label: "turn complete", intensity: 0.5 },
+  ];
+  const cinema = beats.reduce(recordBeat, createCinemaBuffer());
+  return {
+    snapshot: {
+      modelLabel: "swe-2.1",
+      branchLabel: "main",
+      contextPercent: 47,
+      contextTokens: 94_000,
+      contextWindow: 200_000,
+      signalActivity: "streaming",
+      signalMotion: "ember-relay",
+      queueCount: 0,
+      ideaCount: 0,
+      skillsTotal: 0,
+      skillsWarnings: 0,
+      skillsFlagged: 0,
+      policyEnabled: true,
+      policyRuleCount: 0,
+      shellName: null,
+      shellCwd: null,
+      shellRunning: false,
+      bashModeActive: false,
+      appearanceBase: "lanternwake",
+      recentActivity: [],
+      nextIntent: null,
+      motionLevel: "full",
+      policySummary: "motion full",
+      cinema,
+      usage: { input: 0, output: 0, cacheRead: 0, cost: 0 },
+      skills: [],
+      ideas: [],
+      guardrailRules: [],
+    },
+    state: {
+      route: "cinema",
+      selectedNav: 0,
+      searchOpen: false,
+      searchQuery: "",
+      pendingJump: null,
+      selectedAppearance: 0,
+      selectedMotion: 0,
+      selectedSkill: 0,
+      selectedIdea: 0,
+      selectedCinema: 2,
+      cinemaAnchorAt: 1_000,
+      composerOpen: false,
+      composerField: 0,
+      assignEvent: "streaming",
+      skillCreate: false,
+      skillCreateName: "",
+      skillWizard: null,
+      navMode: false,
+    },
+  };
+}
+
+test("operator idle is quiet, readable, and independent of the ambient tick", () => {
+  const signal = createSignalRuntime(0);
+  const spec = getStructuralPreset("lanternwake").signal;
+  signal.tick = 0;
+  const first = stripAnsi(renderActivity(signal, spec, false, 80));
+  signal.tick = 48;
+  assert.equal(stripAnsi(renderActivity(signal, spec, false, 80)), first);
+  assert.equal(first, "ready  ·····");
+  assert.equal(stripAnsi(renderActivity(signal, spec, true, 80)), "ready  .....");
+});
+
+test("operator blocked state uses one semantic bang head", () => {
+  const signal = createSignalRuntime(0);
+  Object.assign(signal, {
+    active: true,
+    event: "policy.deny" as const,
+    motionId: "ember-relay",
+    activity: "blocked",
+    tick: 2,
+  });
+  const rail = stripAnsi(renderActivity(signal, getStructuralPreset("lanternwake").signal, false, 80));
+  assert.match(rail, /^blocked\s+[-━=]+![·─]+$/);
+  assert.equal((rail.match(/!/g) ?? []).length, 1);
+});
+
+test("operator beam consumes exact structural hot, trail, and dim colors", () => {
+  const signal = createSignalRuntime(0);
+  Object.assign(signal, {
+    active: true,
+    event: "streaming",
+    motionId: "ember-relay",
+    activity: "streaming",
+    tick: 2,
+  });
+  const rendered = renderActivity(
+    signal,
+    getStructuralPreset("lanternwake").signal,
+    false,
+    80,
+    0,
+    {
+      text: "#f8fafc",
+      textMuted: "#94a3b8",
+      motionHot: "#fbbf24",
+      motionTrail: "#92400e",
+      motionDim: "#78350f",
+    },
+  );
+  assert.match(rendered, /\x1b\[38;2;251;191;36m╸/);
+  assert.match(rendered, /\x1b\[38;2;146;64;14m[━─]/);
+  assert.match(rendered, /\x1b\[38;2;120;53;15m·/);
+});
+
+test("cinema timeline is proportional, causal, ASCII-legible, and static", () => {
+  const { snapshot, state } = cinemaFixture();
+  const render = () => cinemaLines(snapshot, state, 50, theme as never).map(stripAnsi);
+  const lines = render();
+  const timeline = lines[2] ?? "";
+  assert.equal(timeline.length, 50);
+  for (const glyph of ["T", "s", "t", "!", "*"]) {
+    assert.notEqual(timeline.indexOf(glyph), -1, `${glyph} marker missing from ${timeline}`);
+  }
+  assert.ok(timeline.indexOf("T") < timeline.indexOf("s"));
+  assert.ok(timeline.indexOf("s") < timeline.indexOf("t"));
+  assert.ok(timeline.indexOf("t") < timeline.indexOf("!"));
+  assert.ok(timeline.indexOf("!") < timeline.indexOf("*"));
+  assert.equal(timeline.at(-1), "*", "the newest completion sits on the live edge");
+  assert.doesNotMatch(timeline, /[\u2800-\u28ff▁▂▃▄▅▆▇█]/, "not a braille amplitude equalizer");
+  assert.match(lines[3] ?? "", /\^/);
+  assert.match(lines[4] ?? "", /tool read_file · intensity 90%/);
+  assert.deepEqual(render(), lines, "reduced-motion/static output is deterministic");
+});

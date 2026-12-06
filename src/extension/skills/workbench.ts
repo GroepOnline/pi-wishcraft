@@ -245,7 +245,7 @@ export function renderSkillWorkflow(skill: WorkbenchSkill): string[] {
 export function renderSkillWizard(theme: Theme, width: number, state: SkillWizardState): string[] {
   const title = theme.fg(
     "accent",
-    `NEW SKILL WIZARD · step ${wizardStepIndex(state.step) + 1}/${WIZARD_STEPS.length}`,
+    `New skill wizard · step ${wizardStepIndex(state.step) + 1}/${WIZARD_STEPS.length}`,
   );
   const lines = [
     title,

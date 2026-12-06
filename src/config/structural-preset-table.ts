@@ -43,9 +43,9 @@ export const STRUCTURAL_PRESETS: Record<StructuralPresetName, StructuralPresetDe
     }),
     chrome: ROUNDED_CHROME,
     signal: {
-      layout: "fluid",
-      separators: { left: "━╾", right: "╼━", subLeft: "✦", subRight: "✦" },
-      caps: { leftOpen: "◇", leftClose: "◇", rightOpen: "✦", rightClose: "✦" },
+      layout: "operator",
+      separators: { left: "", right: "" },
+      caps: {},
       animation: "ember-relay",
     },
     motion: motion("ember-relay"),

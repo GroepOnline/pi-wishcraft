@@ -118,12 +118,13 @@ export function getResponsiveLayout(
     ascii: prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
     layout: config.layout,
     disabledSegments: config.disabledSegments,
+    motionTokens: appearance.tokens,
   };
   const parts = buildStatusLineParts(segmentCtx, presetDef, options);
   rt.layoutParts = { parts, options };
   rt.lastLayoutResult = composeStatusLine(
     parts,
-    renderActivity(rt.signal, options.signal, options.ascii, width),
+    renderActivity(rt.signal, options.signal, options.ascii, width, now, options.motionTokens),
     width,
     options,
   );

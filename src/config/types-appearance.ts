@@ -114,6 +114,7 @@ export interface ChromeSpec {
 }
 
 export type SignalLayout =
+  | "operator"
   | "standard"
   | "capsule"
   | "woven"

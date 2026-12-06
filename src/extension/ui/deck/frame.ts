@@ -20,7 +20,7 @@ export const MAX_CENTER_ROWS = 16;
 export const MAX_RAIL_ROWS = 16;
 
 /** Below this inner width the Deck drops the rail instead of colliding. */
-export const RAIL_MIN_INNER = 76;
+export const RAIL_MIN_INNER = 88;
 
 /** Width of the travelling highlight that marks a route change. */
 const SWEEP_SEGMENT = 7;

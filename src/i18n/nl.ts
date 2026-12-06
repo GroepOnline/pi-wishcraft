@@ -151,6 +151,7 @@ export const NL: Record<string, string> = {
 
   // ── Deck chrome ─────────────────────────────────────────────────────────
   "deck.nav": "NAVIGATIE",
+  "deck.focus": "focus",
   "deck.activeRoute": "ACTIEVE ROUTE: {route}",
   "deck.home.currentSession": "HUIDIGE SESSIE",
   "deck.home.nextIntent": "VOLGENDE STAP",
@@ -262,8 +263,10 @@ export const NL: Record<string, string> = {
   "deck.cinema.desc": "Speel de sessie tot nu toe terug als een film die je kunt scrubben",
   "deck.cinema.header": "{beats} beats · {span}",
   "deck.cinema.empty": "Nog geen beats — deze sessie heeft nog niets om terug te spelen.",
-  "deck.cinema.playhead": "{clock} · {label} · {pct}%",
-  "deck.cinema.reel": "LAATSTE BEATS",
+  "deck.cinema.playhead": "{clock} · {label} · intensiteit {pct}%",
+  "deck.cinema.timelineLegend": "T beurt · s stream · t tool · i idle · ! geblokkeerd · * klaar · ^ scrub · | live",
+  "deck.cinema.timelineLegendCompact": "T beurt · s stream · t tool · i idle · ! blokkade · * klaar",
+  "deck.cinema.reel": "Laatste beats",
   "deck.cinema.kindTool": "tool",
   "deck.cinema.kindTurn": "turn",
   "deck.cinema.kindStream": "stream",

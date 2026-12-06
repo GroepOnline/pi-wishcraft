@@ -125,8 +125,8 @@ test("renderDeckFrame draws a single continuous outer frame", () => {
   assert.ok(lines[0]?.includes("╭"));
   assert.ok(lines.at(-1)?.includes("╯"));
   assert.ok(lines.some((line) => line.includes("GPT-5.6")));
-  assert.ok(lines.some((line) => line.includes("NEXT INTENT")));
-  assert.ok(lines.some((line) => line.includes("ACTIVITY")));
+  assert.ok(lines.some((line) => line.includes("Next intent")));
+  assert.ok(lines.some((line) => line.includes("Activity")));
 });
 
 test("home route shows context bar without raw cost counters", () => {
@@ -146,7 +146,7 @@ test("signal route names the three lanes", () => {
     DEFAULT_SHORTCUTS,
   );
   const body = lines.join("\n");
-  assert.match(body, /THREE LANES/);
+  assert.match(body, /Signal lanes/);
   assert.match(body, /Identity · Activity · Context/);
   assert.match(body, /Lanternwake/);
 });
@@ -234,7 +234,7 @@ test("skills create mode shows the inline name wizard", () => {
     DEFAULT_SHORTCUTS,
   );
   const body = lines.join("\n");
-  assert.match(body, /NEW SKILL/);
+  assert.match(body, /New skill/);
   assert.match(body, /lantern/);
 });
 
@@ -247,7 +247,7 @@ test("skills route renders the workbench list", () => {
     DEFAULT_SHORTCUTS,
   );
   const body = lines.join("\n");
-  assert.match(body, /WORKBENCH/);
+  assert.match(body, /Workbench/);
   assert.match(body, /wishcraft-tui/);
 });
 
@@ -274,7 +274,7 @@ test("skills wizard renders inside the deck", () => {
     DEFAULT_SHORTCUTS,
   );
   const body = lines.join("\n");
-  assert.match(body, /NEW SKILL WIZARD/);
+  assert.match(body, /New skill wizard/);
   assert.match(body, /lantern/);
 });
 
@@ -364,10 +364,10 @@ test("the cinema route replays the reel as a scrubbable band", () => {
   );
   const body = stripAnsi(lines.join("\n"));
   assert.match(body, /5 beats/);
-  assert.match(body, /LAST BEATS/);
-  assert.match(body, /→/);
+  assert.match(body, /Last beats/);
+  assert.match(body, /›/);
   assert.match(body, /tool read_file/);
-  assert.match(body, /▲/);
+  assert.match(body, /\^/);
   for (const line of lines) {
     assert.equal(visibleWidth(line), 100, `a 100-column cinema frame line is ${visibleWidth(line)} wide`);
   }
@@ -404,7 +404,7 @@ test("scrubbing moves the playhead without touching the reel", () => {
   const first = render(0);
   const last = render(cinemaBeats.length - 1);
   assert.notEqual(first.join("\n"), last.join("\n"), "the playhead is not frozen");
-  const markerRow = (lines: string[]) => lines.findIndex((line) => line.includes("▲"));
+  const markerRow = (lines: string[]) => lines.findIndex((line) => line.includes("^"));
   const captionFor = (lines: string[]) => lines[markerRow(lines) + 1] ?? "";
   assert.match(captionFor(first), /turn 1/);
   assert.match(captionFor(last), /turn complete/);
@@ -443,7 +443,7 @@ test("the cinema caption describes the selected beat when timestamps tie", () =>
     null,
     5_000,
   ).map((line) => stripAnsi(line));
-  const marker = lines.findIndex((line) => line.includes("▲"));
+  const marker = lines.findIndex((line) => line.includes("^"));
   assert.match(lines[marker + 1] ?? "", /tool read_file/, "the caption follows the highlighted row");
 });
 
@@ -460,7 +460,7 @@ test("an empty cinema says so instead of drawing a lie", () => {
     ).join("\n"),
   );
   assert.match(body, /No beats yet/);
-  assert.doesNotMatch(body, /LAST BEATS/);
+  assert.doesNotMatch(body, /Last beats/);
 });
 
 test("the hearth route burns inside the frame at every width", () => {
@@ -478,7 +478,7 @@ test("the hearth route burns inside the frame at every width", () => {
       assert.equal(visibleWidth(line), width, `a ${width}-column frame line is ${visibleWidth(line)} wide`);
     }
     const text = stripAnsi(lines.join("\n"));
-    assert.match(text, /ACTIVE ROUTE: HEARTH/);
+    assert.match(text, /Active route: Hearth/);
     assert.match(text, /fire \d+%/);
   }
 });

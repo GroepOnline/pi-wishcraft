@@ -20,6 +20,7 @@ import type {
   StatusLineLayout,
   StatusLineSegmentId,
   StatusLineSeparatorStyle,
+  WishcraftTokens,
 } from "../config/types.ts";
 import { mergeSegmentsWithCustomItems } from "../config/powerline-config.ts";
 import { renderSegment } from "../segments/index.ts";
@@ -45,6 +46,8 @@ export interface StatusLineV2Options {
   /** Clock reading for the rail. Defaults to the wall clock; tests and the
    * preview lab drive it explicitly so frames are reproducible. */
   now?: number;
+  /** Structural motion colors for the operator beam. */
+  motionTokens?: Partial<Pick<WishcraftTokens, "text" | "textMuted" | "motionHot" | "motionTrail" | "motionDim">>;
 }
 
 const ANSI_CONTROL_RE =
@@ -185,6 +188,6 @@ export function renderStatusLineV2(
   options: StatusLineV2Options,
 ): { topContent: string; secondaryContent: string } {
   const parts = buildStatusLineParts(ctx, preset, options);
-  const rail = renderActivity(runtime, options.signal, options.ascii, width, options.now);
+  const rail = renderActivity(runtime, options.signal, options.ascii, width, options.now, options.motionTokens);
   return composeStatusLine(parts, rail, width, options);
 }

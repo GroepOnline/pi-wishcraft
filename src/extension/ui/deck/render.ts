@@ -56,10 +56,10 @@ function routeTitle(route: DeckRoute): string {
   return localizedRouteDefs().find((entry) => entry.id === route)?.label ?? "Home";
 }
 
-/** "ACTIVE ROUTE: HOME" → localised heading for the center pane. */
+/** Localised sentence-case heading for the center pane. */
 function routeHeading(route: DeckRoute): string {
-  return tr("deck.activeRoute", "ACTIVE ROUTE: {route}", {
-    route: routeTitle(route).toUpperCase(),
+  return tr("deck.activeRoute", "Active route: {route}", {
+    route: routeTitle(route),
   });
 }
 
@@ -83,7 +83,8 @@ export function renderDeckFrame(
   // Three columns need room to breathe; below this the rail would collide with
   // the center pane, so a narrow terminal gets nav + body only.
   const showRail = inner >= RAIL_MIN_INNER;
-  const leftW = Math.max(14, Math.floor(inner * 0.18));
+  const showNav = inner >= 62;
+  const leftW = showNav ? Math.max(18, Math.floor(inner * 0.18)) : 0;
   const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
   const centerW = Math.max(20, inner - leftW - rightW - (showRail ? 4 : 2));
 
@@ -115,7 +116,9 @@ export function renderDeckFrame(
   lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
   lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤", auroraFor("top")));
 
-  const nav = navLines(snapshot, state, theme, leftW, state.navMode, pulse);
+  const nav = showNav
+    ? navLines(snapshot, state, theme, leftW, state.navMode, pulse)
+    : [];
   const center = clipBody(
     centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
     MAX_CENTER_ROWS,
@@ -146,7 +149,7 @@ export function renderDeckFrame(
     const rightCol = showRail
       ? ` ${reveal(padCol(right[i] ?? "", rightW), railReveal, rightW)}`
       : "";
-    lines.push(wrap(`${left} ${mid}${rightCol}`));
+    lines.push(wrap(showNav ? ` ${left} ${mid}${rightCol}` : ` ${mid}${rightCol}`));
   }
 
   lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
@@ -186,14 +189,13 @@ function navLines(
   focused: boolean,
   pulse = 0,
 ): string[] {
-  // Focus marker: ◉ = ↑↓ walks this column, ○ = ↑↓ moves the center list.
-  // Without this the cursor appears to "go right" on ↓ while list-focused.
+  // Focus is explicit text; the single › marker means the active route.
+  const navTitle = focused
+    ? `${tr("deck.nav", "Navigation")} · ${tr("deck.focus", "focus")}`
+    : tr("deck.nav", "Navigation");
   const header = focused
-    ? theme.fg(
-        "accent",
-        theme.bold(`◉ ${tr("deck.nav", "NAVIGATION")}`),
-      )
-    : theme.fg("muted", `○ ${tr("deck.nav", "NAVIGATION")}`);
+    ? theme.fg("accent", theme.bold(navTitle))
+    : theme.fg("muted", navTitle);
   const lines: string[] = [header];
   for (const route of localizedRouteDefs()) {
     // One breath between "what the session holds" and "how it looks".
@@ -201,7 +203,7 @@ function navLines(
     const active = route.id === state.route;
     // Confirm feedback: the active marker flashes in reverse for one beat, so
     // a keypress registers even when the pane's content does not change.
-    const markerGlyph = active ? "◉" : "◇";
+    const markerGlyph = active ? "›" : " ";
     // Inverse without padding: the pulse has to read as a flash, not as the
     // label jumping two columns to the right and back for one beat.
     const marker = active && pulse > 0.45
@@ -231,9 +233,12 @@ function centerRouteBody(
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
+  const heading = listFocused
+    ? `${routeHeading(state.route)} · ${tr("deck.focus", "focus")}`
+    : routeHeading(state.route);
   const title = listFocused
-    ? theme.fg("accent", theme.bold(`◉ ${routeHeading(state.route)}`))
-    : theme.fg("muted", `○ ${routeHeading(state.route)}`);
+    ? theme.fg("accent", theme.bold(heading))
+    : theme.fg("muted", heading);
   const body: string[] = [title, ""];
   switch (state.route) {
     case "home":
@@ -246,7 +251,7 @@ function centerRouteBody(
       body.push(...cinemaLines(snapshot, state, width, theme));
       break;
     case "signal":
-      body.push("THREE LANES");
+      body.push("Signal lanes");
       body.push("Identity · Activity · Context");
       body.push(`Layout ${config.preset} · placement ${config.placement}`);
       body.push(
@@ -265,7 +270,7 @@ function centerRouteBody(
       body.push(...guardrailLines(snapshot, theme));
       break;
     case "shell": {
-      body.push(sectionRule(theme, tr("deck.shell.mode", "BASH MODE"), width));
+      body.push(sectionRule(theme, tr("deck.shell.mode", "Bash mode"), width));
       body.push(
         field(
           theme,
@@ -303,7 +308,7 @@ function centerRouteBody(
         ),
       );
       body.push("");
-      body.push(sectionRule(theme, tr("deck.shell.keys", "KEYS"), width));
+      body.push(sectionRule(theme, tr("deck.shell.keys", "Keys"), width));
       body.push(field(theme, "!", tr("deck.home.keyBash", "bash command"), width, 12));
       body.push(field(theme, "/bash-mode", tr("deck.shell.toggle", "toggle the session"), width, 12));
       break;
@@ -311,7 +316,7 @@ function centerRouteBody(
     case "usage": {
       const tone = contextColor(snapshot.contextPercent);
       const barWidth = Math.max(6, Math.min(16, width - 26));
-      body.push(sectionRule(theme, tr("deck.usage.context", "CONTEXT"), width));
+      body.push(sectionRule(theme, tr("deck.usage.context", "Context"), width));
       body.push(
         field(
           theme,
@@ -321,7 +326,7 @@ function centerRouteBody(
         ),
       );
       body.push("");
-      body.push(sectionRule(theme, tr("deck.usage.tokens", "TOKENS"), width));
+      body.push(sectionRule(theme, tr("deck.usage.tokens", "Tokens"), width));
       body.push(
         field(theme, tr("deck.usage.input", "in"), formatK(snapshot.usage.input), width),
       );
@@ -359,7 +364,7 @@ function centerRouteBody(
       body.push(...motionGalleryLines(snapshot, state, width, composer, tick));
       break;
     case "shortcuts": {
-      body.push(sectionRule(theme, tr("deck.keys.powerline", "POWERLINE"), width));
+      body.push(sectionRule(theme, tr("deck.keys.powerline", "Powerline"), width));
       const keys: Array<[string, string]> = [
         [shortcuts.menu ?? "alt+p", tr("deck.home.keyDeck", "deck")],
         [shortcuts.info ?? "alt+i", tr("deck.home.keyInfo", "info")],
@@ -374,7 +379,7 @@ function centerRouteBody(
       ];
       for (const [key, label] of keys) body.push(field(theme, key, label, width, 18));
       body.push("");
-      body.push(sectionRule(theme, tr("deck.keys.operator", "OPERATOR"), width));
+      body.push(sectionRule(theme, tr("deck.keys.operator", "Operator"), width));
       const operator: Array<[string, string]> = [
         [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
         ["!", tr("deck.home.keyBash", "bash command")],

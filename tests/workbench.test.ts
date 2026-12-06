@@ -152,7 +152,7 @@ test("workbench list windows around a selection past the first eight skills", ()
 test("workbench renders the inline wizard when open", () => {
   const wizard = applyWizardInput(createSkillWizard(), "a");
   const lines = renderSkillWorkbench(theme as never, 80, [], 0, wizard);
-  assert.match(lines.join("\n"), /NEW SKILL WIZARD/);
+  assert.match(lines.join("\n"), /New skill wizard/);
   assert.match(lines.join("\n"), /Editing: name/);
 });
 

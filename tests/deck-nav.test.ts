@@ -36,7 +36,7 @@ function cinemaFixture() {
 /** The caption line directly under the band's playhead marker. */
 function caption(body: string): string {
   const lines = stripAnsi(body).split("\n");
-  const marker = lines.findIndex((line) => line.includes("▲"));
+  const marker = lines.findIndex((line) => line.includes("^"));
   return marker >= 0 ? (lines[marker + 1] ?? "") : "";
 }
 
@@ -91,9 +91,9 @@ test("Deck opens and navigates settled without leasing frames when panel motion 
   ];
   for (const policy of policies) {
     const h = makeHarness("hearth", policy, scheduler);
-    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    assert.match(h.frame(), /Active route: Hearth/);
     h.component.handleInput(DOWN);
-    assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
+    assert.match(h.frame(), /Active route: Signal/);
     assert.equal(subscribe.mock.callCount(), 0);
     assert.equal(scheduler.running, false);
     h.component.dispose();
@@ -105,9 +105,9 @@ test("Deck opens and navigates settled without leasing frames when panel motion 
     assert.equal(scheduler.activeCount, 2, "enabled live route leases live and opening-gesture frames");
     h.component.handleInput(LEFT);
     assert.equal(scheduler.activeCount, 2, "input keeps one gesture lease beside the live lease");
-    assert.doesNotMatch(h.frame(), /ACTIVE ROUTE: HEARTH/, "entrance starts animated");
+    assert.doesNotMatch(h.frame(), /Active route: Hearth/, "entrance starts animated");
     policy.screenReader = true;
-    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    assert.match(h.frame(), /Active route: Hearth/);
     assert.equal(scheduler.activeCount, 0, "disabling motion releases existing leases");
   } finally {
     h.component.dispose();
@@ -128,37 +128,37 @@ function appearanceCursorName(body: string): string {
 
 test("↓ on home walks the nav routes (never sideways)", () => {
   const h = makeHarness("home");
-  assert.match(h.frame(), /ACTIVE ROUTE: HOME/);
+  assert.match(h.frame(), /Active route: Home/);
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+  assert.match(h.frame(), /Active route: Hearth/);
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
+  assert.match(h.frame(), /Active route: Signal/);
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: SKILLS/);
+  assert.match(h.frame(), /Active route: Skills/);
 });
 
-test("← focuses nav (visible ◉), ↓ then walks routes, → returns to list", () => {
+test("← focuses nav with explicit text, ↓ then walks routes, → returns to list", () => {
   const h = makeHarness("skills");
   // List has focus: ↓ moves the skill cursor, nav stays on skills.
-  assert.match(h.frame(), /◉ ACTIVE ROUTE: SKILLS/);
+  assert.match(h.frame(), /Active route: Skills · focus/);
   h.component.handleInput(LEFT);
   let body = h.frame();
-  assert.match(body, /◉ NAVIGATION/);
-  assert.match(body, /○ ACTIVE ROUTE: SKILLS/);
+  assert.match(body, /Navigation · focus/);
+  assert.match(body, /Active route: Skills/);
   h.component.handleInput(DOWN);
   body = h.frame();
-  assert.match(body, /ACTIVE ROUTE: IDEAS/);
+  assert.match(body, /Active route: Ideas/);
   // → drops back into the list pane.
   h.component.handleInput(RIGHT);
   body = h.frame();
-  assert.match(body, /◉ ACTIVE ROUTE: IDEAS/);
-  assert.match(body, /○ NAVIGATION/);
+  assert.match(body, /Active route: Ideas · focus/);
+  assert.doesNotMatch(body, /Navigation · focus/);
 });
 
 test("tab also focuses nav; footer advertises the focus model", () => {
   const h = makeHarness("motion");
   h.component.handleInput(TAB);
-  assert.match(h.frame(), /◉ NAVIGATION/);
+  assert.match(h.frame(), /Navigation · focus/);
   const navFooter = deckFooter({
     route: "motion",
     navMode: true,
@@ -178,13 +178,13 @@ test("↓ walking nav never hands focus to a route list", () => {
   // The skills list must not steal ↓ from the nav walk: the route cursor
   // keeps going DOWN the left column instead of jumping into the center.
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: IDEAS/);
-  assert.match(h.frame(), /◉ NAVIGATION/);
+  assert.match(h.frame(), /Active route: Ideas/);
+  assert.match(h.frame(), /Navigation · focus/);
   // → then enters the list explicitly, ↓ drives the skill cursor.
   h.component.handleInput(RIGHT);
   const body = h.frame();
-  assert.match(body, /◉ ACTIVE ROUTE: IDEAS/);
-  assert.match(body, /○ NAVIGATION/);
+  assert.match(body, /Active route: Ideas · focus/);
+  assert.doesNotMatch(body, /Navigation · focus/);
 });
 
 test("↓ walks past Ideas even with an empty idea list", () => {
@@ -192,14 +192,14 @@ test("↓ walks past Ideas even with an empty idea list", () => {
   // Empty queue (0 ideas): ↓ used to be swallowed here, stranding the
   // cursor on Ideas — neither list movement nor nav walk worked.
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: GUARDRAILS/);
+  assert.match(h.frame(), /Active route: Guardrails/);
   // Nav mode with arrows keeps walking past Ideas too.
   const h2 = makeHarness("ideas");
   h2.component.handleInput(LEFT); // focus nav
   h2.component.handleInput(DOWN);
-  assert.match(h2.frame(), /ACTIVE ROUTE: GUARDRAILS/);
+  assert.match(h2.frame(), /Active route: Guardrails/);
   h2.component.handleInput(UP);
-  assert.match(h2.frame(), /ACTIVE ROUTE: IDEAS/);
+  assert.match(h2.frame(), /Active route: Ideas/);
 });
 
 test("↑↓ moves the appearance cursor and clamps at the ends", () => {

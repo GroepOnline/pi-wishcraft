@@ -210,8 +210,8 @@ test("the right rail only spends space on alerts when there is one", () => {
     navState(),
     DEFAULT_SHORTCUTS,
   ).join("\n");
-  assert.doesNotMatch(quiet, /ATTENTION/);
-  assert.match(quiet, /ACTIVITY/);
+  assert.doesNotMatch(quiet, /Attention/);
+  assert.match(quiet, /Activity/);
 
   const loud = renderDeckFrame(
     theme as never,
@@ -224,11 +224,11 @@ test("the right rail only spends space on alerts when there is one", () => {
     navState(),
     DEFAULT_SHORTCUTS,
   ).join("\n");
-  assert.match(loud, /ATTENTION/);
+  assert.match(loud, /Attention/);
   // The right rail is ~22 columns wide, so match on the surviving prefix.
   assert.match(loud, /guardrails are/);
   assert.match(loud, /context 95%/);
-  // Skill warnings have their own block instead of being repeated in ATTENTION.
+  // Skill warnings have their own block instead of being repeated in Attention.
   assert.equal(loud.match(/! 3 warning/g)?.length, 1);
 });
 
@@ -242,8 +242,8 @@ test("a narrow terminal drops the rail instead of colliding columns", async () =
     DEFAULT_SHORTCUTS,
   );
   const body = narrow.join("\n");
-  assert.doesNotMatch(body, /ACTIVITY|GUARDRAILS/, "rail is gone below the threshold");
-  assert.match(body, /CURRENT SESSION/);
+  assert.doesNotMatch(body, /Activity|Guardrails/, "rail is gone below the threshold");
+  assert.match(body, /Current session/);
   const widths = new Set(narrow.map((line) => visibleWidth(line)));
   assert.equal(widths.size, 1, "narrow frame stays a rectangle");
   // The rail returns as soon as the three columns fit.
@@ -254,5 +254,5 @@ test("a narrow terminal drops the rail instead of colliding columns", async () =
     navState({ route: "home" }),
     DEFAULT_SHORTCUTS,
   ).join("\n");
-  assert.match(wide, /ACTIVITY/);
+  assert.match(wide, /Activity/);
 });

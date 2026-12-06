@@ -25,7 +25,7 @@ import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck
 const theme = {
   fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
-  inverse: (text: string) => `INV(${text})`,
+  inverse: (text: string) => `\x1b[7m${text}\x1b[27m`,
 };
 
 const snapshot: DeckSessionSnapshot = {
@@ -213,7 +213,7 @@ test("key feedback flashes the active route marker", () => {
     620,
     { ...settled, pulse: 0.9, active: true },
   );
-  assert.ok(pulsed.some((line) => line.includes("INV(◉)")), "the marker inverts on a keypress");
+  assert.ok(pulsed.some((line) => line.includes("\x1b[7m›\x1b[27m")), "the marker inverts on a keypress");
   const quiet = renderDeckFrame(
     theme as never,
     100,
@@ -224,22 +224,21 @@ test("key feedback flashes the active route marker", () => {
     620,
     settled,
   );
-  assert.ok(!quiet.some((line) => line.includes("INV(")));
+  assert.ok(!quiet.some((line) => line.includes("\x1b[7m")));
   // The flash must not move the label: an inverse chip with padding made the
   // route name jump two columns to the right for one beat. Measure the nav row
-  // that carries the active route's label, not the first line with a ◉ — the
-  // centre heading ("◉ ACTIVE ROUTE: HOME") also carries one, and comparing
-  // that heading to itself would hide a shifted marker.
+  // that carries the active route's label, not the active route row itself — comparing
+  // the centre heading to itself would hide a shifted marker.
   const homeLabel = localizedRouteDefs().find((def) => def.id === "home")!.label;
   const activeRouteRow = (lines: string[], frame: string): string => {
-    const row = lines.find((text) => text.includes(` ${homeLabel}`));
+    const row = lines
+      .map((text) => text.replace(/\x1b\[[0-9;]*m/g, ""))
+      .find((text) => text.includes(`› ${homeLabel}`));
     assert.ok(row, `the ${frame} frame renders the active route row`);
-    // INV(◉) is zero-width in a terminal; strip it so the measured column is
-    // the visible one.
-    return row!.replace(/INV\(([^)]*)\)/g, "$1");
+    return row!;
   };
   const markerColumn = (lines: string[], frame: string): number => {
-    const column = activeRouteRow(lines, frame).indexOf("◉");
+    const column = activeRouteRow(lines, frame).indexOf("›");
     assert.ok(column >= 0, `the ${frame} frame marks the active route`);
     return column;
   };

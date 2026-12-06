@@ -53,8 +53,8 @@ import { RAIL_TRAIL_DEFAULT, phaseAt, trailForSpeed } from "../motion/design.ts"
 import { drivePhase } from "../motion/drive.ts";
 import type { MotionDef } from "../motion/types.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
-import type { SignalSpec } from "../config/types.ts";
-import { getFgAnsiCode } from "../theme/colors.ts";
+import type { SignalSpec, WishcraftTokens } from "../config/types.ts";
+import { ansiForColorValue, getFgAnsiCode } from "../theme/colors.ts";
 
 /** Undulation period of the wake ripple, in milliseconds. */
 const WAKE_RIPPLE_MS = 1250;
@@ -96,9 +96,13 @@ export function renderActivity(
   ascii = false,
   width = 80,
   now = Date.now(),
+  motionTokens?: Partial<Pick<WishcraftTokens, "text" | "textMuted" | "motionHot" | "motionTrail" | "motionDim">>,
 ): string {
   const label = runtime.activity || "ready";
   if (spec.indicator === "text") return label;
+  if (spec.layout === "operator") {
+    return renderOperatorSignal(runtime, ascii, width, now, motionTokens);
+  }
   if (!runtime.active || runtime.event === "idle") {
     const compactIdle = ascii || spec.indicator === "orbit" || spec.indicator === "braille";
     if (compactIdle) {
@@ -199,6 +203,64 @@ export function renderActivity(
   const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
   const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
   return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? palette.hot : palette.dim)}`;
+}
+
+/**
+ * Enterprise default: typography first, causality second, ornament nowhere.
+ * The state word is the primary read; the beam only says direction, position
+ * and completion. Legacy expressive layouts below remain available opt-in.
+ */
+function renderOperatorSignal(
+  runtime: SignalRuntime,
+  ascii: boolean,
+  width: number,
+  now: number,
+  motionTokens: Partial<Pick<WishcraftTokens, "text" | "textMuted" | "motionHot" | "motionTrail" | "motionDim">> = {},
+): string {
+  const label = runtime.activity || "ready";
+  const dim = motionTokens.motionDim ? ansiForColorValue(motionTokens.motionDim) : getFgAnsiCode("sep");
+  const trailColor = motionTokens.motionTrail ? ansiForColorValue(motionTokens.motionTrail) : getFgAnsiCode("path");
+  const hotColor = runtime.event === "error" || runtime.event === "policy.deny"
+    ? getFgAnsiCode("error")
+    : runtime.event === "warning"
+      ? getFgAnsiCode("warning")
+      : runtime.event === "success"
+        ? getFgAnsiCode("success")
+        : motionTokens.motionHot
+          ? ansiForColorValue(motionTokens.motionHot)
+          : getFgAnsiCode("accent");
+  if (!runtime.active || runtime.event === "idle") {
+    return `${paint(label, dim)}  ${paint(ascii ? "....." : "·····", dim)}`;
+  }
+
+  const beamWidth = Math.max(10, Math.min(18, Math.round(width * 0.12)));
+  const intervalMs = effectiveIntervalMs({
+    channel: "signal",
+    preview: false,
+    intervalMs: getMotion(runtime.motionId)?.generator?.intervalMs,
+  });
+  const phase = railPhase(runtime, intervalMs, now);
+  const span = Math.max(1, beamWidth - 1);
+  const pos = Math.floor(phase) % (span * 2);
+  const head = pos <= span ? pos : span * 2 - pos;
+  const forward = pos <= span;
+  const rest = ascii ? "." : "·";
+  const track = ascii ? "-" : "─";
+  const headGlyph = runtime.event === "policy.deny" || runtime.event === "error"
+    ? "!"
+    : ascii
+      ? forward ? ">" : "<"
+      : "╸";
+  const cells: string[] = [];
+  for (let column = 0; column < beamWidth; column++) {
+    const distance = forward ? head - column : column - head;
+    if (column === head) cells.push(paint(headGlyph, hotColor));
+    else if (distance > 0 && distance <= 4) {
+      cells.push(paint(ascii ? "=" : "━", trailColor));
+    } else if (distance > 0) cells.push(paint(track, trailColor));
+    else cells.push(paint(rest, dim));
+  }
+  return `${paint(label, runtime.event === "policy.deny" || runtime.event === "error" ? hotColor : motionTokens.text ? ansiForColorValue(motionTokens.text) : "")}  ${cells.join("")}`;
 }
 
 interface FlowRailOptions {
