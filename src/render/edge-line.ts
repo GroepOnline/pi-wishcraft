@@ -66,4 +66,3 @@ export function edgeLine(
   const right = close || " ";
   return `${theme.fg("borderMuted", left)}${body}${theme.fg("borderMuted", right)}`;
 }
-
