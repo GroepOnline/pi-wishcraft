@@ -82,7 +82,7 @@ function makeHarness(
 
 test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1000 });
-  const scheduler = new MotionScheduler({ requestRender() {} });
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint in this harness */ } });
   const subscribe = t.mock.method(scheduler, "subscribe");
   const policies: MotionPolicy[] = [
     { ...DEFAULT_MOTION_POLICY, level: "off" },

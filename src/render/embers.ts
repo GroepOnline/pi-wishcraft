@@ -74,6 +74,7 @@ export function emberLevel(ember: Ember): number {
  * lab does) without the particle system ever mutating an old frame.
  */
 export function stepEmbers(field: EmberField, options: EmberStepOptions): EmberField {
+  if (!Number.isFinite(options.dtMs)) return field;
   const dt = Math.max(0, options.dtMs) / 1000;
   if (dt === 0) return field;
   // Integrate long delays in bounded substeps: sparks born early in the gap
