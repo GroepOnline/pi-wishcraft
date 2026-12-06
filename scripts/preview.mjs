@@ -484,8 +484,6 @@ function htmlPage(reels) {
         card.className = "card";
         card.innerHTML = '<h2>' + entry.route + '</h2><div class="terminal-fit"><pre>' + entry.html + '</pre></div>';
         routesEl.appendChild(card);
-        const box = card.querySelector(".terminal-fit");
-        fitTerminal(box.querySelector("pre"), box, Math.max(120, card.clientWidth - 24));
       }
     }
     draw();
@@ -508,7 +506,13 @@ function htmlPage(reels) {
     box.style.height = Math.ceil(height * scale) + "px";
   }
   function draw() {
-    if (state.tab === "routes") return;
+    if (state.tab === "routes") {
+      for (const card of routesEl.children) {
+        const box = card.querySelector(".terminal-fit");
+        fitTerminal(box.querySelector("pre"), box, Math.max(120, card.clientWidth - 24));
+      }
+      return;
+    }
     const reel = currentReel();
     state.index = ((state.index % reel.length) + reel.length) % reel.length;
     frameEl.innerHTML = reel[state.index];
@@ -536,7 +540,7 @@ function htmlPage(reels) {
     if (state.playing && now - state.last >= step) {
       state.index += Math.max(1, Math.floor((now - state.last) / step));
       state.last = now;
-      draw();
+      if (state.tab !== "routes") draw();
     }
     requestAnimationFrame(loop);
   }
@@ -580,7 +584,7 @@ const server = http.createServer((req, res) => {
   const fps = queryNumber(url, "fps", cliFps, 6, 60);
   const seconds = queryNumber(url, "seconds", 5, 1, 20);
   const baseName = url.searchParams.get("base") ?? "lanternwake";
-  const width = queryNumber(url, "width", DECK_WIDTH, 40, DECK_WIDTH);
+  const width = queryNumber(url, "width", DECK_WIDTH, 44, DECK_WIDTH);
   const html = htmlPage(buildReels({ fps, seconds, baseName, width }));
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   res.end(html);
