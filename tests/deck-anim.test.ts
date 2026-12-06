@@ -16,6 +16,7 @@ import {
 import { frameMsForFps } from "../src/motion/design.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { stripAnsi } from "../src/tools/text.ts";
 import { localizedRouteDefs } from "../src/extension/ui/deck/routes.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { createCinemaBuffer } from "../src/session/cinema.ts";
@@ -168,12 +169,13 @@ test("the entrance draws the edge from the centre and reveals the header", () =>
   );
   const dashes = (line: string) => (line.match(/─/g) ?? []).length;
   assert.ok(dashes(half[0]!) < dashes(full[0]!), "half the edge is drawn");
-  assert.ok(half[0]!.startsWith("╭") && half[0]!.endsWith("╮"), "the corners stay anchored");
-  assert.ok(!half[1]!.includes("GPT-5.6"), "the header has not been revealed yet");
-  assert.ok(full[1]!.includes("GPT-5.6"));
+  const halfTop = stripAnsi(half[0]!);
+  assert.ok(halfTop.startsWith("╭") && halfTop.endsWith("╮"), "the corners stay anchored");
+  assert.ok(!stripAnsi(half[1]!).includes("GPT-5.6"), "the header has not been revealed yet");
+  assert.ok(stripAnsi(full[1]!).includes("GPT-5.6"));
   // The last row is still the settled bottom edge: the frame never collapses
   // before its content arrives.
-  assert.ok(half.at(-1)!.startsWith("╰"));
+  assert.ok(stripAnsi(half.at(-1)!).startsWith("╰"));
 });
 
 test("a route change paints one travelling accent segment on the top edge", () => {

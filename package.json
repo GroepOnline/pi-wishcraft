@@ -69,7 +69,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src tests scripts index.ts bash-mode queue",
     "lint:fix": "oxlint --fix src tests scripts index.ts bash-mode queue",
-    "test": "node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=60 --test tests/**/*.test.ts",
+    "test": "node --experimental-strip-types --experimental-test-coverage --test-coverage-exclude='**/node_modules/**' --test-coverage-lines=70 --test-coverage-functions=60 --test tests/**/*.test.ts",
     "check": "bun run typecheck && bun run lint && bun run test",
     "release": "bun scripts/release.mjs",
     "prepublishOnly": "bun run typecheck && bun run lint && bun scripts/verify-package.mjs && bun run verify:pi-package",

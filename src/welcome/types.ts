@@ -48,6 +48,8 @@ export interface WelcomeData {
   animateArt?: boolean;
   /** Resolved semantic tokens for welcome art gradients. */
   visualTokens?: Partial<WishcraftTokens>;
+  /** Animation cadence chosen by the structural welcome motion. */
+  artFrameMs?: number;
 }
 
 export interface WelcomeWidget {

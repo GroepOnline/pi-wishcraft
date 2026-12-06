@@ -115,7 +115,7 @@ export function getResponsiveLayout(
   const options = {
     separatorStyle: config.separator ?? presetDef.separator,
     signal: { ...appearance.signal, indicator: config.indicator },
-    ascii: prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
+    ascii: appearance.glyphs.mode === "ascii" || prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
     layout: config.layout,
     disabledSegments: config.disabledSegments,
     motionTokens: appearance.tokens,

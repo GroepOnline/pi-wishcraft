@@ -167,7 +167,17 @@ export function coerceConfigValue(
     return { ok: true, value: parsed };
   }
 
-  if (item.kind === "text") return { ok: true, value: trimmed };
+  if (item.kind === "text") {
+    if (trimmed !== "" && !explainSettingValue(item, trimmed).ok) {
+      return {
+        ok: false,
+        reason:
+          validationProblem(item, trimmed, effectiveSettingValue(item, current)) ??
+          "",
+      };
+    }
+    return { ok: true, value: trimmed };
+  }
 
   if (!explainSettingValue(item, trimmed).ok) {
     return {

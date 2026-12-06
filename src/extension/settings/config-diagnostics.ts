@@ -36,6 +36,8 @@ import {
   getSettingsPath,
 } from "./settings-io.ts";
 import { isRecord } from "../../config/primitives.ts";
+import { parsePowerlineConfig } from "../../config/parse.ts";
+import { PRESETS } from "../../config/presets.ts";
 
 export type DiagnosticSeverity = "ok" | "warn" | "fail";
 
@@ -96,6 +98,8 @@ export interface ConfigDiagnostics {
   };
   /** Rolled-up checks, ready for a generic `[ok]/[warn]/[fail]` list view. */
   checks: { severity: DiagnosticSeverity; name: string; detail: string }[];
+  /** Quiet, non-destructive migration notes read from the effective powerline config. */
+  migrations: { path: string; reason: string }[];
 }
 
 
@@ -354,6 +358,23 @@ export function buildConfigDiagnostics(
     });
   }
 
+  const mergedSettings = { ...globalSettings, ...projectSettings };
+  const parsedPowerline = parsePowerlineConfig(
+    mergedSettings.powerline,
+    Object.keys(PRESETS) as Array<keyof typeof PRESETS>,
+  );
+  const migrations = (parsedPowerline.migrations ?? []).map((note) => ({
+    path: note.path,
+    reason: note.reason,
+  }));
+  for (const note of migrations) {
+    checks.push({
+      severity: "ok",
+      name: `migration:${note.path}`,
+      detail: `${note.path}: ${note.reason} — applied in memory only; update settings.json when convenient`,
+    });
+  }
+
   for (const row of settings) {
     if (!row.problem) continue;
     checks.push({
@@ -373,7 +394,7 @@ export function buildConfigDiagnostics(
     ),
   });
 
-  return { files, conflicts, unknownKeys, settings, counts, checks };
+  return { files, conflicts, unknownKeys, settings, counts, checks, migrations };
 }
 
 function fileSignature(path: string): string {

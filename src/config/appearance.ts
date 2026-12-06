@@ -9,6 +9,7 @@
 
 import type {
   AppearanceMixConfig,
+  ChromeFrame,
   ChromeSpec,
   ColorScheme,
   DeckSpec,
@@ -39,6 +40,35 @@ function layerPreset(
   base: StructuralPresetName,
 ): StructuralPresetName {
   return config[key] ?? base;
+}
+
+
+function applyChromeFrame(chrome: ChromeSpec, frame: ChromeFrame): void {
+  const geometry: Record<ChromeFrame, Pick<ChromeSpec, "corners" | "dividers">> = {
+    rounded: {
+      corners: { tl: "╭", tr: "╮", bl: "╰", br: "╯" },
+      dividers: { horizontal: "─", vertical: "│", cross: "┼", joinLeft: "├", joinRight: "┤" },
+    },
+    square: {
+      corners: { tl: "┌", tr: "┐", bl: "└", br: "┘" },
+      dividers: { horizontal: "─", vertical: "│", cross: "┼", joinLeft: "├", joinRight: "┤" },
+    },
+    double: {
+      corners: { tl: "╔", tr: "╗", bl: "╚", br: "╝" },
+      dividers: { horizontal: "═", vertical: "║", cross: "╬", joinLeft: "╠", joinRight: "╣" },
+    },
+    minimal: {
+      corners: { tl: " ", tr: " ", bl: " ", br: " " },
+      dividers: { horizontal: "─", vertical: " ", cross: " " },
+    },
+    borderless: {
+      corners: { tl: "", tr: "", bl: "", br: "" },
+      dividers: { horizontal: "─", vertical: " ", cross: " " },
+    },
+  };
+  chrome.frame = frame;
+  chrome.corners = { ...geometry[frame].corners };
+  chrome.dividers = { ...geometry[frame].dividers };
 }
 
 function resolveMotionLayer(
@@ -73,15 +103,38 @@ export function resolveAppearanceMix(
   const palette = getStructuralPreset(paletteName);
   const signalPreset = getStructuralPreset(signalName);
 
+  const accessibilityBase: Partial<WishcraftTokens> = config.accessibility?.contrast === "high" ? {
+    surface: "#020617",
+    surfaceRaised: "#1e293b",
+    text: "#f8fafc",
+    textMuted: "#cbd5e1",
+    focus: "#facc15",
+    selection: "#334155",
+    motionDim: "#94a3b8",
+    motionHot: "#f8fafc",
+    motionTrail: "#cbd5e1",
+  } : {};
+  const tokens = resolveTokens({ ...palette.tokens, ...accessibilityBase, ...config.tokens });
+  const chrome = cloneChrome(getStructuralPreset(chromeName).chrome);
+  if (config.chromeFrame) applyChromeFrame(chrome, config.chromeFrame);
+  if (config.chromeDensity) chrome.density = config.chromeDensity;
+  const signal = cloneSignal(signalPreset.signal);
+  const welcome = cloneWelcome(getStructuralPreset(welcomeName).welcome);
+  if (config.welcomeLantern !== undefined) welcome.lantern = config.welcomeLantern;
+  if (config.welcomeAmbient !== undefined) welcome.ambient = config.welcomeAmbient;
+  if (config.welcomeMotionId) welcome.motionId = config.welcomeMotionId;
+  const glyphs = cloneGlyphs(getStructuralPreset(glyphName).glyphs);
+  if (config.accessibility?.ascii === true) glyphs.mode = "ascii";
+
   return {
     base: baseName,
-    tokens: resolveTokens(palette.tokens),
-    chrome: cloneChrome(getStructuralPreset(chromeName).chrome),
-    signal: cloneSignal(signalPreset.signal),
+    tokens,
+    chrome,
+    signal,
     motion: resolveMotionLayer(config, baseName),
     deck: cloneDeck(getStructuralPreset(deckName).deck),
-    welcome: cloneWelcome(getStructuralPreset(welcomeName).welcome),
-    glyphs: cloneGlyphs(getStructuralPreset(glyphName).glyphs),
+    welcome,
+    glyphs,
   };
 }
 

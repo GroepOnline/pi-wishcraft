@@ -6,7 +6,7 @@ import {
   mergeSegmentsWithCustomItems,
   type PowerlineConfig,
 } from "../../config/powerline-config.ts";
-import type { StatusLineSegmentId } from "../../config/types.ts";
+import type { AppearanceMixConfig, AppearanceAccessibility, StatusLineSegmentId } from "../../config/types.ts";
 import { config } from "../core/state.ts";
 import { showSelectOverlay } from "../ui/menu-views.ts";
 
@@ -26,6 +26,31 @@ export interface PowerlineExportSnippet {
   };
   /** Included only when at least one label is configured. */
   segmentLabels?: Record<string, string>;
+  /** Enterprise visual mix and direct token/chrome/signal/welcome overrides. */
+  appearance?: AppearanceMixConfig;
+  accessibility?: AppearanceAccessibility;
+  indicator?: string;
+  motionLevel?: string;
+  deckSky?: boolean;
+  /** User presets are exported with the snippet so a custom active preset remains paste-ready. */
+  presets?: PowerlineConfig["presets"];
+}
+
+function cleanAppearance(appearance: AppearanceMixConfig): AppearanceMixConfig | undefined {
+  const clean: AppearanceMixConfig = { ...appearance };
+  delete clean.accessibility;
+  if (clean.chromeFrame === "rounded") delete clean.chromeFrame;
+  if (clean.chromeDensity === "medium") delete clean.chromeDensity;
+  for (const key of Object.keys(clean) as Array<keyof AppearanceMixConfig>) {
+    const value = clean[key];
+    if (value === undefined || (typeof value === "object" && value !== null && Object.keys(value).length === 0)) delete clean[key];
+  }
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
+
+function cleanAccessibility(accessibility: AppearanceAccessibility): AppearanceAccessibility | undefined {
+  const clean = Object.fromEntries(Object.entries(accessibility).filter(([, value]) => value !== undefined)) as AppearanceAccessibility;
+  return Object.keys(clean).length > 0 ? clean : undefined;
 }
 
 /** Resolve the effective segment layout for the current config (pure). */
@@ -51,6 +76,14 @@ export function buildPowerlineExportSnippet(
   if (Object.keys(cfg.segmentLabels).length > 0) {
     snippet.segmentLabels = { ...cfg.segmentLabels };
   }
+  const appearance = cleanAppearance(cfg.appearance);
+  if (appearance) snippet.appearance = appearance;
+  const accessibility = cleanAccessibility(cfg.accessibility);
+  if (accessibility) snippet.accessibility = accessibility;
+  if (cfg.indicator && cfg.indicator !== "rail") snippet.indicator = cfg.indicator;
+  if (cfg.motionLevel !== "full") snippet.motionLevel = cfg.motionLevel;
+  if (cfg.deckSky) snippet.deckSky = true;
+  if (cfg.presets[cfg.preset]) snippet.presets = { [cfg.preset]: cfg.presets[cfg.preset]! };
   return snippet;
 }
 

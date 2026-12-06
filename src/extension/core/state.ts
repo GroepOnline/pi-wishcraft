@@ -47,6 +47,7 @@ export let config: PowerlineConfig = {
   presets: {},
   segmentLabels: {},
   appearance: {},
+  accessibility: {},
   motionLevel: SETTING_DEFAULTS["powerline.motionLevel"],
 };
 

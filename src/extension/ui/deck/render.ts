@@ -4,6 +4,9 @@ import { meteorRow } from "../../../motion/meteor.ts";
 import { clamp01 } from "../../../motion/design.ts";
 import { MOTION_CATALOG } from "../../../motion/catalog.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
+import { effectiveAppearanceMix, resolveAppearanceMix } from "../../../config/appearance.ts";
+import { wishcraftSurfaceTheme } from "../../../theme/wishcraft-theme.ts";
+import { paintSelectionCell, paintSurfaceLine, tokenBackgroundCode } from "../../../render/surface-paint.ts";
 import { config } from "../../core/state.ts";
 import type { PowerlineShortcuts } from "../../core/types.ts";
 import type { ComposerDraft } from "../../../motion/composer.ts";
@@ -46,6 +49,8 @@ import {
   deckFooter,
   fitFooter,
   edgeLine,
+  edgeJoin,
+  navRowForRoute,
   reveal,
   type EdgeAurora,
 } from "./frame.ts";
@@ -63,6 +68,7 @@ function routeHeading(route: DeckRoute): string {
   });
 }
 
+
 export function renderDeckFrame(
   theme: Theme,
   width: number,
@@ -76,9 +82,18 @@ export function renderDeckFrame(
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const inner = Math.max(40, width - 2);
+  const appearance = resolveAppearanceMix(
+    effectiveAppearanceMix(config.appearance, config.preset),
+  );
+  theme = wishcraftSurfaceTheme(theme, appearance.tokens);
+  const chrome = appearance.chrome;
+  const surfaceBackground = tokenBackgroundCode("surface", appearance.tokens);
+  const raisedBackground = tokenBackgroundCode("surfaceRaised", appearance.tokens);
+  const selectionBackground = tokenBackgroundCode("selection", appearance.tokens);
+  const vertical = chrome.dividers.vertical;
   const border = (text: string) => theme.fg("borderMuted", text);
   const wrap = (text: string) =>
-    `${border("│")}${truncateToWidth(text, inner, "…", true)}${border("│")}`;
+    `${border(vertical)}${truncateToWidth(text, inner, "…", true)}${border(vertical)}`;
 
   // Three columns need room to breathe; below this the rail would collide with
   // the center pane, so a narrow terminal gets nav + body only.
@@ -112,9 +127,9 @@ export function renderDeckFrame(
 
   const header = headerLine(theme, snapshot, inner, breathe);
   const lines: string[] = [];
-  lines.push(edgeLine(theme, inner, entrance, sweep, "╭", "╮", auroraFor("top")));
+  lines.push(edgeLine(theme, inner, entrance, sweep, chrome.corners.tl, chrome.corners.tr, auroraFor("top"), chrome.dividers.horizontal));
   lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
-  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤", auroraFor("top")));
+  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), auroraFor("top"), chrome.dividers.horizontal));
 
   const nav = showNav
     ? navLines(snapshot, state, theme, leftW, state.navMode, pulse)
@@ -139,9 +154,14 @@ export function renderDeckFrame(
   const railReveal = (entrance - 0.35) / 0.6;
   // A constant body height keeps the modal from resizing on route changes:
   // the frame is a surface, not an accordion. Routes pad into it.
-  const rowCount = Math.max(nav.length, center.length, right.length, MAX_CENTER_ROWS);
+  const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
+  const rowCount = Math.max(nav.length, center.length, right.length, densityRows);
+  const selectedNavRow = navRowForRoute(state.route);
   for (let i = 0; i < rowCount; i++) {
-    const left = reveal(padCol(nav[i] ?? "", leftW), navReveal, leftW);
+    const navCell = reveal(padCol(nav[i] ?? "", leftW), navReveal, leftW);
+    const left = i === selectedNavRow
+      ? paintSelectionCell(navCell, selectionBackground, surfaceBackground)
+      : navCell;
     const sky = snapshot.skyPhase !== undefined && !center[i]
       ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase))
       : "";
@@ -152,15 +172,15 @@ export function renderDeckFrame(
     lines.push(wrap(showNav ? ` ${left} ${mid}${rightCol}` : ` ${mid}${rightCol}`));
   }
 
-  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
+  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), undefined, chrome.dividers.horizontal));
   const footer = fitFooter(deckFooter(state), inner);
   lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
-  lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯", auroraFor("bottom")));
+  lines.push(edgeLine(theme, inner, entrance, 1, chrome.corners.bl, chrome.corners.br, auroraFor("bottom"), chrome.dividers.horizontal));
 
   // The aurora is a ring, not two rails: colour the vertical sides of every
   // wrapped row with the same drifting field, positioned by row.
   const rows = lines.length;
-  const sideBorder = border("│");
+  const sideBorder = border(vertical);
   const sideCell = (edge: "left" | "right", position: number): string => {
     if (!auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
@@ -170,14 +190,18 @@ export function renderDeckFrame(
       flare: pulse,
       edge,
     });
-    return code ? `${code}│\x1b[39m` : sideBorder;
+    return code ? `${code}${vertical}\x1b[39m` : sideBorder;
   };
-  return lines.map((line, row) => {
+  const framed = lines.map((line, row) => {
     if (!line.startsWith(sideBorder) || !line.endsWith(sideBorder)) return line;
     const position = rows <= 1 ? 0 : row / (rows - 1);
     const body = line.slice(sideBorder.length, line.length - sideBorder.length);
     return `${sideCell("left", position)}${body}${sideCell("right", position)}`;
   });
+  return framed.map((line, row) => paintSurfaceLine(
+    line,
+    row === 1 || row === framed.length - 2 ? raisedBackground : surfaceBackground,
+  ));
 }
 
 /** ~/ for the operator's home directory, so the cwd row stays short. */

@@ -131,7 +131,7 @@ test("renderDeckFrame draws a single continuous outer frame", () => {
 
 test("home route shows context bar without raw cost counters", () => {
   const lines = renderDeckFrame(theme as never, 96, snapshot, navState, DEFAULT_SHORTCUTS);
-  const body = lines.join("\n");
+  const body = stripAnsi(lines.join("\n"));
   assert.match(body, /47%/);
   assert.doesNotMatch(body, /\$[0-9]/);
   assert.match(body, /Lanternwake · ember-relay · full/);

@@ -46,7 +46,7 @@ SUITE='set -e
 cd /app
 git config --global --add safe.directory /app
 ./node_modules/.bin/tsc --noEmit
-node --experimental-strip-types --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=60 --test tests/**/*.test.ts
+node --experimental-strip-types --experimental-test-coverage --test-coverage-exclude='**/node_modules/**' --test-coverage-lines=70 --test-coverage-functions=60 --test tests/**/*.test.ts
 ./node_modules/.bin/madge --circular src index.ts bash-mode queue'
 
 run_one() {

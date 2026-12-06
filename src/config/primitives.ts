@@ -78,10 +78,32 @@ export function normalizeCustomItemPosition(
   return "right";
 }
 
+export const THEME_COLOR_NAMES = [
+  "accent", "border", "borderAccent", "borderMuted", "success", "error",
+  "warning", "muted", "dim", "text", "thinkingText", "scrollbarTrack",
+  "scrollbarThumb", "searchMatchText", "userMessageText", "customMessageText",
+  "customMessageLabel", "toolTitle", "toolOutput", "mdHeading", "mdLink",
+  "mdLinkUrl", "mdCode", "mdCodeBlock", "mdCodeBlockBorder", "mdQuote",
+  "mdQuoteBorder", "mdHr", "mdListBullet", "toolDiffAdded", "toolDiffRemoved",
+  "toolDiffContext", "syntaxComment", "syntaxKeyword", "syntaxFunction",
+  "syntaxVariable", "syntaxString", "syntaxNumber", "syntaxType",
+  "syntaxOperator", "syntaxPunctuation", "thinkingOff", "thinkingMinimal",
+  "thinkingLow", "thinkingMedium", "thinkingHigh", "thinkingXhigh",
+  "thinkingMax", "bashMode",
+] as const;
+
+export function isValidColorValue(value: unknown): value is ColorValue {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim();
+  if (normalized === "rainbow") return true;
+  if ((THEME_COLOR_NAMES as readonly string[]).includes(normalized)) return true;
+  return /^#[0-9a-fA-F]{6}$/.test(normalized);
+}
+
 export function normalizeCustomColor(value: unknown): ColorValue | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim();
-  return normalized ? (normalized as ColorValue) : undefined;
+  return isValidColorValue(normalized) ? (normalized as ColorValue) : undefined;
 }
 
 export function normalizeCustomPrefix(value: unknown): string | undefined {

@@ -69,6 +69,9 @@ export function syncAppearanceForLayoutPreset(
 
 export function applyPersistedMotionPolicy(rt: RuntimeState): void {
   rt.motionPolicy = policyFromEnvironment(process.env, config.motionLevel);
+  if (config.accessibility.reducedMotion === true && rt.motionPolicy.level === "full") {
+    rt.motionPolicy = { ...rt.motionPolicy, level: "reduced", reducedMotion: true };
+  }
 }
 
 /** Re-parse `settings.powerline` into session config and repaint Signal. */

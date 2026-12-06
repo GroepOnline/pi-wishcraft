@@ -157,9 +157,14 @@ export class WelcomeComponent implements Component {
     return item?.insert ?? null;
   }
 
-  setArt(art: WelcomeArtTheme, animate: boolean): void {
+  setArt(art: WelcomeArtTheme, animate: boolean, frameMs?: number): void {
     this.data.art = art;
     this.data.animateArt = animate;
+    this.data.artFrameMs = frameMs;
+  }
+
+  setArtFrameMs(frameMs: number): void {
+    this.data.artFrameMs = frameMs;
   }
 
   setVisualTokens(tokens: WelcomeData["visualTokens"]): void {
@@ -245,6 +250,6 @@ export class WelcomeComponent implements Component {
     const revealElapsed = revealElapsedForArt(elapsed, this.data.animateArt === true);
     if (revealElapsed === undefined) return undefined;
     const layout = getBoxLayout(termWidth);
-    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens) || undefined;
+    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens, this.data.artFrameMs) || undefined;
   }
 }

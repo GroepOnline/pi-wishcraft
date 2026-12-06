@@ -103,28 +103,23 @@ export const STRUCTURAL_PRESET_NAMES = [
   "crucible",
 ] as const satisfies readonly StructuralPresetName[];
 
-export type ChromeFrame = "rounded" | "square" | "double" | "minimal" | "borderless";
-export type ChromeDensity = "compact" | "medium" | "spacious";
+export const CHROME_FRAMES = ["rounded", "square", "double", "minimal", "borderless"] as const;
+export type ChromeFrame = (typeof CHROME_FRAMES)[number];
+export const CHROME_DENSITIES = ["compact", "medium", "spacious"] as const;
+export type ChromeDensity = (typeof CHROME_DENSITIES)[number];
 
 export interface ChromeSpec {
   frame: ChromeFrame;
   corners: { tl: string; tr: string; bl: string; br: string };
-  dividers: { horizontal: string; vertical: string; cross: string };
+  dividers: { horizontal: string; vertical: string; cross: string; joinLeft?: string; joinRight?: string };
   density: ChromeDensity;
 }
 
-export type SignalLayout =
-  | "operator"
-  | "standard"
-  | "capsule"
-  | "woven"
-  | "sparse"
-  | "block"
-  | "arc"
-  | "editorial"
-  | "fluid"
-  | "constellation"
-  | "cell";
+export const SIGNAL_LAYOUTS = [
+  "operator", "standard", "capsule", "woven", "sparse", "block",
+  "arc", "editorial", "fluid", "constellation", "cell",
+] as const;
+export type SignalLayout = (typeof SIGNAL_LAYOUTS)[number];
 
 export interface SignalSpec {
   indicator?: SignalIndicator;
@@ -162,6 +157,7 @@ export interface WelcomeSpec {
 }
 
 export type GlyphMode = "nerd" | "ascii" | "auto";
+export type ContrastMode = "standard" | "high";
 
 export interface GlyphSet {
   mode: GlyphMode;
@@ -194,6 +190,15 @@ export interface StructuralPresetDef {
  * Decoupled appearance layers. Each field can point at a different structural
  * preset so palette, signal layout, chrome, and motion stay independent.
  */
+export interface AppearanceAccessibility {
+  /** high = stronger foreground/background separation; standard = preset contrast. */
+  contrast?: ContrastMode;
+  /** on = force ASCII glyphs; off/unset = auto. */
+  ascii?: boolean;
+  /** on = cap full motion at reduced; off/unset = host/user level decides. */
+  reducedMotion?: boolean;
+}
+
 export interface AppearanceMixConfig {
   base?: StructuralPresetName;
   palette?: StructuralPresetName;
@@ -203,6 +208,17 @@ export interface AppearanceMixConfig {
   deck?: StructuralPresetName;
   welcome?: StructuralPresetName;
   motion?: StructuralPresetName | Partial<Record<MotionEvent, MotionRef>>;
+  /** User token overrides, applied after the selected palette preset. */
+  tokens?: Partial<WishcraftTokens>;
+  /** Direct chrome overrides, independent of the chrome preset layer. */
+  chromeFrame?: ChromeFrame;
+  chromeDensity?: ChromeDensity;
+  /** Direct welcome-surface overrides. */
+  welcomeLantern?: boolean;
+  welcomeAmbient?: boolean;
+  welcomeMotionId?: MotionRef;
+  /** Persisted accessibility preferences. */
+  accessibility?: AppearanceAccessibility;
 }
 
 export interface ResolvedAppearance {

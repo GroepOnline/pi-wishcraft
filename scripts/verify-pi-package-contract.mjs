@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 
 const DOCS = "https://pi.dev/docs/latest/packages";
 const packageRoot = path.resolve(process.argv[2] || process.cwd());
@@ -166,14 +167,18 @@ for (const dep of core) {
 }
 
 let packed = null;
+const npmCoverageDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-pack-coverage-"));
 try {
   packed = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
     cwd: packageRoot,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, NODE_V8_COVERAGE: npmCoverageDir },
   }))[0];
 } catch (error) {
   fail(`npm pack --dry-run failed: ${error.stderr?.toString().trim() || error.message}`);
+} finally {
+  fs.rmSync(npmCoverageDir, { recursive: true, force: true });
 }
 
 const packedFiles = new Set((packed?.files || []).map((file) => normalize(file.path)));

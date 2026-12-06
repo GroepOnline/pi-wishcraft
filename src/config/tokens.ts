@@ -88,7 +88,7 @@ export const THINKING_COLORS: Pick<
  * switching a preset to tokens is not a visual change.
  */
 export const DEFAULT_TOKENS: WishcraftTokens = {
-  surface: "background" as ColorValue,
+  surface: "#0f172a",
   surfaceRaised: "borderMuted",
   text: "text",
   textMuted: "muted",

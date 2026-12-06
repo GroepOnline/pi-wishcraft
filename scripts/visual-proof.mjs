@@ -13,11 +13,13 @@ import { renderWelcomeBox } from "../src/welcome/renderer.ts";
 import { renderStatusLineV2 } from "../src/render/v2-entry.ts";
 import { PRESETS } from "../src/config/presets.ts";
 import { getStructuralPreset } from "../src/config/structural-presets.ts";
+import { resolveAppearanceMix } from "../src/config/appearance.ts";
 import { createSignalRuntime } from "../src/signal/controller.ts";
 import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { config, setConfig } from "../src/extension/core/state.ts";
 
 // Complete semantic theme contract: every role the renderers may reference,
 // painted as truecolor so the proof shows the real palette rather than
@@ -110,19 +112,19 @@ const segmentContext = {
   theme, colors: PRESETS.minimal.colors ?? {},
 };
 
-function signalLine(width) {
+function signalLine(width, appearance = lanternwake, options = {}) {
   const signal = createSignalRuntime(0);
   signal.event = "assistant.message";
-  signal.motionId = "ember-relay";
-  signal.activity = "streaming";
+  signal.motionId = appearance.signal.animation;
+  signal.activity = options.reducedMotion ? "state changed" : "streaming";
   signal.active = true;
-  signal.tick = 8;
+  signal.tick = options.reducedMotion ? 0 : 8;
   signal.lastTickAt = 1200 - 8 * 62;
   signal.startedAt = 1200 - 8 * 62;
   return renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
-    separatorStyle: "slash", signal: lanternwake.signal,
-    motionTokens: lanternwake.tokens,
-    ascii: width < 72, now: 1200,
+    separatorStyle: "slash", signal: appearance.signal,
+    motionTokens: appearance.tokens,
+    ascii: options.ascii ?? width < 72, now: 1200,
   }).topContent;
 }
 
@@ -160,3 +162,36 @@ for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols deck renderer`);
   console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).slice(0, 18).join("\n"));
 }
+
+
+// Batch 3 customization matrix: the same real renderers at every canonical
+// width, under representative operator-controlled combinations.
+const combinations = [
+  ["default enterprise", {}, {}],
+  ["high contrast accessibility", { accessibility: { contrast: "high" } }, {}],
+  ["ascii fallback", { accessibility: { ascii: true } }, { ascii: true }],
+  ["reduced motion", { accessibility: { reducedMotion: true } }, { reducedMotion: true }],
+  ["custom tokens", { tokens: { primary: "#ff5f87", secondary: "#5fd7ff", accent: "#ffd75f", motionHot: "#ff5f87", motionTrail: "#875faf" } }, {}],
+];
+const originalConfig = { ...config, appearance: { ...config.appearance } };
+for (const [name, mix, renderOptions] of combinations) {
+  const appearanceMix = { base: "lanternwake", ...mix };
+  const appearance = resolveAppearanceMix(appearanceMix);
+  setConfig({ ...config, appearance: appearanceMix });
+  const proofData = {
+    ...data,
+    art: appearance.welcome.lantern ? "lantern" : "normal",
+    animateArt: appearance.welcome.ambient && !renderOptions.reducedMotion,
+    visualTokens: appearance.tokens,
+    artFrameMs: 160,
+  };
+  for (const width of WIDTH_PROOF_COLUMNS) {
+    console.log(`\n## ${width} cols customization proof — ${name}`);
+    console.log(signalLine(width, appearance, renderOptions));
+    console.log(`\n## ${width} cols welcome customization — ${name}`);
+    console.log(renderWelcomeBox(proofData, width, " proof ").slice(0, 14).join("\n"));
+    console.log(`\n## ${width} cols deck customization — ${name}`);
+    console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, renderOptions.reducedMotion ? 0 : 1200, null, !renderOptions.reducedMotion).slice(0, 14).join("\n"));
+  }
+}
+setConfig(originalConfig);

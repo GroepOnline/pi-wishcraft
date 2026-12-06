@@ -15,7 +15,8 @@ import { tr } from "../../i18n/index.ts";
 import { readSettings } from "../settings/settings-io.ts";
 import { migrateVisualSettings } from "../../config/visual-migration.ts";
 import { effectiveAppearanceMix, resolveAppearanceMix } from "../../config/appearance.ts";
-import type { WishcraftTokens } from "../../config/types.ts";
+import type { ResolvedAppearance, WishcraftTokens } from "../../config/types.ts";
+import { getMotion } from "../../motion/catalog.ts";
 import { config } from "../core/state.ts";
 import type { RuntimeState } from "../core/types.ts";
 import { getQueueContext } from "../queue/queue-context.ts";
@@ -97,6 +98,7 @@ function armHeaderRevealTimer(rt: RuntimeState, revealAllowed: boolean): void {
 interface WelcomeArtSettings {
   art: WelcomeArtTheme;
   animate: boolean;
+  explicitArt: boolean;
 }
 
 /** Read `wishcraft.welcome.{art,animateLantern}` from settings.json. */
@@ -107,13 +109,39 @@ function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
   return {
     art: normalizeWelcomeArt(welcome.art),
     animate: welcome.animateLantern === true,
+    explicitArt: welcome.art !== undefined,
   };
 }
 
-function activeWelcomeVisualTokens(): Partial<WishcraftTokens> | undefined {
+function activeResolvedWelcomeAppearance(): ResolvedAppearance | undefined {
   const mix = effectiveAppearanceMix(config.appearance, config.preset);
-  if (!mix.base && !mix.palette) return undefined;
-  return resolveAppearanceMix(mix).tokens;
+  if (Object.keys(mix).length === 0) return undefined;
+  return resolveAppearanceMix(mix);
+}
+
+function activeWelcomeVisualTokens(): Partial<WishcraftTokens> | undefined {
+  return activeResolvedWelcomeAppearance()?.tokens;
+}
+
+export function applyWelcomeSpec(
+  settings: WelcomeArtSettings,
+  appearance: ResolvedAppearance | undefined,
+  ambientOverride?: boolean,
+): WelcomeArtSettings {
+  if (!appearance) return settings;
+  let art = settings.art;
+  if (appearance.welcome.lantern && !settings.explicitArt) art = "lantern";
+  if (!appearance.welcome.lantern && art === "lantern" && !settings.explicitArt) art = "normal";
+  return {
+    ...settings,
+    art,
+    animate: ambientOverride ?? (settings.animate || appearance.welcome.ambient),
+  };
+}
+
+function welcomeArtFrameMs(appearance: ResolvedAppearance | undefined): number {
+  const motionId = appearance?.welcome.motionId;
+  return motionId ? (getMotion(motionId)?.generator?.intervalMs ?? 160) : 160;
 }
 
 export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
@@ -143,8 +171,16 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
     whatsNew,
     nextIdeaText,
   );
-  const artSettings = readWelcomeArtSettings(ctx);
-  header.setArt(artSettings.art, artSettings.animate);
+  const artSettings = applyWelcomeSpec(
+    readWelcomeArtSettings(ctx),
+    activeResolvedWelcomeAppearance(),
+    config.appearance.welcomeAmbient,
+  );
+  header.setArt(
+    artSettings.art,
+    artSettings.animate,
+    welcomeArtFrameMs(activeResolvedWelcomeAppearance()),
+  );
   header.setVisualTokens(activeWelcomeVisualTokens());
   header.setWhatsNewTitle(panel.title);
   // Mirror the overlay: a blocked panelIndicator channel gets an already
@@ -237,7 +273,13 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             whatsNew,
             nextIdeaText,
           );
-          const artSettings = readWelcomeArtSettings(ctx);
+          const resolvedWelcomeAppearance = activeResolvedWelcomeAppearance();
+          const artSettings = applyWelcomeSpec(
+            readWelcomeArtSettings(ctx),
+            resolvedWelcomeAppearance,
+            config.appearance.welcomeAmbient,
+          );
+          const artFrameMs = welcomeArtFrameMs(resolvedWelcomeAppearance);
           // The bounded boot reveal is a state cue and lives on the
           // panelIndicator channel; the lantern is decoration, so it answers
           // to `ambient` — under functional or reduced the reveal still ramps
@@ -252,6 +294,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             artSettings.animate &&
             lanternMotion;
           welcome.setArt(artSettings.art, animateArt);
+          welcome.setArtFrameMs(artFrameMs);
           welcome.setVisualTokens(activeWelcomeVisualTokens());
           welcome.setWhatsNewTitle(panel.title);
           // Motion off: arm the reveal already elapsed, so the overlay paints
@@ -301,7 +344,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             revealRelease = scheduler.subscribe({
               id: "welcome-reveal",
               channel: animateArt ? "ambient" : "panelIndicator",
-              frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+              frameMs: Math.min(BOOT_REVEAL_HEARTBEAT_MS, artFrameMs),
               // The overlay covers the rail and the RPC mirror: these frames
               // repaint the screen only.
               overlay: true,

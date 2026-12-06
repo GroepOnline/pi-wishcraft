@@ -407,6 +407,7 @@ test("the baseline is a repo-only artifact and stays out of the tarball", () => 
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, NODE_V8_COVERAGE: mkdtempSync(join(tmpdir(), "npm-pack-coverage-")) },
   });
   assert.equal(result.status, 0, result.stderr);
   const packed = JSON.parse(result.stdout)[0] as { files: Array<{ path: string }> };

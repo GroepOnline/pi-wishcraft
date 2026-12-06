@@ -6,7 +6,10 @@
  * the same namespace order as the modules that use them; `tests/i18n.test.ts`
  * guards against malformed templates and values that would silently do nothing.
  */
+import { NL_VISUAL_CUSTOMIZATION } from "./nl-visual-customization.ts";
+
 export const NL: Record<string, string> = {
+  ...NL_VISUAL_CUSTOMIZATION,
   // ── Settings groups ─────────────────────────────────────────────────────
   "group.status": "Statusbalk",
   "group.vibes": "Welkom & vibes",

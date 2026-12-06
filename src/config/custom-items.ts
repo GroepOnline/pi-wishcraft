@@ -1,6 +1,7 @@
 import {
   isRecord,
   normalizeCustomColor,
+  isValidColorValue,
   normalizeCustomItemId,
   normalizeCustomItemPosition,
   normalizeCustomPrefix,
@@ -10,8 +11,10 @@ import {
 import { normalizeSegmentOptions } from "./segment-options.ts";
 import { normalizeStatusLineSegmentId } from "./segment-ids.ts";
 import { isNotificationExtensionStatus } from "./extension-statuses.ts";
+import { DEFAULT_TOKENS } from "./tokens.ts";
 import type {
   ColorScheme,
+  WishcraftTokens,
   CustomSegmentConfig,
   CustomStatusItem,
   StatusLineSegmentId,
@@ -128,6 +131,15 @@ export function normalizeCustomPresets(
     }
     if (isRecord(entry.segmentOptions)) {
       preset.segmentOptions = normalizeSegmentOptions(entry.segmentOptions);
+    }
+    if (isRecord(entry.tokens)) {
+      const tokens: Partial<WishcraftTokens> = {};
+      for (const [role, color] of Object.entries(entry.tokens)) {
+        if (role in DEFAULT_TOKENS && isValidColorValue(color)) {
+          tokens[role as keyof WishcraftTokens] = color.trim() as WishcraftTokens[keyof WishcraftTokens];
+        }
+      }
+      if (Object.keys(tokens).length > 0) preset.tokens = tokens;
     }
     result[key] = preset;
   }

@@ -1,5 +1,6 @@
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { ansi, colorEnabled, fgOnly, getFgAnsiCode } from "../theme/colors.ts";
+import { ansi, colorEnabled, fgOnly, getFgAnsiCode, ansiForColorValue } from "../theme/colors.ts";
+import type { TokenRole, WishcraftTokens } from "../config/types.ts";
 import { tr } from "../i18n/index.ts";
 import { fitToWidth, getBoxLayout } from "./layout.ts";
 import type { WelcomeData, WelcomeWidget, WidgetRenderContext } from "./types.ts";
@@ -19,9 +20,47 @@ export function dim(text: string): string {
   return getFgAnsiCode("sep") + text + (colorEnabled() ? ansi.reset : "");
 }
 
-/** Section rules: dimmer than the frame so headings keep the contrast. */
-function rule(text: string): string {
-  return getFgAnsiCode("rule") + text + (colorEnabled() ? ansi.reset : "");
+const WELCOME_COLOR_TOKENS: Record<string, TokenRole> = {
+  accent: "accent",
+  model: "primary",
+  path: "secondary",
+  gitClean: "success",
+};
+
+function paintToken(
+  role: TokenRole,
+  tokens: Partial<WishcraftTokens> | undefined,
+  text: string,
+  fallback: (value: string) => string,
+): string {
+  const value = tokens?.[role];
+  if (!value) return fallback(text);
+  const code = ansiForColorValue(value);
+  return code ? `${code}${text}\x1b[39m` : fallback(text);
+}
+
+function tokenDim(tokens: Partial<WishcraftTokens> | undefined, text: string): string {
+  return paintToken("textMuted", tokens, text, dim);
+}
+
+function legacyWelcomeColor(semantic: string, text: string): string {
+  switch (semantic) {
+    case "accent": return fgOnly("accent", text);
+    case "model": return fgOnly("model", text);
+    case "path": return fgOnly("path", text);
+    case "gitClean": return fgOnly("gitClean", text);
+    default: return text;
+  }
+}
+
+function tokenColor(
+  tokens: Partial<WishcraftTokens> | undefined,
+  semantic: string,
+  text: string,
+): string {
+  const role = WELCOME_COLOR_TOKENS[semantic];
+  if (!role) return legacyWelcomeColor(semantic, text);
+  return paintToken(role, tokens, text, (value) => legacyWelcomeColor(semantic, value));
 }
 
 function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): string[] {
@@ -29,13 +68,14 @@ function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): stri
     now: Date.now(),
     animate: ctx.data.animateArt,
     tokens: ctx.data.visualTokens,
+    frameMs: ctx.data.artFrameMs,
   });
 
   return ["", ...art, "", ...SystemWidget.render(ctx)];
 }
 
 function separatorLine(ctx: WidgetRenderContext): string {
-  return ` ${rule("─".repeat(Math.max(1, ctx.width - 2)))}`;
+  return ` ${ctx.dim("─".repeat(Math.max(1, ctx.width - 2)))}`;
 }
 
 function buildRightColumn(
@@ -46,10 +86,10 @@ function buildRightColumn(
   const lines: string[] = [];
 
   lines.push(
-    ` ${bold(fgOnly("accent", tr("welcome.signals", "Signals")))}`,
+    ` ${ctx.bold(ctx.color("accent", tr("welcome.signals", "Signals")))}`,
   );
   lines.push(
-    ` ${dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
+    ` ${ctx.dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
   );
   lines.push(separator);
 
@@ -86,12 +126,14 @@ export function renderWelcomeBox(
 
   const { boxWidth, leftCol, rightCol } = layout;
 
+  const paintDim = (text: string) => tokenDim(data.visualTokens, text);
+  const paintColor = (semantic: string, text: string) => tokenColor(data.visualTokens, semantic, text);
   const hChar = "─";
-  const v = dim("│");
-  const tl = dim("╭");
-  const trCorner = dim("╮");
-  const bl = dim("╰");
-  const br = dim("╯");
+  const v = paintDim("│");
+  const tl = paintDim("╭");
+  const trCorner = paintDim("╮");
+  const bl = paintDim("╰");
+  const br = paintDim("╯");
 
   const rightWidgets = [
     WhatsNewWidget,
@@ -103,17 +145,17 @@ export function renderWelcomeBox(
   const leftCtx: WidgetRenderContext = {
     data,
     width: leftCol,
-    dim,
+    dim: paintDim,
     bold,
-    color: fgOnly,
+    color: paintColor,
   };
 
   const rightCtx: WidgetRenderContext = {
     data,
     width: rightCol,
-    dim,
+    dim: paintDim,
     bold,
-    color: fgOnly,
+    color: paintColor,
   };
 
   const leftLines = layout.twoColumn ? buildLeftColumn(leftCtx, artOverride) : [];
@@ -141,11 +183,11 @@ export function renderWelcomeBox(
   const lines: string[] = [];
 
   const title = tr("welcome.title", " pi-wishcraft ");
-  const titlePrefix = dim(hChar.repeat(3));
-  const titleStyled = titlePrefix + fgOnly("model", title);
+  const titlePrefix = paintDim(hChar.repeat(3));
+  const titleStyled = titlePrefix + paintColor("model", title);
   const titleVisLen = 3 + visibleWidth(title);
   const afterTitle = boxWidth - 2 - titleVisLen;
-  const afterTitleText = afterTitle > 0 ? dim(hChar.repeat(afterTitle)) : "";
+  const afterTitleText = afterTitle > 0 ? paintDim(hChar.repeat(afterTitle)) : "";
   lines.push(tl + titleStyled + afterTitleText + trCorner);
 
   if (layout.twoColumn) {
@@ -169,7 +211,7 @@ export function renderWelcomeBox(
   const bottom =
     bottomVisible > innerWidth
       ? truncateToWidth(bottomLine, innerWidth, "…")
-      : bottomLine + dim(hChar.repeat(innerWidth - bottomVisible));
+      : bottomLine + paintDim(hChar.repeat(innerWidth - bottomVisible));
   lines.push(bl + bottom + br);
 
   return lines;
