@@ -9,7 +9,7 @@ export const SessionsWidget: WelcomeWidget = {
     const focused =
       data.focus?.section === "sessions" ? data.focus.index : null;
 
-    lines.push(` ${bold(color("accent", tr("welcome.sessions", "Recent Crafts")))}`);
+    lines.push(` ${bold(tr("welcome.sessions", "Recent crafts"))}`);
 
     if (data.recentSessions.length === 0) {
       lines.push(` ${dim(tr("welcome.sessions.none", "No recent sessions"))}`);

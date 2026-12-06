@@ -182,6 +182,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
     welcomeArtFrameMs(activeResolvedWelcomeAppearance()),
   );
   header.setVisualTokens(activeWelcomeVisualTokens());
+  header.setArtAscii(activeResolvedWelcomeAppearance()?.glyphs.mode === "ascii");
   header.setWhatsNewTitle(panel.title);
   // Mirror the overlay: a blocked panelIndicator channel gets an already
   // elapsed reveal, so the first render is the settled frame. Skipping only
@@ -296,6 +297,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           welcome.setArt(artSettings.art, animateArt);
           welcome.setArtFrameMs(artFrameMs);
           welcome.setVisualTokens(activeWelcomeVisualTokens());
+          welcome.setArtAscii(resolvedWelcomeAppearance?.glyphs.mode === "ascii");
           welcome.setWhatsNewTitle(panel.title);
           // Motion off: arm the reveal already elapsed, so the overlay paints
           // its settled frame on the first render and never needs a heartbeat.

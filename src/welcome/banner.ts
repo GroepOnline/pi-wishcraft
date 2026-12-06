@@ -40,12 +40,14 @@ export function renderWelcomeArtWithReveal(
   now: number,
   tokens?: Partial<WishcraftTokens>,
   frameMs?: number,
+  ascii?: boolean,
 ): string[] {
   const art = renderWelcomeArt(theme, width, {
     now,
     animate: animate || (elapsedMs > 0 && elapsedMs < BOOT_REVEAL_MS),
     tokens,
     frameMs,
+    ascii,
   });
   if (elapsedMs <= 0 || elapsedMs >= BOOT_REVEAL_MS) return art;
   const progress = Math.min(1, elapsedMs / BOOT_REVEAL_MS);
@@ -146,6 +148,10 @@ export class WelcomeHeader implements Component {
     this.data.visualTokens = tokens;
   }
 
+  setArtAscii(ascii: boolean): void {
+    this.data.artAscii = ascii;
+  }
+
   /** Arm the boot reveal; the welcome integration calls this at mount. */
   armBootReveal(startedAt: number = Date.now()): void {
     this.mountedAt = startedAt;
@@ -206,6 +212,7 @@ export class WelcomeHeader implements Component {
       now,
       this.data.visualTokens,
       this.data.artFrameMs,
+      this.data.artAscii,
     );
     const boxLayout = getBoxLayout(termWidth);
     if (!boxLayout) return undefined;

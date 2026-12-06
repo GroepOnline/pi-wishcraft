@@ -50,6 +50,10 @@ export interface WelcomeData {
   visualTokens?: Partial<WishcraftTokens>;
   /** Animation cadence chosen by the structural welcome motion. */
   artFrameMs?: number;
+  /** Render hero art through the ASCII accessibility fallback. */
+  artAscii?: boolean;
+  /** Deterministic art clock for non-interactive proofs; live renders use Date.now(). */
+  artNow?: number;
 }
 
 export interface WelcomeWidget {

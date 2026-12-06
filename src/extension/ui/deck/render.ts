@@ -95,7 +95,8 @@ export function renderDeckFrame(
   const showNav = inner >= 62;
   const leftW = showNav ? Math.max(18, Math.floor(inner * 0.18)) : 0;
   const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
-  const centerW = Math.max(20, inner - leftW - rightW - (showRail ? 4 : 2));
+  const columnChrome = 2 + (showNav ? 2 : 0) + (showRail ? 2 : 0);
+  const centerW = Math.max(20, inner - leftW - rightW - columnChrome);
 
   const entrance = clamp01(anim?.entrance ?? 1);
   const sweep = clamp01(anim?.sweep ?? 1);
@@ -160,10 +161,11 @@ export function renderDeckFrame(
       ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase))
       : "";
     const mid = reveal(padCol(center[i] || sky, centerW), centerReveal, centerW);
-    const rightCol = showRail
-      ? ` ${reveal(padCol(right[i] ?? "", rightW), railReveal, rightW)}`
-      : "";
-    lines.push(wrap(showNav ? ` ${left} ${mid}${rightCol}` : ` ${mid}${rightCol}`));
+    const railCell = reveal(padCol(right[i] ?? "", rightW), railReveal, rightW);
+    const rightCol = showRail ? `${border(vertical)} ${railCell}` : "";
+    const centerCell = showNav ? ` ${mid}` : mid;
+    const trailing = showRail || showNav ? " " : "";
+    lines.push(wrap(showNav ? ` ${left}${border(vertical)}${centerCell}${rightCol}${trailing}` : ` ${centerCell}${rightCol}${trailing}`));
   }
 
   lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), undefined, chrome.dividers.horizontal));
@@ -230,7 +232,9 @@ function navLines(
     let suffix = "";
     if (route.id === "skills") suffix = ` ${snapshot.skillsTotal}`;
     if (route.id === "ideas") suffix = ` ${snapshot.ideaCount}`;
-    const label = theme.fg(active ? "accent" : "muted", route.label);
+    const label = active
+      ? theme.fg("text", theme.bold(route.label))
+      : theme.fg("muted", route.label);
     const tail = suffix ? theme.fg("dim", suffix) : "";
     lines.push(
       truncateToWidth(`${marker} ${label}${tail}`, width, "…", true),
@@ -255,7 +259,7 @@ function centerRouteBody(
     ? `${routeHeading(state.route)} · ${tr("deck.focus", "focus")}`
     : routeHeading(state.route);
   const title = listFocused
-    ? theme.fg("accent", theme.bold(heading))
+    ? theme.fg("text", theme.bold(heading))
     : theme.fg("muted", heading);
   const body: string[] = [title, ""];
   switch (state.route) {

@@ -124,7 +124,17 @@ export function resolveAppearanceMix(
   if (config.welcomeAmbient !== undefined) welcome.ambient = config.welcomeAmbient;
   if (config.welcomeMotionId) welcome.motionId = config.welcomeMotionId;
   const glyphs = cloneGlyphs(getStructuralPreset(glyphName).glyphs);
-  if (config.accessibility?.ascii === true) glyphs.mode = "ascii";
+  if (config.accessibility?.ascii === true) {
+    glyphs.mode = "ascii";
+    chrome.corners = { tl: "+", tr: "+", bl: "+", br: "+" };
+    chrome.dividers = {
+      horizontal: "-",
+      vertical: "|",
+      cross: "+",
+      joinLeft: "+",
+      joinRight: "+",
+    };
+  }
 
   return {
     base: baseName,

@@ -65,17 +65,19 @@ function tokenColor(
 
 function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): string[] {
   const art = artOverride ?? renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
-    now: Date.now(),
+    now: ctx.data.artNow ?? Date.now(),
     animate: ctx.data.animateArt,
     tokens: ctx.data.visualTokens,
     frameMs: ctx.data.artFrameMs,
+    ascii: ctx.data.artAscii,
   });
 
-  return ["", ...art, "", ...SystemWidget.render(ctx)];
+  return [...art, "", ...SystemWidget.render(ctx)];
 }
 
 function separatorLine(ctx: WidgetRenderContext): string {
-  return ` ${ctx.dim("─".repeat(Math.max(1, ctx.width - 2)))}`;
+  const rule = ctx.data.artAscii ? "-" : "─";
+  return ` ${ctx.dim(rule.repeat(Math.max(1, ctx.width - 2)))}`;
 }
 
 function buildRightColumn(
@@ -86,7 +88,7 @@ function buildRightColumn(
   const lines: string[] = [];
 
   lines.push(
-    ` ${ctx.bold(ctx.color("accent", tr("welcome.signals", "Signals")))}`,
+    ` ${ctx.bold(ctx.color("model", tr("welcome.signals", "Signals")))}`,
   );
   lines.push(
     ` ${ctx.dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
@@ -108,7 +110,6 @@ function buildRightColumn(
     }
   }
 
-  lines.push("");
   return lines;
 }
 
@@ -128,12 +129,13 @@ export function renderWelcomeBox(
 
   const paintDim = (text: string) => tokenDim(data.visualTokens, text);
   const paintColor = (semantic: string, text: string) => tokenColor(data.visualTokens, semantic, text);
-  const hChar = "─";
-  const v = paintDim("│");
-  const tl = paintDim("╭");
-  const trCorner = paintDim("╮");
-  const bl = paintDim("╰");
-  const br = paintDim("╯");
+  const ascii = data.artAscii === true;
+  const hChar = ascii ? "-" : "─";
+  const v = paintDim(ascii ? "|" : "│");
+  const tl = paintDim(ascii ? "+" : "╭");
+  const trCorner = paintDim(ascii ? "+" : "╮");
+  const bl = paintDim(ascii ? "+" : "╰");
+  const br = paintDim(ascii ? "+" : "╯");
 
   const rightWidgets = [
     WhatsNewWidget,
@@ -166,9 +168,10 @@ export function renderWelcomeBox(
   const narrowMonogram = layout.twoColumn
     ? []
     : renderWelcomeArt("normal", rightCtx.width, {
-        now: Date.now(),
+        now: data.artNow ?? Date.now(),
         animate: false,
         tokens: data.visualTokens,
+        ascii: data.artAscii,
       });
   const rightLines = layout.twoColumn
     ? composedRight
@@ -199,7 +202,7 @@ export function renderWelcomeBox(
     }
   } else {
     for (const row of rightLines) {
-      lines.push(v + fitToWidth(row, rightCol + 1) + v);
+      lines.push(v + fitToWidth(row, rightCol) + v);
     }
   }
 

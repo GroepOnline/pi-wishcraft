@@ -171,6 +171,10 @@ export class WelcomeComponent implements Component {
     this.data.visualTokens = tokens;
   }
 
+  setArtAscii(ascii: boolean): void {
+    this.data.artAscii = ascii;
+  }
+
   /** Arm the OMP-style boot reveal; called when the overlay mounts. */
   armBootReveal(startedAt: number = Date.now()): void {
     this.mountedAt = startedAt;
@@ -250,6 +254,6 @@ export class WelcomeComponent implements Component {
     const revealElapsed = revealElapsedForArt(elapsed, this.data.animateArt === true);
     if (revealElapsed === undefined) return undefined;
     const layout = getBoxLayout(termWidth);
-    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens, this.data.artFrameMs) || undefined;
+    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens, this.data.artFrameMs, this.data.artAscii) || undefined;
   }
 }

@@ -40,6 +40,8 @@ export interface WelcomeArtOptions {
   tokens?: Partial<WishcraftTokens>;
   /** Animation cadence in milliseconds; defaults to the authored 160ms step. */
   frameMs?: number;
+  /** Force ASCII hero geometry for accessibility. */
+  ascii?: boolean;
 }
 
 const METEOR_HEIGHT = 8;
@@ -102,15 +104,16 @@ export function renderWelcomeArt(
     const color = colorEnabled();
     const phase = color && opts.animate ? Math.floor(motionNow / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
-      const line = meteorRow(width, row, phase, METEOR_HEIGHT);
+      let line = meteorRow(width, row, phase, METEOR_HEIGHT);
+      if (opts.ascii) line = line.replace(/✦/g, "*").replace(/✧/g, ".").replace(/·/g, ".").replace(/╱/g, "/");
       return color ? rowColor(line, row, meteorGradient) : line;
     });
   }
 
-  const mark = composeHeroArt(width, false).lines;
+  const mark = composeHeroArt(width, opts.ascii === true).lines;
   if (!colorEnabled()) return mark;
 
-  if (theme === "lantern") {
+  if (theme === "lantern" && !opts.ascii) {
     const lantern = renderLantern(
       { now: motionNow, still: !opts.animate },
       width,

@@ -9,11 +9,10 @@ export const SystemWidget: WelcomeWidget = {
     const lines: string[] = [];
 
     const prefix = dim("• ");
-    lines.push(` ${bold(color("accent", tr("welcome.system", "This session")))}`);
+    lines.push(` ${bold(tr("welcome.system", "This session"))}`);
 
     lines.push(
-      ` ${color("model", data.modelName)}`,
-      ` ${dim(data.providerName)}`,
+      ` ${color("model", data.modelName)} ${dim(`· ${data.providerName}`)}`,
     );
 
     if (data.initialContextTokens !== null && data.initialContextTokens > 0) {

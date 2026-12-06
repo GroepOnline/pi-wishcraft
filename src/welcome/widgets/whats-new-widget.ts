@@ -16,7 +16,7 @@ export const WhatsNewWidget: WelcomeWidget = {
       tr("welcome.whatsNew", "What's new");
 
     const lines: string[] = [];
-    lines.push(` ${bold(color("accent", title))}`);
+    lines.push(` ${bold(title)}`);
     const selected =
       data.focus?.section === "news"
         ? data.focus.index

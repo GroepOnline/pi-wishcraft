@@ -141,7 +141,6 @@ export function cinemaLines(
         span: spanLabel(summary.spanMs),
       }),
     ),
-    "",
   ];
   if (beats.length === 0) {
     lines.push(
@@ -175,11 +174,18 @@ export function cinemaLines(
     return " ";
   }).join("");
 
+  const scale = Array.from({ length: inner }, (_, column) => {
+    if (column === 0) return paint("dim", "|");
+    if (column === inner - 1) return paint("dim", "|");
+    if ((inner >= 40 && column % 10 === 0) || (inner < 40 && column % 8 === 0)) return paint("dim", "+");
+    return " ";
+  }).join("");
+  lines.push(scale);
   lines.push(truncateToWidth(timeline, inner, "", true));
   lines.push(guides);
   lines.push(
     paint(
-      "muted",
+      "text",
       tr("deck.cinema.playhead", "{clock} · {label} · intensity {pct}%", {
         clock: clock(selected.at),
         label: selected.label,
