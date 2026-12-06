@@ -76,8 +76,6 @@ export function createDeckComponent(
   let composer: ComposerDraft | null = null;
   const frames = createDeckFrames(rt);
   let anim = createDeckAnim(Date.now(), initialRoute);
-  // The initial route never goes through setRoute, so acquire its live lease
-  // here: opening the Deck directly on Hearth must animate too.
   frames.syncLive(initialRoute);
   frames.request(deckAnimRemainingMs(anim, Date.now()));
   const store: NavStore = {
@@ -93,8 +91,6 @@ export function createDeckComponent(
       refreshStaticSnapshot();
     }
     const jumpingToAppearance = route === "appearance" && state.route !== "appearance";
-    // Entering the Cinema parks the playhead on the live edge: the operator
-    // wants the newest beat first, then scrubs backwards from there.
     const jumpingToCinema = route === "cinema" && state.route !== "cinema";
     if (route === "ports") startPortsProbe();
     state = {
@@ -142,8 +138,6 @@ export function createDeckComponent(
       );
     },
     handleInput(data: string) {
-      // Every keypress pulses the focus marker; only the pointer-free subset
-      // needs the cue, so the pulse is cheap and always local.
       anim = noteDeckInput(anim, Date.now());
       frames.request(deckAnimRemainingMs(anim, Date.now()));
       if (matchesKey(data, "escape")) {
