@@ -69,9 +69,15 @@ test("lines are exactly the requested width", () => {
 });
 
 test("extreme finite endpoints are clipped without overflowing the rasteriser", () => {
-  const canvas = createBrailleCanvas(4, 2);
-  canvas.segment(Number.MAX_VALUE, 0, -Number.MAX_VALUE, 0);
-  assert.equal(canvas.isEmpty(), false, "the visible slice is still drawn");
-  canvas.segment(0, Number.MAX_VALUE, 0, -Number.MAX_VALUE);
-  assert.equal(canvas.isEmpty(), false);
+  const horizontal = createBrailleCanvas(4, 2);
+  horizontal.segment(Number.MAX_VALUE, 0, -Number.MAX_VALUE, 0);
+  assert.equal(horizontal.isEmpty(), false, "the horizontal visible slice is still drawn");
+
+  const vertical = createBrailleCanvas(4, 2);
+  vertical.segment(0, Number.MAX_VALUE, 0, -Number.MAX_VALUE);
+  assert.equal(vertical.isEmpty(), false, "the vertical visible slice is still drawn");
+
+  const diagonal = createBrailleCanvas(4, 2);
+  diagonal.segment(0, 0, Number.MAX_VALUE, Number.MAX_VALUE);
+  assert.equal(diagonal.heatAt(0, 0), 1, "the diagonal keeps its slope instead of clamping axes independently");
 });
