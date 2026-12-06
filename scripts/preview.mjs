@@ -11,7 +11,7 @@
  * the same `renderActivity`, `renderStatusLineV2` and `renderDeckFrame` paths.
  *
  *   bun run preview                 # 30 FPS, 5s loops
- *   bun run preview -- ?fps=60      # hotter reels
+ *   bun run preview -- --fps=60     # hotter reels
  *   WISHCRAFT_PREVIEW_PORT=43147 bun run preview
  */
 import http from "node:http";
@@ -169,7 +169,7 @@ function ansiToHtml(text) {
     if (!part) continue;
     if (part.startsWith("\x1b[")) {
       const codes = part.slice(2, -1).split(";").filter(Boolean).map(Number);
-      if (codes.includes(0) || codes.includes(22) || codes.includes(27)) {
+      if (codes.includes(0) || codes.includes(22) || codes.includes(27) || codes.includes(39)) {
         html += "</span>".repeat(open);
         open = 0;
       } else {
@@ -570,14 +570,25 @@ function queryNumber(url, key, fallback, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+const cliFps = (() => {
+  const arg = process.argv.find((value) => value.startsWith("--fps="));
+  const value = arg === undefined ? NaN : Number(arg.slice(6));
+  return Number.isFinite(value) ? Math.max(6, Math.min(60, value)) : 30;
+})();
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
+  if (url.pathname === "/health") {
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+    res.end("ok");
+    return;
+  }
   if (url.pathname !== "/") {
     res.writeHead(404);
     res.end("not found");
     return;
   }
-  const fps = queryNumber(url, "fps", 30, 6, 60);
+  const fps = queryNumber(url, "fps", cliFps, 6, 60);
   const seconds = queryNumber(url, "seconds", 5, 1, 20);
   const baseName = url.searchParams.get("base") ?? "lanternwake";
   const html = htmlPage(buildReels({ fps, seconds, baseName }));

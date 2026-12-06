@@ -208,6 +208,10 @@ export function createRuntimeState(
   const queueMotionWidgetPush = (now: number): void => {
     const wait = MOTION_WIDGET_PUSH_MS - (now - lastMotionWidgetPush);
     if (wait <= 0) {
+      if (motionWidgetTimer !== null) {
+        clearTimeout(motionWidgetTimer);
+        motionWidgetTimer = null;
+      }
       pushMotionWidget();
       return;
     }

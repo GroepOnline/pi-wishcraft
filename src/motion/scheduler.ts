@@ -272,7 +272,7 @@ function authoredIntervalMs(
 ): number {
   if (consumer.preview) return PREVIEW_INTERVAL_MS;
   const band = CADENCE_MS[consumer.channel];
-  if (consumer.intervalMs === undefined) {
+  if (consumer.intervalMs === undefined || !Number.isFinite(consumer.intervalMs)) {
     return Math.round((band.min + band.max) / 2);
   }
   return Math.min(band.max, Math.max(band.min, consumer.intervalMs));
@@ -287,7 +287,7 @@ function authoredIntervalMs(
 export function effectiveFrameMs(
   consumer: Pick<MotionConsumer, "channel" | "preview" | "intervalMs" | "frameMs">,
 ): number {
-  if (consumer.frameMs !== undefined) {
+  if (consumer.frameMs !== undefined && Number.isFinite(consumer.frameMs)) {
     // The same bounds `frameMsForFps` uses: a 1 FPS override is a 1000ms
     // paint, and a 400ms ceiling here would quietly quadruple the cadence the
     // operator asked for.

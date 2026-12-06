@@ -79,6 +79,7 @@ export function createDeckComponent(
   // The initial route never goes through setRoute, so acquire its live lease
   // here: opening the Deck directly on Hearth must animate too.
   frames.syncLive(initialRoute);
+  frames.request(deckAnimRemainingMs(anim, Date.now()));
   const store: NavStore = {
     get: () => state,
     set: (next) => {
@@ -125,6 +126,9 @@ export function createDeckComponent(
     invalidate() {},
     render(width: number) {
       const now = Date.now();
+      const canAnimate = frames.canAnimate;
+      if (!canAnimate) frames.release();
+      else frames.syncLive(state.route);
       return renderDeckFrame(
         theme,
         width,
@@ -133,7 +137,8 @@ export function createDeckComponent(
         rt.resolvedShortcuts,
         composer,
         now,
-        frames.canAnimate ? deckAnimFrame(anim, now) : null,
+        canAnimate ? deckAnimFrame(anim, now) : deckAnimFrame(null, 0),
+        canAnimate,
       );
     },
     handleInput(data: string) {

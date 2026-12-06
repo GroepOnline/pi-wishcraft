@@ -16,6 +16,7 @@ import {
 import { frameMsForFps } from "../src/motion/design.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { localizedRouteDefs } from "../src/extension/ui/deck/routes.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { createCinemaBuffer } from "../src/session/cinema.ts";
 import type { DeckAnimFrame } from "../src/extension/ui/deck/anim.ts";
@@ -225,10 +226,28 @@ test("key feedback flashes the active route marker", () => {
   );
   assert.ok(!quiet.some((line) => line.includes("INV(")));
   // The flash must not move the label: an inverse chip with padding made the
-  // route name jump two columns to the right for one beat.
-  const markerColumn = (lines: string[]) =>
-    (lines.find((text) => text.includes("◉")) ?? "").indexOf("◉");
-  assert.equal(markerColumn(pulsed), markerColumn(quiet), "the marker keeps its column");
+  // route name jump two columns to the right for one beat. Measure the nav row
+  // that carries the active route's label, not the first line with a ◉ — the
+  // centre heading ("◉ ACTIVE ROUTE: HOME") also carries one, and comparing
+  // that heading to itself would hide a shifted marker.
+  const homeLabel = localizedRouteDefs().find((def) => def.id === "home")!.label;
+  const activeRouteRow = (lines: string[], frame: string): string => {
+    const row = lines.find((text) => text.includes(` ${homeLabel}`));
+    assert.ok(row, `the ${frame} frame renders the active route row`);
+    // INV(◉) is zero-width in a terminal; strip it so the measured column is
+    // the visible one.
+    return row!.replace(/INV\(([^)]*)\)/g, "$1");
+  };
+  const markerColumn = (lines: string[], frame: string): number => {
+    const column = activeRouteRow(lines, frame).indexOf("◉");
+    assert.ok(column >= 0, `the ${frame} frame marks the active route`);
+    return column;
+  };
+  assert.equal(
+    markerColumn(pulsed, "pulse"),
+    markerColumn(quiet, "rest"),
+    "the marker keeps its column",
+  );
 });
 
 test("deckFrameMs honours the WISHCRAFT_MOTION_FPS override", () => {

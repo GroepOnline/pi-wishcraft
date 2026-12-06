@@ -2,10 +2,12 @@
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-05
+
 ### Added
 - **A motion design layer** (`src/motion/design.ts`). Tempo, easing and physics were scattered as per-surface magic numbers — a 220ms punch here, a 96-tick scene there — so two animations running side by side never quite belonged to the same instrument. One vocabulary now owns the frame budgets (30 FPS active, 8 idle, 3 reduced), the durations (instant → settle → idle settle), the eased curves, the spring, the ping-pong traversal and the wake decay. All pure, all pinned by `tests/motion-design.test.ts`.
 - **Sub-cell rail motion.** The wake is now a braille 2×4 matrix for every generator geometry instead of four flat glyph tiers: two sub-columns per cell sample the curve a quarter-cell apart, so a fractional head position actually renders. The head keeps the motion's own frame glyph, the wake cools along a continuous Oklab ramp with a whitened core, and the trail length follows the TPS drive (a burst drags a shorter, sharper tail). The ASCII rail is unchanged.
-- **Deck motion.** The Deck was a static box: no entrance, no transition, not even a live motion preview. It now draws its frame in from the centre, paints a travelling accent segment across the top edge on a route change, flashes the active marker on a keypress, and staggers the nav → body → rail reveal. The body height is constant across all twelve routes, the Motion and Appearance routes keep a slow consumer so their preview strips are actually live, the Home route gains a real throughput row, and the right rail draws the TPS ring as a braille trace.
+- **Deck motion.** The Deck was a static box: no entrance, no transition, not even a live motion preview. It now draws its frame in from the centre, paints a travelling accent segment across the top edge on a route change, flashes the active marker on a keypress, and staggers the nav → body → rail reveal. The body height is constant across all thirteen routes, the Motion and Appearance routes keep a slow consumer so their preview strips are actually live, the Home route gains a real throughput row, and the right rail draws the TPS ring as a braille trace.
 - **A motion lab.** `bun run preview` used to serve one frozen frame per surface, which made motion impossible to judge. It now renders time-indexed reels from the real renderers on a virtual clock — Signal beats (streaming → thinking → tool → compact → success → idle), Deck transitions, the whole catalog gallery and every route — and plays them back in the browser with scrub and step controls.
 - **`WISHCRAFT_MOTION_FPS`** overrides the active paint cadence (`tests/motion-design.test.ts` pins the parser and clamp).
 

@@ -149,8 +149,8 @@ export interface PowerlinePaintOptions {
 const CONSUMER_ID = "powerline-paint";
 
 /** Paint cadence: the active frame budget, or the configured FPS override. */
-function paintFrameMs(): number {
-  const fps = fpsOverride();
+function paintFrameMs(env: NodeJS.ProcessEnv): number {
+  const fps = fpsOverride(env);
   return fps === null ? FRAME_MS.active : frameMsForFps(fps);
 }
 
@@ -185,7 +185,7 @@ export function createPowerlinePaint(
         // Paint on the same frame budget as the rail it sits beside: a
         // shimmer at a different cadence reads as a different instrument,
         // and `WISHCRAFT_MOTION_FPS` has to move both together.
-        frameMs: paintFrameMs(),
+        frameMs: paintFrameMs(envOf()),
         // The lease only needs to exist: the scheduler drives the repaint.
         onTick: () => undefined,
       });

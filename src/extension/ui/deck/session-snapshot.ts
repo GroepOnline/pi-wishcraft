@@ -29,10 +29,13 @@ export function buildDeckStaticSnapshot(ctx: any): DeckStaticSnapshot {
   );
   const flaggedRows = doctor.filter((row) => row.status !== "ok");
   const warnings = flaggedRows.length;
-  // The doctor can emit several rows for one skill (duplicate, budget, unused),
-  // so health is counted in skills: subtracting rows from a skill total reads
-  // as a negative healthy count the moment the doctor has something to say.
-  const flagged = new Set(flaggedRows.map((row) => row.skill)).size;
+  // The doctor labels each row by skill name, and one name can describe two
+  // catalog entries (a loose `foo.md` and a loose `foo.txt`). Resolve the
+  // flagged names against the same entries `skillsTotal` counts, so several
+  // rows for one skill still count once while a duplicate name cannot shrink
+  // the flagged set below the number of failing entries.
+  const flaggedNames = new Set(flaggedRows.map((row) => row.skill));
+  const flagged = skills.filter((skill) => flaggedNames.has(skill.name)).length;
   const settings = readSettings(cwd);
   const policy = parsePolicySettings(settings.wishcraft);
 

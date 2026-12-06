@@ -78,18 +78,57 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
     dotHeight: height * 4,
     dot,
     segment(x0, y0, x1, y1, level = 1) {
+      // Validate before rounding: NaN neither addresses the origin nor spins
+      // the rasteriser forever, and clipping keeps even a very long line to
+      // the part this canvas can actually show.
+      if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) return;
+      const maxX = width * 2 - 1;
+      const maxY = height * 4 - 1;
+      if (maxX < 0 || maxY < 0) return;
+
+      let xa = x0;
+      let ya = y0;
+      let xb = x1;
+      let yb = y1;
+      const dxLine = xb - xa;
+      const dyLine = yb - ya;
+      let enter = 0;
+      let exit = 1;
+      const clip = (p: number, q: number): boolean => {
+        if (p === 0) return q >= 0;
+        const ratio = q / p;
+        if (p < 0) {
+          if (ratio > exit) return false;
+          if (ratio > enter) enter = ratio;
+        } else {
+          if (ratio < enter) return false;
+          if (ratio < exit) exit = ratio;
+        }
+        return true;
+      };
+      const visible =
+        clip(-dxLine, xa) &&
+        clip(dxLine, maxX - xa) &&
+        clip(-dyLine, ya) &&
+        clip(dyLine, maxY - ya);
+      if (!visible) return;
+      xb = xa + dxLine * exit;
+      yb = ya + dyLine * exit;
+      xa += dxLine * enter;
+      ya += dyLine * enter;
+
       // Bresenham in dot space: the matrix is dense enough that a simple line
       // rasteriser reads as a smooth edge, and it keeps the projection pure.
-      let cx = Math.round(x0);
-      let cy = Math.round(y0);
-      const tx = Math.round(x1);
-      const ty = Math.round(y1);
+      let cx = Math.round(xa);
+      let cy = Math.round(ya);
+      const tx = Math.round(xb);
+      const ty = Math.round(yb);
       const dx = Math.abs(tx - cx);
       const dy = Math.abs(ty - cy);
       const sx = cx < tx ? 1 : -1;
       const sy = cy < ty ? 1 : -1;
       let error = dx - dy;
-      for (let guard = 0; guard < 4096; guard++) {
+      for (;;) {
         dot(cx, cy, level);
         if (cx === tx && cy === ty) return;
         const doubled = error * 2;
