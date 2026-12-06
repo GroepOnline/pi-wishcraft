@@ -33,6 +33,7 @@ import {
   handleCinema,
   handleComposer,
   handleList,
+  handleDeckNavigation,
   handleSearch,
   type NavStore,
 } from "./navigation.ts";
@@ -50,7 +51,6 @@ import {
 } from "./session-snapshot.ts";
 import { deckRouteByJump, deckRouteIndex } from "./routes.ts";
 import { renderDeckFrame } from "./render.ts";
-import { DECK_ROUTE_DEFS } from "./routes.ts";
 import type { DeckRoute } from "./types.ts";
 
 export { createDeckNavState } from "./navigation.ts";
@@ -391,26 +391,6 @@ export function createDeckComponent(
     return false;
   }
 
-  function handleNavigation(data: string): void {
-    if (matchesKey(data, "up")) {
-      const next = Math.max(0, state.selectedNav - 1);
-      setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
-      // Keep route navigation focused as the selected route changes.
-      state = { ...state, navMode: true };
-      return;
-    }
-    if (matchesKey(data, "down")) {
-      const next = Math.min(DECK_ROUTE_DEFS.length - 1, state.selectedNav + 1);
-      setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
-      state = { ...state, navMode: true };
-      return;
-    }
-
-    if (data === "?") {
-      setRoute("shortcuts");
-    }
-  }
-
   const routeInput: Partial<Record<DeckRoute, (data: string) => boolean>> = {
     appearance: handleAppearance,
     motion: handleMotion,
@@ -449,7 +429,7 @@ export function createDeckComponent(
       }
       if (handleOverlayInput(data) || handleNavFocus(data)) return;
       if (routeInput[state.route]?.(data)) return;
-      handleNavigation(data);
+      handleDeckNavigation(store, data, setRoute);
     },
     dispose() {
       frames.release();
