@@ -196,6 +196,18 @@ export class MotionScheduler {
     this.timer.cancel();
   }
 
+  private advanceTick(record: ConsumerRecord, now: number): void {
+    // A slow configured repaint cadence can cross multiple authored ticks.
+    // A one-off hitch at faster cadence advances one tick per frame.
+    if (now >= record.nextTickAt) {
+      const late = Math.floor((now - record.nextTickAt) / record.intervalMs);
+      const crossed = record.frameMs > record.intervalMs ? 1 + late : 1;
+      record.tick += crossed;
+      record.lastTickAt = record.nextTickAt + (crossed - 1) * record.intervalMs;
+      record.nextTickAt += crossed * record.intervalMs;
+    }
+  }
+
   private tick(): void {
     this.armed = false;
     if (this.records.size === 0) return;
@@ -210,34 +222,17 @@ export class MotionScheduler {
       // the same batch that delivered the final tick would let `onDone`
       // rewrite the state before the host ever rendered it — at a 1 FPS
       // override the whole event would vanish without a single frame.
+      if (now < record.nextPaintAt) continue;
+      painted += 1;
+      if (record.consumer.overlay !== true) overlayOnly = false;
       if (record.isDone) {
-        if (now < record.nextPaintAt) continue;
         finished.push(record.consumer.id);
-        painted += 1;
-        if (record.consumer.overlay !== true) overlayOnly = false;
         continue;
       }
-      if (now < record.nextPaintAt) continue;
-
-      // Advance at most one authored tick per frame. A dropped frame slows the
-      // motion down for a moment; it never makes the head jump two cells.
-      if (now >= record.nextTickAt) {
-        // The authored tick follows the wall clock. When the paint cadence is
-        // what holds frames back (an explicit slow FPS), every crossed boundary
-        // counts, so an authored duration still takes its authored time. A
-        // one-off hitch under a faster paint cadence advances a single tick per
-        // painted frame instead of teleporting the head several cells.
-        const late = Math.floor((now - record.nextTickAt) / record.intervalMs);
-        const crossed = record.frameMs > record.intervalMs ? 1 + late : 1;
-        record.tick += crossed;
-        record.lastTickAt = record.nextTickAt + (crossed - 1) * record.intervalMs;
-        record.nextTickAt += crossed * record.intervalMs;
-      }
+      this.advanceTick(record, now);
 
       record.frames += 1;
       record.nextPaintAt = now + record.frameMs;
-      painted += 1;
-      if (record.consumer.overlay !== true) overlayOnly = false;
 
       record.consumer.onTick(record.tick, now, {
         elapsedMs: now - record.startedAt,

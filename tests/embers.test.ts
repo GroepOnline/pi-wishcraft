@@ -99,3 +99,10 @@ test("a non-finite timestep leaves the field unchanged instead of hanging", () =
   assert.equal(stepEmbers(field, { dtMs: Number.POSITIVE_INFINITY, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
   assert.equal(stepEmbers(field, { dtMs: Number.NaN, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
 });
+
+test("very long finite gaps only simulate the live ember window", () => {
+  const field = createEmberField(3);
+  const options = { ...region, rate: 10, drive: 0.4 };
+  const after = stepEmbers(field, { ...options, dtMs: Number.MAX_VALUE });
+  assert.deepEqual(after, stepEmbers(field, { ...options, dtMs: 2700 }));
+});

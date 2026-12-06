@@ -114,6 +114,302 @@ export function createDeckComponent(
 
   const startPortsProbe = createPortsProbe(rt);
 
+  function handleAppearance(data: string): boolean {
+    const query = state.searchQuery.trim();
+    const hits = query ? searchAppearanceConfig(query) : [];
+    const count = query ? hits.length : STRUCTURAL_PRESET_NAMES.length;
+    if (!state.navMode && handleList(store, data, "selectedAppearance", count)) return true;
+    if (matchesKey(data, "enter")) {
+      if (query) {
+        applyDeckAppearanceHit(
+          rt,
+          ctx.cwd ?? process.cwd(),
+          hits[state.selectedAppearance],
+          notify,
+          (message) => ctx.ui.notify(message, "warning"),
+        );
+        return true;
+      }
+      const name = STRUCTURAL_PRESET_NAMES[state.selectedAppearance];
+      if (name) {
+        const ok = applyAppearanceBase(rt, ctx.cwd ?? process.cwd(), name);
+        const label = appearanceDisplayName(name);
+        notify(ok, `Appearance: ${label}`, `Appearance: ${label} (not persisted)`);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function handleMotion(data: string): boolean {
+    const count = filterMotions(state.searchQuery).length;
+    if (!state.navMode && handleList(store, data, "selectedMotion", count)) return true;
+    if (data === "t") {
+      state = { ...state, assignEvent: cycleAssignEvent(state.assignEvent) };
+      return true;
+    }
+    if (data === "e") {
+      const motion = selectedGalleryMotion(state);
+      if (motion) {
+        composer = draftFromMotion(motion, state.assignEvent);
+        state = { ...state, composerOpen: true, composerField: 0 };
+      }
+      return true;
+    }
+    if (matchesKey(data, "enter")) {
+      const motion = selectedGalleryMotion(state);
+      if (motion) {
+        const ok = applyMotionAssignment(
+          rt,
+          ctx.cwd ?? process.cwd(),
+          state.assignEvent,
+          motion.id,
+        );
+        notify(
+          ok,
+          `Motion ${state.assignEvent}: ${motion.id}`,
+          `Motion ${motion.id} (not persisted)`,
+        );
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function handleSkillName(data: string): void {
+    if (matchesKey(data, "enter")) {
+      const name = state.skillCreateName.trim();
+      if (!name) return;
+      try {
+        const { filePath } = writeSkillFromTemplate(name, "standard");
+        refreshStaticSnapshot();
+        state = { ...state, skillCreate: false, skillCreateName: "" };
+        ctx.ui.notify(`Created ${name}. ${filePath}`, "info");
+      } catch (error) {
+        ctx.ui.notify(
+          error instanceof Error ? error.message : String(error),
+          "warning",
+        );
+      }
+      return;
+    }
+    if (matchesKey(data, "backspace")) {
+      state = { ...state, skillCreateName: state.skillCreateName.slice(0, -1) };
+      return;
+    }
+    if (isOverlayPrintable(data)) {
+      state = { ...state, skillCreateName: state.skillCreateName + data };
+    }
+  }
+
+  function handleSkills(data: string): boolean {
+    if (state.skillWizard) {
+      state = reduceSkillWizard(state, data, {
+        refresh: refreshStaticSnapshot,
+        info: (message) => ctx.ui.notify(message, "info"),
+        warn: (message) => ctx.ui.notify(message, "warning"),
+      });
+      return true;
+    }
+    if (state.skillCreate) {
+      handleSkillName(data);
+      return true;
+    }
+    if (data === "n") {
+      state = { ...state, skillCreate: true, skillCreateName: "" };
+      return true;
+    }
+    if (data === "w") {
+      state = { ...state, skillWizard: createSkillWizard() };
+      return true;
+    }
+    const snapshot = liveSnapshot();
+    const rows = filterSkillRows(snapshot.skills, state.searchQuery);
+    if (!state.navMode && handleList(store, data, "selectedSkill", rows.length)) return true;
+    if (matchesKey(data, "enter")) {
+      const selected = rows[state.selectedSkill];
+      if (!selected) return true;
+      const cwd = ctx.cwd ?? process.cwd();
+      const entry = loadSkillCatalog(cwd).find((skill) => skill.name === selected.name);
+      if (!entry) {
+        ctx.ui.notify(`Skill ${selected.name} not found`, "warning");
+        return true;
+      }
+      insertSkillBody(ctx, entry.name, readSkillBody(entry.filePath));
+      ctx.ui.notify(`Inserted skill ${entry.name}`, "info");
+      frames.release();
+      done();
+      return true;
+    }
+    return false;
+  }
+
+  function handleIdeas(data: string): boolean {
+    const ideas = filteredIdeas(liveSnapshot(), state);
+    if (!state.navMode && handleList(store, data, "selectedIdea", ideas.length)) return true;
+    if (matchesKey(data, "up") || matchesKey(data, "down")) {
+      return !state.navMode && ideas.length > 0;
+    }
+    const cursor = Math.min(state.selectedIdea, Math.max(0, ideas.length - 1));
+    const idea = ideas[cursor];
+    if (!idea?.id) return true;
+
+    if (matchesKey(data, "enter")) {
+      // idea → in-progress → done → idea: the same three states the
+      // `/ideas` review overlay offers, one keypress away.
+      const next =
+        idea.reviewStatus === "idea"
+          ? "in-progress"
+          : idea.reviewStatus === "in-progress"
+            ? "done"
+            : "idea";
+      rt.queueStore.update(idea.id, { reviewStatus: next as never });
+      ctx.ui.notify(
+        tr("deck.ideas.set", "Idea → {status}", { status: next }),
+        "info",
+      );
+      return true;
+    }
+    if (data === "d") {
+      const removed = rt.queueStore.clear(idea.id);
+      state = { ...state, selectedIdea: Math.max(0, cursor - 1) };
+      ctx.ui.notify(
+        removed
+          ? tr("deck.ideas.removed", "Idea removed: {text}", {
+              text: removed.text.slice(0, 40),
+            })
+          : tr("deck.ideas.removeFailed", "Idea could not be removed"),
+        removed ? "info" : "warning",
+      );
+      return true;
+    }
+    return true;
+  }
+
+  function handlePorts(data: string): boolean {
+    if (data === "r" || data === "R") {
+      startPortsProbe(true);
+      return true;
+    }
+    return !state.navMode;
+  }
+
+  function handleEscape(): void {
+    if (state.composerOpen) {
+      state = { ...state, composerOpen: false };
+      composer = null;
+      return;
+    }
+    if (state.skillWizard) {
+      state = reduceSkillWizard(state, "escape", {
+        refresh: refreshStaticSnapshot,
+        info: () => {},
+        warn: () => {},
+      });
+      return;
+    }
+    if (state.skillCreate) {
+      state = { ...state, skillCreate: false, skillCreateName: "" };
+      return;
+    }
+    if (state.searchOpen) {
+      state = { ...state, searchOpen: false, searchQuery: "" };
+      return;
+    }
+    frames.release();
+    done();
+  }
+
+  function handleOverlayInput(data: string): boolean {
+    if (data === "/" && !state.composerOpen) {
+      state = { ...state, searchOpen: true };
+      return true;
+    }
+
+    if (state.searchOpen) {
+      handleSearch(store, data, setRoute);
+      return true;
+    }
+
+    if (data === "g" && !state.composerOpen) {
+      state = { ...state, pendingJump: "g" };
+      return true;
+    }
+
+    if (state.pendingJump === "g" && data.length === 1 && isOverlayPrintable(data)) {
+      const route = deckRouteByJump(data);
+      state = { ...state, pendingJump: null, navMode: false };
+      if (route) setRoute(route);
+      return true;
+    }
+
+    state = { ...state, pendingJump: null };
+
+    if (state.composerOpen && composer) {
+      handleComposer({
+        store,
+        data,
+        composer,
+        setComposer: (next) => {
+          composer = next;
+        },
+        apply: (event, id) =>
+          applyMotionAssignment(rt, ctx.cwd ?? process.cwd(), event, id),
+        notify,
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function handleNavFocus(data: string): boolean {
+    // Left/Tab enters route navigation. Right or another key leaves it.
+    if (
+      !state.composerOpen &&
+      !state.skillCreate &&
+      !state.skillWizard &&
+      (matchesKey(data, "left") ||
+        matchesKey(data, "tab") ||
+        matchesKey(data, "shift+tab"))
+    ) {
+      state = { ...state, navMode: true };
+      return true;
+    }
+    if (state.navMode && !matchesKey(data, "up") && !matchesKey(data, "down")) {
+      state = { ...state, navMode: false };
+      return true;
+    }
+    return false;
+  }
+
+  function handleNavigation(data: string): void {
+    if (matchesKey(data, "up")) {
+      const next = Math.max(0, state.selectedNav - 1);
+      setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+      // Keep route navigation focused as the selected route changes.
+      state = { ...state, navMode: true };
+      return;
+    }
+    if (matchesKey(data, "down")) {
+      const next = Math.min(DECK_ROUTE_DEFS.length - 1, state.selectedNav + 1);
+      setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+      state = { ...state, navMode: true };
+      return;
+    }
+
+    if (data === "?") {
+      setRoute("shortcuts");
+    }
+  }
+
+  const routeInput: Partial<Record<DeckRoute, (data: string) => boolean>> = {
+    appearance: handleAppearance,
+    motion: handleMotion,
+    skills: handleSkills,
+    ideas: handleIdeas,
+    ports: handlePorts,
+  };
+
   return {
     focused: true,
     invalidate() {},
@@ -135,310 +431,18 @@ export function createDeckComponent(
       );
     },
     handleInput(data: string) {
-      // Every keypress pulses the focus marker; only the pointer-free subset
-      // needs the cue, so the pulse is cheap and always local.
       anim = noteDeckInput(anim, Date.now());
       frames.request(deckAnimRemainingMs(anim, Date.now()));
       if (matchesKey(data, "escape")) {
-        if (state.composerOpen) {
-          state = { ...state, composerOpen: false };
-          composer = null;
-          return;
-        }
-        if (state.skillWizard) {
-          state = reduceSkillWizard(state, "escape", {
-            refresh: refreshStaticSnapshot,
-            info: () => {},
-            warn: () => {},
-          });
-          return;
-        }
-        if (state.skillCreate) {
-          state = { ...state, skillCreate: false, skillCreateName: "" };
-          return;
-        }
-        if (state.searchOpen) {
-          state = { ...state, searchOpen: false, searchQuery: "" };
-          return;
-        }
-        frames.release();
-        done();
+        handleEscape();
         return;
       }
-
-      if (data === "/" && !state.composerOpen) {
-        state = { ...state, searchOpen: true };
-        return;
-      }
-
-      if (state.searchOpen) {
-        handleSearch(store, data, setRoute);
-        return;
-      }
-
-      if (data === "g" && !state.composerOpen) {
-        state = { ...state, pendingJump: "g" };
-        return;
-      }
-
-      if (state.pendingJump === "g" && data.length === 1 && isOverlayPrintable(data)) {
-        const route = deckRouteByJump(data);
-        state = { ...state, pendingJump: null, navMode: false };
-        if (route) setRoute(route);
-        return;
-      }
-
-      state = { ...state, pendingJump: null };
-
-      if (state.composerOpen && composer) {
-        handleComposer({
-          store,
-          data,
-          composer,
-          setComposer: (next) => {
-            composer = next;
-          },
-          apply: (event, id) =>
-            applyMotionAssignment(rt, ctx.cwd ?? process.cwd(), event, id),
-          notify,
-        });
-        return;
-      }
-
-      // ←/tab moves focus to the NAVIGATION column in one press; from there
-      // ↑↓ walks the routes and → (or any other key) drops back into the
-      // list. The focused pane is highlighted in the frame (◉/○ markers)
-      // so ↑↓ never appears to "go right" while the list has focus.
-      if (
-        !state.composerOpen &&
-        !state.skillCreate &&
-        !state.skillWizard &&
-        (matchesKey(data, "left") ||
-          matchesKey(data, "tab") ||
-          matchesKey(data, "shift+tab"))
-      ) {
-        state = { ...state, navMode: true };
-        return;
-      }
-      if (state.navMode && matchesKey(data, "right")) {
-        state = { ...state, navMode: false };
-        return;
-      }
-      if (state.navMode) {
-        if (matchesKey(data, "up") || matchesKey(data, "down")) {
-          // fall through to the nav handlers at the bottom
-        } else {
-          state = { ...state, navMode: false };
-          return;
-        }
-      }
-
-      if (state.route === "appearance") {
-        const query = state.searchQuery.trim();
-        const hits = query ? searchAppearanceConfig(query) : [];
-        const count = query ? hits.length : STRUCTURAL_PRESET_NAMES.length;
-        if (!state.navMode && handleList(store, data, "selectedAppearance", count)) return;
-        if (matchesKey(data, "enter")) {
-          if (query) {
-            applyDeckAppearanceHit(
-              rt,
-              ctx.cwd ?? process.cwd(),
-              hits[state.selectedAppearance],
-              notify,
-              (message) => ctx.ui.notify(message, "warning"),
-            );
-            return;
-          }
-          const name = STRUCTURAL_PRESET_NAMES[state.selectedAppearance];
-          if (name) {
-            const ok = applyAppearanceBase(rt, ctx.cwd ?? process.cwd(), name);
-            const label = appearanceDisplayName(name);
-            notify(ok, `Appearance: ${label}`, `Appearance: ${label} (not persisted)`);
-          }
-          return;
-        }
-      }
-
-      if (state.route === "motion") {
-        const count = filterMotions(state.searchQuery).length;
-        if (!state.navMode && handleList(store, data, "selectedMotion", count)) return;
-        if (data === "t") {
-          state = { ...state, assignEvent: cycleAssignEvent(state.assignEvent) };
-          return;
-        }
-        if (data === "e") {
-          const motion = selectedGalleryMotion(state);
-          if (motion) {
-            composer = draftFromMotion(motion, state.assignEvent);
-            state = { ...state, composerOpen: true, composerField: 0 };
-          }
-          return;
-        }
-        if (matchesKey(data, "enter")) {
-          const motion = selectedGalleryMotion(state);
-          if (motion) {
-            const ok = applyMotionAssignment(
-              rt,
-              ctx.cwd ?? process.cwd(),
-              state.assignEvent,
-              motion.id,
-            );
-            notify(
-              ok,
-              `Motion ${state.assignEvent}: ${motion.id}`,
-              `Motion ${motion.id} (not persisted)`,
-            );
-          }
-          return;
-        }
-      }
-
-      if (state.route === "skills") {
-        if (state.skillWizard) {
-          state = reduceSkillWizard(state, data, {
-            refresh: refreshStaticSnapshot,
-            info: (message) => ctx.ui.notify(message, "info"),
-            warn: (message) => ctx.ui.notify(message, "warning"),
-          });
-          return;
-        }
-        if (state.skillCreate) {
-          if (matchesKey(data, "enter")) {
-            const name = state.skillCreateName.trim();
-            if (!name) return;
-            try {
-              const { filePath } = writeSkillFromTemplate(name, "standard");
-              refreshStaticSnapshot();
-              state = { ...state, skillCreate: false, skillCreateName: "" };
-              ctx.ui.notify(`Created ${name}. ${filePath}`, "info");
-            } catch (error) {
-              ctx.ui.notify(
-                error instanceof Error ? error.message : String(error),
-                "warning",
-              );
-            }
-            return;
-          }
-          if (matchesKey(data, "backspace")) {
-            state = { ...state, skillCreateName: state.skillCreateName.slice(0, -1) };
-            return;
-          }
-          if (isOverlayPrintable(data)) {
-            state = { ...state, skillCreateName: state.skillCreateName + data };
-            return;
-          }
-          return;
-        }
-        if (data === "n") {
-          state = { ...state, skillCreate: true, skillCreateName: "" };
-          return;
-        }
-        if (data === "w") {
-          state = { ...state, skillWizard: createSkillWizard() };
-          return;
-        }
-        const snapshot = liveSnapshot();
-        const rows = filterSkillRows(snapshot.skills, state.searchQuery);
-        if (!state.navMode && handleList(store, data, "selectedSkill", rows.length)) return;
-        if (matchesKey(data, "enter")) {
-          const selected = rows[state.selectedSkill];
-          if (!selected) return;
-          const cwd = ctx.cwd ?? process.cwd();
-          const entry = loadSkillCatalog(cwd).find((skill) => skill.name === selected.name);
-          if (!entry) {
-            ctx.ui.notify(`Skill ${selected.name} not found`, "warning");
-            return;
-          }
-          insertSkillBody(ctx, entry.name, readSkillBody(entry.filePath));
-          ctx.ui.notify(`Inserted skill ${entry.name}`, "info");
-          frames.release();
-          done();
-          return;
-        }
-      }
-
-      if (state.route === "ideas") {
-        const ideas = filteredIdeas(liveSnapshot(), state);
-        if (!state.navMode && handleList(store, data, "selectedIdea", ideas.length)) return;
-        // Nav ↑↓ must reach the route-column handlers below, like every other
-        // list route; the body below used to swallow them (trailing return),
-        // stranding the cursor on Ideas forever.
-        if (matchesKey(data, "up") || matchesKey(data, "down")) {
-          if (state.navMode || ideas.length === 0) {
-            // fall through to the nav handlers at the bottom
-          } else {
-            return;
-          }
-        } else {
-        const cursor = Math.min(state.selectedIdea, Math.max(0, ideas.length - 1));
-        const idea = ideas[cursor];
-        if (!idea?.id) return;
-
-        if (matchesKey(data, "enter")) {
-          // idea → in-progress → done → idea: the same three states the
-          // `/ideas` review overlay offers, one keypress away.
-          const next =
-            idea.reviewStatus === "idea"
-              ? "in-progress"
-              : idea.reviewStatus === "in-progress"
-                ? "done"
-                : "idea";
-          rt.queueStore.update(idea.id, { reviewStatus: next as never });
-          ctx.ui.notify(
-            tr("deck.ideas.set", "Idea → {status}", { status: next }),
-            "info",
-          );
-          return;
-        }
-        if (data === "d") {
-          const removed = rt.queueStore.clear(idea.id);
-          state = { ...state, selectedIdea: Math.max(0, cursor - 1) };
-          ctx.ui.notify(
-            removed
-              ? tr("deck.ideas.removed", "Idea removed: {text}", {
-                  text: removed.text.slice(0, 40),
-                })
-              : tr("deck.ideas.removeFailed", "Idea could not be removed"),
-            removed ? "info" : "warning",
-          );
-          return;
-        }
-        return;
-        }
-      }
-
-      if (state.route === "ports") {
-        if (data === "r" || data === "R") {
-          startPortsProbe(true);
-          return;
-        }
-        if (!state.navMode) return;
-      }
-
-      if (matchesKey(data, "up")) {
-        const next = Math.max(0, state.selectedNav - 1);
-        setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
-        // Sticky focus: once ↑↓ drives the nav column it keeps driving the
-        // nav column. Without this, ↓ arriving at a list route (skills,
-        // appearance, motion, ideas) is silently consumed by the center
-        // list and focus appears to jump sideways mid-walk.
-        state = { ...state, navMode: true };
-        return;
-      }
-      if (matchesKey(data, "down")) {
-        const next = Math.min(DECK_ROUTE_DEFS.length - 1, state.selectedNav + 1);
-        setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
-        state = { ...state, navMode: true };
-        return;
-      }
-
-      if (data === "?") {
-        setRoute("shortcuts");
-      }
+      if (handleOverlayInput(data) || handleNavFocus(data)) return;
+      if (routeInput[state.route]?.(data)) return;
+      handleNavigation(data);
     },
     dispose() {
       frames.release();
     },
   };
-
 }
