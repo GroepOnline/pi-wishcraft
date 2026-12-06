@@ -199,7 +199,7 @@ export function renderWelcomeBox(
     }
   } else {
     for (const row of rightLines) {
-      lines.push(v + fitToWidth(row, rightCol + 1) + v);
+      lines.push(v + fitToWidth(row, rightCol) + v);
     }
   }
 
