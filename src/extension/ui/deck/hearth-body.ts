@@ -191,8 +191,3 @@ export function hearthLines(
   );
   return lines;
 }
-
-/** Reset the particle field. Used by tests and by the lab's reel builder. */
-export function resetHearth(): void {
-  runtime = null;
-}
