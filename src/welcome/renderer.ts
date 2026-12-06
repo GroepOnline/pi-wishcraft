@@ -31,24 +31,22 @@ function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): stri
     tokens: ctx.data.visualTokens,
   });
 
-  return [
-    "",
-    ...art,
-    "",
-    ...SystemWidget.render(ctx),
-  ];
+  return ["", ...art, "", ...SystemWidget.render(ctx)];
+}
+
+function separatorLine(ctx: WidgetRenderContext): string {
+  return ` ${rule("─".repeat(Math.max(1, ctx.width - 2)))}`;
 }
 
 function buildRightColumn(
   ctx: WidgetRenderContext,
   widgets: WelcomeWidget[]
 ): string[] {
-  const hChar = "─";
-  const separator = ` ${rule(hChar.repeat(Math.max(1, ctx.width - 2)))}`;
+  const separator = separatorLine(ctx);
   const lines: string[] = [];
 
   lines.push(
-    ` ${bold(fgOnly("accent", tr("welcome.signals", "Signals & Wishes")))}`,
+    ` ${bold(fgOnly("accent", tr("welcome.signals", "Signals")))}`,
   );
   lines.push(
     ` ${dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
@@ -118,8 +116,27 @@ export function renderWelcomeBox(
     color: fgOnly,
   };
 
-  const leftLines = buildLeftColumn(leftCtx, artOverride);
-  const rightLines = buildRightColumn(rightCtx, rightWidgets);
+  const leftLines = layout.twoColumn ? buildLeftColumn(leftCtx, artOverride) : [];
+  const composedRight = buildRightColumn(rightCtx, rightWidgets);
+  // Narrow terminals keep identity through the compact pi monogram instead of
+  // the detailed scene art: it costs a few rows but never displaces or
+  // truncates operator content, unlike a wide scene fighting the text column.
+  const narrowMonogram = layout.twoColumn
+    ? []
+    : renderWelcomeArt("normal", rightCtx.width, {
+        now: Date.now(),
+        animate: false,
+        tokens: data.visualTokens,
+      });
+  const rightLines = layout.twoColumn
+    ? composedRight
+    : [
+        ...composedRight.slice(0, 3),
+        ...narrowMonogram,
+        ...SystemWidget.render(rightCtx),
+        separatorLine(rightCtx),
+        ...composedRight.slice(3),
+      ];
 
   const lines: string[] = [];
 
@@ -131,11 +148,17 @@ export function renderWelcomeBox(
   const afterTitleText = afterTitle > 0 ? dim(hChar.repeat(afterTitle)) : "";
   lines.push(tl + titleStyled + afterTitleText + trCorner);
 
-  const maxRows = Math.max(leftLines.length, rightLines.length);
-  for (let i = 0; i < maxRows; i++) {
-    const left = fitToWidth(leftLines[i] ?? "", leftCol);
-    const right = fitToWidth(rightLines[i] ?? "", rightCol);
-    lines.push(v + left + v + right + v);
+  if (layout.twoColumn) {
+    const maxRows = Math.max(leftLines.length, rightLines.length);
+    for (let i = 0; i < maxRows; i++) {
+      const left = fitToWidth(leftLines[i] ?? "", leftCol);
+      const right = fitToWidth(rightLines[i] ?? "", rightCol);
+      lines.push(v + left + v + right + v);
+    }
+  } else {
+    for (const row of rightLines) {
+      lines.push(v + fitToWidth(row, rightCol + 1) + v);
+    }
   }
 
   // The bottom edge must close at every width: a short label (header mode

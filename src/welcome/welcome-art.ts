@@ -23,7 +23,7 @@ export const WELCOME_ART_THEMES: readonly WelcomeArtTheme[] = [
   "meteor",
 ];
 
-export const DEFAULT_WELCOME_ART: WelcomeArtTheme = "lantern";
+export const DEFAULT_WELCOME_ART: WelcomeArtTheme = "normal";
 
 /** Coerce a settings value to a known theme, falling back to the default. */
 export function normalizeWelcomeArt(value: unknown): WelcomeArtTheme {

@@ -98,7 +98,7 @@ export function renderDeckFrame(
   const auroraRamp = motionRampPalette("accent", "sep");
   const frameDrive = hearthDrive(snapshot);
   const auroraFor = (edge: "top" | "bottom"): EdgeAurora => ({
-    active: auroraActive(frameDrive, pulse),
+    active: pulse > 0 && auroraActive(frameDrive, pulse),
     code: (position) =>
       auroraCode(auroraRamp, {
         position,
