@@ -213,7 +213,7 @@ export function renderLanternAscii(
   if (level > 0.66 && lines.length > 4) {
     const wickRow = top + 4;
     if (wickRow >= 0 && wickRow < lines.length) {
-      lines[wickRow] = lines[wickRow]!.replace("*", "@");
+      lines[wickRow] = lines[wickRow]!.replaceAll("*", "@");
     }
   }
   return lines;
