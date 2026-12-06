@@ -19,6 +19,7 @@ import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { localizedRouteDefs } from "../src/extension/ui/deck/routes.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { config, setConfig } from "../src/extension/core/state.ts";
 import { createCinemaBuffer } from "../src/session/cinema.ts";
 import type { DeckAnimFrame } from "../src/extension/ui/deck/anim.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
@@ -144,6 +145,35 @@ test("the deck keeps one body height on every route", () => {
     );
   }
   assert.equal(heights.size, 1, `routes disagree about height: ${[...heights].join(", ")}`);
+});
+
+test("chrome density changes the deck frame height honestly", () => {
+  const original = config;
+  const heightFor = (density: "compact" | "medium" | "spacious") => {
+    setConfig({
+      ...config,
+      appearance: { ...config.appearance, chromeDensity: density },
+    });
+    return renderDeckFrame(
+      theme as never,
+      100,
+      snapshot,
+      navState("home"),
+      DEFAULT_SHORTCUTS,
+      null,
+      620,
+      settled,
+    ).length;
+  };
+  try {
+    const compact = heightFor("compact");
+    const medium = heightFor("medium");
+    const spacious = heightFor("spacious");
+    assert.ok(compact < medium, `compact ${compact} should be shorter than medium ${medium}`);
+    assert.ok(medium < spacious, `medium ${medium} should be shorter than spacious ${spacious}`);
+  } finally {
+    setConfig(original);
+  }
 });
 
 test("the entrance draws the edge from the centre and reveals the header", () => {
