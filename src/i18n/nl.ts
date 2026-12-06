@@ -160,7 +160,9 @@ export const NL: Record<string, string> = {
   "deck.home.workload": "ideeën",
   "deck.home.bash": "bash",
   "deck.home.policy": "beleid",
+  "deck.home.shell": "shell",
   "deck.home.shellIdle": "niet gestart",
+  "deck.home.quickKeys": "SNELTOETSEN",
   "deck.home.throughput": "doorvoer",
   "deck.home.keyDeck": "deck",
   "deck.home.keyIdea": "idee",
@@ -228,7 +230,6 @@ export const NL: Record<string, string> = {
     "↑↓ idee · enter status · / filter · ←/tab nav · → lijst · Esc Sluiten",
   "deck.footer.ports":
     "↑↓ selecteren · enter kopiëren · r opnieuw · / filter · ←/tab nav · Esc Sluiten",
-  "deck.footer.home": ", Instellingen · w Studio · / Zoeken · Esc Sluiten",
   "deck.footer.default":
     "/ Zoeken · g h Start · g s Signaal · g f Haard · ? Help · Esc Sluiten",
   "deck.diag.envHint":

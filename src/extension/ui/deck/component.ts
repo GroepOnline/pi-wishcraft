@@ -209,10 +209,6 @@ export function createDeckComponent(
         return;
       }
 
-      // ←/tab moves focus to the NAVIGATION column in one press; from there
-      // ↑↓ walks the routes and → (or any other key) drops back into the
-      // list. The focused pane is highlighted in the frame (◉/○ markers)
-      // so ↑↓ never appears to "go right" while the list has focus.
       if (
         !state.composerOpen &&
         !state.skillCreate &&
@@ -368,9 +364,6 @@ export function createDeckComponent(
       if (state.route === "ideas") {
         const ideas = filteredIdeas(liveSnapshot(), state);
         if (!state.navMode && handleList(store, data, "selectedIdea", ideas.length)) return;
-        // Nav ↑↓ must reach the route-column handlers below, like every other
-        // list route; the body below used to swallow them (trailing return),
-        // stranding the cursor on Ideas forever.
         if (matchesKey(data, "up") || matchesKey(data, "down")) {
           if (state.navMode || ideas.length === 0) {
             // fall through to the nav handlers at the bottom

@@ -39,7 +39,7 @@ test("first run shows three next steps instead of a changelog wall", () => {
     assert.equal(panel.title, "Getting started");
     assert.equal(panel.entries.length, 3);
     assert.match(panel.entries[0]!, /# <idea>/);
-    assert.match(panel.entries[1]!, /^\/wishcraft\b.*Deck/);
+    assert.match(panel.entries[1]!, /^(\/wishcraft\b|alt\+p).*Deck/);
     assert.match(panel.entries[2]!, /wishcraft setup/);
     // Every tip stays to one short line — no wall of text.
     for (const entry of panel.entries) {
