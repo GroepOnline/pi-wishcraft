@@ -240,7 +240,7 @@ function beatAt(t) {
   return current;
 }
 
-function signalFrame(t, baseName) {
+function signalFrame(t, baseName, statusWidth = STATUS_WIDTH) {
   const beat = beatAt(t);
   const signal = createSignalRuntime(0);
   signal.event = beat.event;
@@ -257,7 +257,7 @@ function signalFrame(t, baseName) {
   signal.startedAt = beat.at;
   const preset = PRESETS[baseName] ?? PRESETS.default ?? Object.values(PRESETS)[0];
   const theme = previewTheme(baseName);
-  const line = renderStatusLineV2(segmentContext(preset, theme), preset, signal, STATUS_WIDTH, {
+  const line = renderStatusLineV2(segmentContext(preset, theme), preset, signal, statusWidth, {
     separatorStyle: preset.separator,
     signal: getStructuralPreset(baseName).signal,
     ascii: false,
@@ -274,7 +274,7 @@ const DECK_BEATS = [
   { at: 3900, input: true },
 ];
 
-function deckFrame(t, theme) {
+function deckFrame(t, theme, deckWidth = DECK_WIDTH) {
   let anim = createDeckAnim(0, "home");
   for (const beat of DECK_BEATS) {
     if (t < beat.at) continue;
@@ -283,7 +283,7 @@ function deckFrame(t, theme) {
   const state = { ...nav, route: anim.route, selectedNav: DECK_ROUTES.indexOf(anim.route) };
   const lines = renderDeckFrame(
     theme,
-    DECK_WIDTH,
+    deckWidth,
     snapshot,
     state,
     DEFAULT_SHORTCUTS,
@@ -295,22 +295,22 @@ function deckFrame(t, theme) {
 }
 
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
-function hearthFrame(t, theme) {
+function hearthFrame(t, theme, deckWidth = DECK_WIDTH) {
   const outRate = Math.round(70 * (0.5 + 0.5 * Math.sin(t / 1000)));
   const state = { ...nav, route: "hearth", selectedNav: DECK_ROUTES.indexOf("hearth") };
   const live = {
     ...snapshot,
     tps: { ...snapshot.tps, outRate, inRate: Math.round(outRate / 3) },
   };
-  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+  return renderDeckFrame(theme, deckWidth, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
 }
 
-function routeStill(route, theme) {
+function routeStill(route, theme, deckWidth = DECK_WIDTH) {
   const state = { ...nav, route, selectedNav: DECK_ROUTES.indexOf(route) };
-  return renderDeckFrame(theme, DECK_WIDTH, snapshot, state, DEFAULT_SHORTCUTS, null, 620).join("\n");
+  return renderDeckFrame(theme, deckWidth, snapshot, state, DEFAULT_SHORTCUTS, null, 620).join("\n");
 }
 
-function welcomeStill() {
+function welcomeStill(width = 96) {
   const header = new WelcomeHeader(
     "GPT-5.6",
     "openai",
@@ -331,10 +331,13 @@ function welcomeStill() {
     "Make the Deck worth opening",
   );
   header.setArt("lantern", false);
-  return header.render(96).join("\n");
+  return header.render(width).join("\n");
 }
 
-function buildReels({ fps, seconds, baseName }) {
+function buildReels({ fps, seconds, baseName, width = DECK_WIDTH }) {
+  const deckWidth = width;
+  const statusWidth = width;
+  const galleryWidth = Math.max(18, Math.round(width * 0.3));
   // Resolve the preset once: an unknown `?base=` name has to fall back here,
   // before any renderer reaches `getStructuralPreset` with it.
   const theme = previewTheme(baseName);
@@ -345,8 +348,8 @@ function buildReels({ fps, seconds, baseName }) {
   const deck = [];
   for (let i = 0; i < count; i++) {
     const t = i * step;
-    signal.push(ansiToHtml(signalFrame(t, preset)));
-    deck.push(ansiToHtml(deckFrame(t, theme)));
+    signal.push(ansiToHtml(signalFrame(t, preset, statusWidth)));
+    deck.push(ansiToHtml(deckFrame(t, theme, deckWidth)));
   }
   // Gallery: every catalog motion on the shared virtual clock. Frame motions
   // advance by their authored interval; generator geometry is continuous.
@@ -357,14 +360,14 @@ function buildReels({ fps, seconds, baseName }) {
     const rows = MOTION_CATALOG.map((def) => {
       const interval = def.generator?.intervalMs ?? 100;
       const tick = t / interval;
-      const strip = previewStrip(def, tick, 30, false);
+      const strip = previewStrip(def, tick, galleryWidth, false);
       return `${def.name.padEnd(20)} ${strip}`;
     });
     gallery.push(ansiToHtml(rows.join("\n")));
   }
   const hearth = [];
-  for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme)));
-  const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme)) }));
+  for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme, deckWidth)));
+  const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme, deckWidth)) }));
   return {
     fps,
     seconds,
@@ -374,7 +377,8 @@ function buildReels({ fps, seconds, baseName }) {
     hearth,
     gallery,
     routes,
-    welcome: ansiToHtml(welcomeStill()),
+    welcome: ansiToHtml(welcomeStill(deckWidth)),
+    width: deckWidth,
   };
 }
 
@@ -385,12 +389,25 @@ function htmlPage(reels) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+  // Narrow devices cannot make a 100-column terminal readable. Re-request the
+  // same lab at a terminal width that fits before first paint.
+  (() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has("width")) return;
+    const width = innerWidth < 520 ? 56 : innerWidth < 760 ? 72 : 0;
+    if (!width) return;
+    params.set("width", String(width));
+    location.replace(location.pathname + "?" + params.toString());
+  })();
+</script>
 <title>Wishcraft motion lab</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
   body {
-    margin: 0; padding: 24px;
+    margin: 0; padding: clamp(10px, 3vw, 24px);
     background: #0b0f19; color: #cbd5e1;
     font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
@@ -403,10 +420,12 @@ function htmlPage(reels) {
   }
   button[aria-selected="true"] { border-color: #f59e0b; color: #fde68a; }
   .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; color: #64748b; }
-  .screen { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: auto; }
+  .screen { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: hidden; }
   pre { margin: 0; white-space: pre; line-height: 1.2; font-size: 12.5px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 12px; }
-  .card { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 12px; }
+  .card { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: hidden; }
+  .terminal-fit { position: relative; overflow: visible; }
+  .terminal-fit pre { transform-origin: top left; display: inline-block; }
   .card h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #64748b; margin: 0 0 6px; }
   input[type=range] { width: 240px; accent-color: #f59e0b; }
   .hint { color: #475569; margin-top: 14px; }
@@ -421,7 +440,7 @@ function htmlPage(reels) {
   <input id="scrub" type="range" min="0" max="100" value="0" />
   <span id="clock">0.00s</span>
 </div>
-<section class="screen" id="screen"><pre id="frame"></pre></section>
+<section class="screen" id="screen"><div class="terminal-fit" id="fit"><pre id="frame"></pre></div></section>
 <section class="grid" id="routes" hidden></section>
 <script type="application/json" id="reels">${json}</script>
 <script>
@@ -437,6 +456,7 @@ function htmlPage(reels) {
   };
   const state = { tab: "signal", playing: true, index: 0, last: performance.now() };
   const frameEl = document.getElementById("frame");
+  const fitEl = document.getElementById("fit");
   const screenEl = document.getElementById("screen");
   const routesEl = document.getElementById("routes");
   const scrub = document.getElementById("scrub");
@@ -462,8 +482,10 @@ function htmlPage(reels) {
       for (const entry of reels.routes) {
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = '<h2>' + entry.route + '</h2><pre>' + entry.html + '</pre>';
+        card.innerHTML = '<h2>' + entry.route + '</h2><div class="terminal-fit"><pre>' + entry.html + '</pre></div>';
         routesEl.appendChild(card);
+        const box = card.querySelector(".terminal-fit");
+        fitTerminal(box.querySelector("pre"), box, Math.max(120, card.clientWidth - 24));
       }
     }
     draw();
@@ -476,11 +498,21 @@ function htmlPage(reels) {
     if (state.tab === "welcome") return [reels.welcome];
     return reels.signal;
   }
+  function fitTerminal(pre, box, availableWidth) {
+    pre.style.transform = "";
+    const width = Math.max(1, pre.scrollWidth);
+    const height = Math.max(1, pre.scrollHeight);
+    const scale = Math.min(1, availableWidth / width);
+    pre.style.transform = "scale(" + scale + ")";
+    box.style.width = Math.ceil(width * scale) + "px";
+    box.style.height = Math.ceil(height * scale) + "px";
+  }
   function draw() {
     if (state.tab === "routes") return;
     const reel = currentReel();
     state.index = ((state.index % reel.length) + reel.length) % reel.length;
     frameEl.innerHTML = reel[state.index];
+    fitTerminal(frameEl, fitEl, Math.max(120, screenEl.clientWidth - 32));
     scrub.value = String(Math.round((state.index / reel.length) * 100));
     clockEl.textContent = (state.index / reels.fps).toFixed(2) + "s";
   }
@@ -508,6 +540,7 @@ function htmlPage(reels) {
     }
     requestAnimationFrame(loop);
   }
+  addEventListener("resize", () => draw());
   syncTabs();
   requestAnimationFrame(loop);
 </script>
@@ -547,7 +580,8 @@ const server = http.createServer((req, res) => {
   const fps = queryNumber(url, "fps", cliFps, 6, 60);
   const seconds = queryNumber(url, "seconds", 5, 1, 20);
   const baseName = url.searchParams.get("base") ?? "lanternwake";
-  const html = htmlPage(buildReels({ fps, seconds, baseName }));
+  const width = queryNumber(url, "width", DECK_WIDTH, 40, DECK_WIDTH);
+  const html = htmlPage(buildReels({ fps, seconds, baseName, width }));
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   res.end(html);
 });
