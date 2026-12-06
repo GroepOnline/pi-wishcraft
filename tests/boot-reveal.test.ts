@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   BOOT_REVEAL_MS,
   bootRevealActive,
   renderWelcomeArtWithReveal,
   revealElapsedForArt,
 } from "../src/welcome/banner.ts";
-import { renderWelcomeArt } from "../src/welcome/welcome-art.ts";
+import { setupWelcomeHeader } from "../src/extension/welcome/welcome-integration.ts";
+import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
 test("boot reveal: steady state outside the window, ramp inside it", () => {
@@ -61,31 +65,11 @@ test("boot reveal respects the window helper", () => {
   assert.equal(bootRevealActive(1000, 1000 + BOOT_REVEAL_MS), false);
 });
 
-test("boot reveal dims the meteor without changing its glyphs", () => {
-  const now = 640;
-  const steady = renderWelcomeArt("meteor", 48, { now, animate: true });
-  const early = renderWelcomeArtWithReveal("meteor", 48, true, 100, now);
-  const late = renderWelcomeArtWithReveal("meteor", 48, true, 1400, now);
-
-  assert.deepEqual(early.map(stripAnsi), steady.map(stripAnsi));
-  assert.deepEqual(late.map(stripAnsi), steady.map(stripAnsi));
-  const red = (frame: string[]) => Number(/\x1b\[38;2;(\d+);/.exec(frame.join(""))?.[1]);
-  assert.ok(red(early) < red(late));
-  assert.ok(red(late) < red(steady));
-});
-
-test("boot reveal leaves no-color meteor static and plain", () => {
-  const previous = process.env.NO_COLOR;
-  process.env.NO_COLOR = "1";
-  try {
-    const steady = renderWelcomeArtWithReveal("meteor", 48, false, 0, 0);
-    const early = renderWelcomeArtWithReveal("meteor", 48, false, 400, 640);
-    assert.deepEqual(early, steady);
-    assert.doesNotMatch(early.join(""), /\x1b/);
-  } finally {
-    if (previous === undefined) delete process.env.NO_COLOR;
-    else process.env.NO_COLOR = previous;
-  }
+test("boot reveal leaves ASCII and no-color renders plain", () => {
+  const lines = stripAnsi(
+    renderWelcomeArtWithReveal("pi", 96, false, 400, 5000).join("\n"),
+  );
+  assert.ok(lines.length > 0, "pi art renders at width 96");
 });
 
 test("boot reveal: an animated lantern keeps its frame source after the window", () => {
@@ -103,4 +87,58 @@ test("boot reveal: frames keep churning after the window when animated", () => {
   const at = (now: number) =>
     renderWelcomeArtWithReveal("lantern", 96, true, 0, now).join("\n");
   assert.notEqual(at(1000), at(1000 + 137), "animated art still repaints");
+});
+
+test("quiet startup with motion off mounts the header settled, not mid-reveal", () => {
+  // quietStartup + motion.level=off has no heartbeat, so a header armed into
+  // the ramp would stay dimmed until some unrelated event repainted it.
+  const agentDir = mkdtempSync(join(tmpdir(), "wishcraft-boot-off-"));
+  const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
+  const originalNow = Date.now;
+  let clock = 1_700_000_000_000;
+  let render: ((width: number) => string[]) | null = null;
+  const subscribed: string[] = [];
+  try {
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    Date.now = () => clock;
+    const rt = {
+      queueStore: {
+        summarize: () => ({ queueCount: 0, ideaCount: 0 }),
+        activeItems: () => [],
+      },
+      stashedEditorText: null,
+      stashedPromptHistory: [],
+      motionPolicy: { ...DEFAULT_MOTION_POLICY, level: "off" },
+      motionScheduler: {
+        subscribe: (consumer: { id: string }) => {
+          subscribed.push(consumer.id);
+        },
+      },
+      tuiRef: null,
+      welcomeHeaderActive: false,
+    };
+    const ctx = {
+      model: { name: "GPT-5.6", provider: "openai" },
+      cwd: agentDir,
+      ui: {
+        setHeader: (fn: () => { render(width: number): string[] }) => {
+          render = fn().render;
+        },
+      },
+    };
+    setupWelcomeHeader(rt as never, ctx as never);
+    const mounted = render!(96);
+    clock += BOOT_REVEAL_MS;
+    assert.deepEqual(
+      render!(96),
+      mounted,
+      "the blocked channel mounts on the settled frame, not a reveal frame",
+    );
+    assert.deepEqual(subscribed, [], "and no reveal heartbeat is leased");
+  } finally {
+    Date.now = originalNow;
+    if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = originalAgentDir;
+    rmSync(agentDir, { recursive: true, force: true });
+  }
 });

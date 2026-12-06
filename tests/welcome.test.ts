@@ -290,6 +290,15 @@ test("welcome overlay: selection wraps in both directions and ignores empty news
   assert.equal(empty.getSelectedWhatsNew(), null);
 });
 
+test("welcome overlay: only the animated lantern holds a continuous clock lease", () => {
+  assert.match(
+    indexSource,
+    /const animateArt =\s*artSettings\.art === "lantern"\s*&&\s*artSettings\.animate\s*&&\s*lanternMotion;/,
+  );
+  assert.match(indexSource, /welcome\.setArt\(artSettings\.art, animateArt\)/);
+  assert.match(indexSource, /maxMs: animateArt \? undefined : BOOT_REVEAL_MS/);
+});
+
 test("welcome overlay: countdown timers are unref'd and only non-printable keys are intercepted", () => {
   assert.match(indexSource, /interval\.unref\?\.\(\)/);
   assert.match(indexSource, /tui\.select\.up/);

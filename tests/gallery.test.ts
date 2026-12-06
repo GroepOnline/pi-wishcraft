@@ -8,6 +8,7 @@ import {
   motionFrameCount,
   previewStrip,
 } from "../src/motion/gallery.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import {
   composerPreview,
   draftFromMotion,
@@ -77,4 +78,21 @@ test("preview trail stays behind the head on both ping-pong legs", () => {
   assert.notEqual(retHead, -1, `head glyph missing: ${returning}`);
   assert.notEqual(retTrail, -1, `trail glyph missing: ${returning}`);
   assert.ok(retTrail > retHead, `return wake must sit right of the head: ${returning}`);
+});
+
+test("every gallery strip keeps the width it was asked for", () => {
+  // Multi-column frames (writing-reveal, dots, arrows, hash-fill) used to be
+  // inserted whole as the head, so those rows ran two or three columns past
+  // the track rows and the gallery jittered from motion to motion.
+  for (const def of MOTION_CATALOG) {
+    for (const width of [16, 30]) {
+      for (const tick of [0, 1, 3, 7]) {
+        assert.equal(
+          visibleWidth(previewStrip(def, tick, width)),
+          width,
+          `${def.name} at tick ${tick} width ${width}`,
+        );
+      }
+    }
+  }
 });

@@ -250,12 +250,15 @@ test("eased sweep keeps a deterministic trail that advances with the tick", () =
 
   signal.tick = 2;
   const early = activityRail(signal, false, 120);
-  assert.equal(early, "◈◆──────────");
+  // The colour rail's wake is a braille sub-cell curve (the head keeps the
+  // motion's own frame glyph); regenerated deliberately with the motion-core
+  // upgrade, replacing the four-glyph tier trail.
+  assert.equal(early, "⣴◆──────────");
   assert.equal(activityRail(signal, false, 120), early, "the same tick must never jitter");
 
   signal.tick = 3;
   const next = activityRail(signal, false, 120);
-  assert.equal(next, "◈◆◈─────────");
+  assert.equal(next, "⣤⣶◈─────────");
   assert.notEqual(next, early, "the head and wake advance on the next tick");
 });
 
@@ -515,7 +518,9 @@ test("rail wake trails the head on both ping-pong legs", () => {
     const rail = stripAnsi(renderActivity(signal, spec, false, 80));
     return rail.slice(rail.indexOf("╾") + 1, rail.lastIndexOf("╼"));
   };
-  const braille = /[⠁-⠿]/;
+  // The full braille block: wake cells set the bottom-row dots 7/8 (U+2840+),
+  // which the old left-column range `[⠁-⠿]` stopped short of.
+  const braille = /[\u2801-\u28ff]/;
   // Outbound (tick 4): head travels right, wake to its left.
   const out = cells(4);
   const outHead = out.indexOf("⠷"); // frameAt(braille-wave, 4)

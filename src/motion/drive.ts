@@ -18,7 +18,7 @@
  *               the steady-state cadence.
  *
  * Both are clamped. This affects only how far the phase moves per frame — never
- * how many frames are drawn, which stays under `targetFps` (12 / 6 / 3 / 0).
+ * how many frames are drawn, which stays under `targetFps` (30 / 8 / 3 / 0).
  */
 
 export const DRIVE_MIN_SPEED = 0.6;

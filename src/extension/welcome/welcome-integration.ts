@@ -1,4 +1,3 @@
-import { effectiveLevel } from "../../motion/policy.ts";
 import { isRecord } from "../../config/primitives.ts";
 import {
   WelcomeComponent,
@@ -10,7 +9,7 @@ import {
   normalizeWelcomeArt,
   type WelcomeArtTheme,
 } from "../../welcome/index.ts";
-import { BOOT_REVEAL_HEARTBEAT_MS, bootRevealActive } from "../../welcome/banner.ts";
+import { BOOT_REVEAL_HEARTBEAT_MS, BOOT_REVEAL_MS, bootRevealActive } from "../../welcome/banner.ts";
 import { estimateInitialContextTokens } from "../../usage/context.ts";
 import { tr } from "../../i18n/index.ts";
 import { readSettings } from "../settings/settings-io.ts";
@@ -18,6 +17,7 @@ import type { RuntimeState } from "../core/types.ts";
 import { getQueueContext } from "../queue/queue-context.ts";
 import { pickNextReviewIdea } from "../queue/idea-review.ts";
 import { debugLog } from "../core/debug-log.ts";
+import { channelAllowed } from "../../motion/index.ts";
 
 /**
  * Three next steps for an operator who has never run Wishcraft before.
@@ -28,7 +28,7 @@ import { debugLog } from "../core/debug-log.ts";
 export function firstRunTips(): string[] {
   return [
     tr("welcome.firstRun.1", "# <idea> — park a thought without interrupting"),
-    tr("welcome.firstRun.2", "/wishcraft — open the Deck: settings, skills, motion"),
+    tr("welcome.firstRun.2", "alt+p — open the Deck: settings, skills, motion"),
     tr("welcome.firstRun.3", "/wishcraft setup — pick language, preset, motion"),
   ];
 }
@@ -59,8 +59,27 @@ export function resolveWelcomePanel(): { title: string; entries: string[] } {
  * The header samples its own elapsed time on every render; this only feeds
  * it repaints while the ramp is running.
  */
-function armHeaderRevealTimer(rt: RuntimeState): void {
+function armHeaderRevealTimer(rt: RuntimeState, revealAllowed: boolean): void {
+  // A screen reader or `level: off` means no boot reveal at all: the header
+  // renders its settled frame instead of being repainted into a ramp the user
+  // asked not to see.
+  if (!revealAllowed) return;
   const startedAt = Date.now();
+  // Prefer the shared motion clock: one scheduler, one cadence policy.
+  const scheduler = rt.motionScheduler;
+  if (typeof scheduler?.subscribe === "function") {
+    scheduler.subscribe({
+      id: "welcome-header-reveal",
+      channel: "panelIndicator",
+      frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+      overlay: true,
+      maxMs: BOOT_REVEAL_MS,
+      onTick() {
+        rt.tuiRef?.requestRender();
+      },
+    });
+    return;
+  }
   const interval = setInterval(() => {
     if (!bootRevealActive(startedAt, Date.now())) {
       clearInterval(interval);
@@ -74,19 +93,16 @@ function armHeaderRevealTimer(rt: RuntimeState): void {
 interface WelcomeArtSettings {
   art: WelcomeArtTheme;
   animate: boolean;
-  reveal: boolean;
 }
 
 /** Read `wishcraft.welcome.{art,animateLantern}` from settings.json. */
-function readWelcomeArtSettings(ctx: any, rt: RuntimeState): WelcomeArtSettings {
+function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
   const settings = readSettings(ctx.cwd ?? process.cwd());
   const wishcraft = isRecord(settings.wishcraft) ? settings.wishcraft : {};
   const welcome = isRecord(wishcraft.welcome) ? wishcraft.welcome : {};
-  const reveal = effectiveLevel(rt.motionPolicy) === "full" && !rt.motionPolicy.noColor && !rt.motionPolicy.lowColor;
   return {
     art: normalizeWelcomeArt(welcome.art),
-    animate: welcome.animateLantern === true && reveal,
-    reveal,
+    animate: welcome.animateLantern === true,
   };
 }
 
@@ -117,10 +133,17 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
     whatsNew,
     nextIdeaText,
   );
-  const artSettings = readWelcomeArtSettings(ctx, rt);
+  const artSettings = readWelcomeArtSettings(ctx);
   header.setArt(artSettings.art, artSettings.animate);
   header.setWhatsNewTitle(panel.title);
-  if (artSettings.reveal) header.armBootReveal();
+  // Mirror the overlay: a blocked panelIndicator channel gets an already
+  // elapsed reveal, so the first render is the settled frame. Skipping only
+  // the heartbeat here left the art dimmed until some unrelated event asked
+  // for another paint.
+  const revealAllowed = channelAllowed("panelIndicator", rt.motionPolicy);
+  header.armBootReveal(
+    revealAllowed ? Date.now() : Date.now() - BOOT_REVEAL_MS,
+  );
   rt.welcomeHeaderActive = true;
 
   ctx.ui.setHeader(() => {
@@ -133,7 +156,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
       },
     };
   });
-  if (artSettings.reveal) armHeaderRevealTimer(rt);
+  armHeaderRevealTimer(rt, revealAllowed);
 }
 
 export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
@@ -203,21 +226,39 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             whatsNew,
             nextIdeaText,
           );
-          const artSettings = readWelcomeArtSettings(ctx, rt);
-          welcome.setArt(artSettings.art, artSettings.animate);
+          const artSettings = readWelcomeArtSettings(ctx);
+          // The bounded boot reveal is a state cue and lives on the
+          // panelIndicator channel; the lantern is decoration, so it answers
+          // to `ambient` — under functional or reduced the reveal still ramps
+          // but the lantern stops repainting.
+          const welcomeMotion = channelAllowed("panelIndicator", rt.motionPolicy);
+          const lanternMotion = channelAllowed("ambient", rt.motionPolicy);
+          // Only the lantern has live frames; a static theme with
+          // animateLantern set would lease the clock forever while repainting
+          // identical art.
+          const animateArt =
+            artSettings.art === "lantern" &&
+            artSettings.animate &&
+            lanternMotion;
+          welcome.setArt(artSettings.art, animateArt);
           welcome.setWhatsNewTitle(panel.title);
-          if (artSettings.reveal) welcome.armBootReveal();
+          // Motion off: arm the reveal already elapsed, so the overlay paints
+          // its settled frame on the first render and never needs a heartbeat.
+          welcome.armBootReveal(welcomeMotion ? Date.now() : Date.now() - BOOT_REVEAL_MS);
 
           let countdown = 30;
           let dismissed = false;
           let interval: ReturnType<typeof setInterval> | null = null;
           let revealTimer: ReturnType<typeof setInterval> | null = null;
+          let revealRelease: (() => void) | null = null;
 
           const stopTimers = () => {
             if (interval) clearInterval(interval);
             if (revealTimer) clearInterval(revealTimer);
+            revealRelease?.();
             interval = null;
             revealTimer = null;
+            revealRelease = null;
           };
 
           const dismiss = () => {
@@ -238,24 +279,49 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           interval.unref?.();
 
           // The countdown only repaints once a second, which stepped the boot
-          // reveal at 1 FPS. Repaint on the ambient heartbeat: bounded while
-          // the reveal window is open, continuous while the lantern animates.
+          // reveal at 1 FPS. Borrow the shared motion clock instead: bounded
+          // while the reveal window is open, continuous while the lantern
+          // animates, and released the moment the overlay dismisses.
           const revealStartedAt = Date.now();
-          const animateArt = artSettings.animate;
-          if (artSettings.reveal) revealTimer = setInterval(() => {
-            if (dismissed) {
-              if (revealTimer) clearInterval(revealTimer);
-              revealTimer = null;
-              return;
-            }
-            if (!animateArt && !bootRevealActive(revealStartedAt, Date.now())) {
-              if (revealTimer) clearInterval(revealTimer);
-              revealTimer = null;
-              return;
-            }
-            tui.requestRender();
-          }, BOOT_REVEAL_HEARTBEAT_MS);
-          revealTimer?.unref?.();
+          const revealClockNeeded = welcomeMotion || animateArt;
+          const scheduler = revealClockNeeded ? rt.motionScheduler : null;
+          if (revealClockNeeded && typeof scheduler?.subscribe === "function") {
+            revealRelease = scheduler.subscribe({
+              id: "welcome-reveal",
+              channel: animateArt ? "ambient" : "panelIndicator",
+              frameMs: BOOT_REVEAL_HEARTBEAT_MS,
+              // The overlay covers the rail and the RPC mirror: these frames
+              // repaint the screen only.
+              overlay: true,
+              maxMs: animateArt ? undefined : BOOT_REVEAL_MS,
+              onTick() {
+                if (dismissed) {
+                  revealRelease?.();
+                  revealRelease = null;
+                  return;
+                }
+                tui.requestRender();
+              },
+              onDone() {
+                revealRelease = null;
+              },
+            });
+          } else if (revealClockNeeded) {
+            revealTimer = setInterval(() => {
+              if (dismissed) {
+                if (revealTimer) clearInterval(revealTimer);
+                revealTimer = null;
+                return;
+              }
+              if (!animateArt && !bootRevealActive(revealStartedAt, Date.now())) {
+                if (revealTimer) clearInterval(revealTimer);
+                revealTimer = null;
+                return;
+              }
+              tui.requestRender();
+            }, BOOT_REVEAL_HEARTBEAT_MS);
+            revealTimer.unref?.();
+          }
 
           rt.dismissWelcomeOverlay = dismiss;
 

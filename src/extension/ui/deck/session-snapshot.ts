@@ -4,11 +4,14 @@ import { config } from "../../core/state.ts";
 import type { RuntimeState } from "../../core/types.ts";
 import { buildSegmentContext } from "../../core/segment-context.ts";
 import { getQueueContext } from "../../queue/queue-context.ts";
+import { mergeSegmentOptions } from "../../../config/segment-options.ts";
+import { getPreset } from "../../../config/presets.ts";
 import { loadSkillCatalog } from "../../skills/skill-registry.ts";
 import { collectSkillDoctorInputs, diagnoseSkills } from "../../skills/skill-doctor.ts";
 import { parsePolicySettings } from "../../hooks/policy-config.ts";
 import { readSettings } from "../../settings/settings-io.ts";
 import { describePolicy } from "../../../motion/accessibility.ts";
+import { summarizeTpsRing, tpsSamples } from "../../../usage/tps-ring.ts";
 import type { DeckSessionSnapshot, DeckStaticSnapshot } from "./types.ts";
 
 /**
@@ -24,13 +27,22 @@ export function buildDeckStaticSnapshot(ctx: any): DeckStaticSnapshot {
     doctorInputs.usage,
     doctorInputs.contents,
   );
-  const warnings = doctor.filter((row) => row.status !== "ok").length;
+  const flaggedRows = doctor.filter((row) => row.status !== "ok");
+  const warnings = flaggedRows.length;
+  // The doctor labels each row by skill name, and one name can describe two
+  // catalog entries (a loose `foo.md` and a loose `foo.txt`). Resolve the
+  // flagged names against the same entries `skillsTotal` counts, so several
+  // rows for one skill still count once while a duplicate name cannot shrink
+  // the flagged set below the number of failing entries.
+  const flaggedNames = new Set(flaggedRows.map((row) => row.skill));
+  const flagged = skills.filter((skill) => flaggedNames.has(skill.name)).length;
   const settings = readSettings(cwd);
   const policy = parsePolicySettings(settings.wishcraft);
 
   return {
     skillsTotal: skills.length,
     skillsWarnings: warnings,
+    skillsFlagged: flagged,
     policyEnabled: policy.enabled,
     policyRuleCount: policy.rules.length,
     skills: skills.slice(0, 24).map((skill) => {
@@ -92,6 +104,37 @@ export function buildDeckSessionSnapshot(
     recentActivity.push(rt.lastUserPrompt.slice(0, 48));
   }
 
+  const usageStats = segmentCtx?.usageStats;
+  // Same window the status line's TPS segment resolves, so the Deck and the
+  // rail read one window. The POWERLINE_TPS override is a display-only value
+  // in the segment and is deliberately not applied here.
+  const tpsWindowMs =
+    mergeSegmentOptions(getPreset(config.preset).segmentOptions, config.segmentOptions)
+      .tps?.windowMs ?? 1000;
+  let tps: DeckSessionSnapshot["tps"];
+  try {
+    const summary = summarizeTpsRing(
+      tpsSamples,
+      Date.now(),
+      {
+        input: usageStats?.input ?? 0,
+        output: usageStats?.output ?? 0,
+        cacheRead: usageStats?.cacheRead ?? 0,
+      },
+      { windowMs: tpsWindowMs },
+    );
+    if (summary.samples > 0) {
+      tps = {
+        outRate: Math.round(summary.outRate),
+        inRate: Math.round(summary.inRate),
+        spark: summary.spark.slice(-40),
+        ttftMs: summary.ttftMs ?? null,
+      };
+    }
+  } catch {
+    // The ring is best-effort telemetry; a Deck frame must never fail on it.
+  }
+
   return {
     ...staticSnapshot,
     modelLabel,
@@ -102,6 +145,7 @@ export function buildDeckSessionSnapshot(
     skyPhase: config.deckSky && !rt.motionPolicy.screenReader ? (rt.motionPolicy.level === "full" && !rt.motionPolicy.reducedMotion && !rt.motionPolicy.noColor && !rt.motionPolicy.lowColor ? Math.floor(rt.signal.tick / 2) : 3) : undefined,
     signalActivity: rt.signal.activity,
     signalMotion: rt.signal.motionId,
+    cinema: rt.cinema,
     queueCount: queue.queueCount,
     ideaCount: queue.ideaCount,
     shellName: rt.shellSession?.state.shellName ?? null,
@@ -114,11 +158,12 @@ export function buildDeckSessionSnapshot(
     motionLevel: config.motionLevel,
     policySummary: describePolicy(rt.motionPolicy),
     usage: {
-      input: segmentCtx?.usageStats.input ?? 0,
-      output: segmentCtx?.usageStats.output ?? 0,
-      cacheRead: segmentCtx?.usageStats.cacheRead ?? 0,
-      cost: segmentCtx?.usageStats.cost ?? 0,
+      input: usageStats?.input ?? 0,
+      output: usageStats?.output ?? 0,
+      cacheRead: usageStats?.cacheRead ?? 0,
+      cost: usageStats?.cost ?? 0,
     },
+    tps,
     ideas: rt.queueStore
       .list()
       .filter((item) => item.intent === "idea")

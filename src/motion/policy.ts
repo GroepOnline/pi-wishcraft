@@ -8,6 +8,7 @@
  */
 
 import { CADENCE_MS, CHANNEL_MATRIX, PREVIEW_INTERVAL_MS } from "./catalog.ts";
+import { FRAME_MS } from "./design.ts";
 import type { MotionChannel, MotionDef, MotionEvent, MotionLevel, MotionPolicy, MotionSettings, MotionToggles } from "./types.ts";
 import { DEFAULT_MOTION_POLICY } from "./types.ts";
 import { isRecord } from "../config/primitives.ts";
@@ -35,18 +36,28 @@ export function allowedChannels(
   event: MotionEvent,
   policy: MotionPolicy,
 ): MotionChannel[] {
-  if (policy.screenReader || policy.level === "off") return [];
+  return CHANNEL_MATRIX[event].filter((channel) => channelAllowed(channel, policy));
+}
 
+/**
+ * Whether one channel may run at all: the a11y filter plus the user's toggles.
+ * Consumers that are not driven by a motion definition — the welcome overlay's
+ * boot reveal, for one — check this directly so a screen reader or `level: off`
+ * is honoured instead of silently animating.
+ */
+export function channelAllowed(
+  channel: MotionChannel,
+  policy: MotionPolicy,
+): boolean {
+  if (policy.screenReader || policy.level === "off") return false;
   const effective = effectiveLevel(policy);
-  return CHANNEL_MATRIX[event].filter((channel) => {
-    if (effective === "functional") {
-      return channel === "workingGlyph" || channel === "panelIndicator";
-    }
-    if (effective === "reduced") {
-      if (channel === "ambient" || channel === "signal") return false;
-    }
-    return policy.toggles[CHANNEL_TOGGLE[channel]];
-  });
+  if (effective === "functional") {
+    return channel === "workingGlyph" || channel === "panelIndicator";
+  }
+  if (effective === "reduced" && (channel === "ambient" || channel === "signal")) {
+    return false;
+  }
+  return policy.toggles[CHANNEL_TOGGLE[channel]];
 }
 
 /** A reduced-motion host preference downgrades full motion, never upgrades it. */
@@ -69,18 +80,7 @@ export function channelsForMotion(
   motion: MotionDef,
   policy: MotionPolicy,
 ): MotionChannel[] {
-  if (policy.screenReader || policy.level === "off") return [];
-
-  const effective = effectiveLevel(policy);
-  return motion.channels.filter((channel) => {
-    if (effective === "functional") {
-      return channel === "workingGlyph" || channel === "panelIndicator";
-    }
-    if (effective === "reduced") {
-      if (channel === "ambient" || channel === "signal") return false;
-    }
-    return policy.toggles[CHANNEL_TOGGLE[channel]];
-  });
+  return motion.channels.filter((channel) => channelAllowed(channel, policy));
 }
 
 export function cadenceFor(
@@ -110,10 +110,11 @@ export function targetFps(
     ? allowed.filter((channel) => consumers.includes(channel))
     : allowed;
   if (live.length === 0) return 0;
-  // ponytail: vivid idle breathes visibly; active sweeps damped to 12 FPS
-  if (live.length === 1 && live[0] === "ambient") return 6;
+  // Ambient keeps the documented idle ceiling; active work paints at 30 FPS,
+  // the rate where a single-row rail still reads as continuous motion.
+  if (live.length === 1 && live[0] === "ambient") return Math.round(1000 / FRAME_MS.idle);
   if (effectiveLevel(policy) === "reduced") return 3;
-  return 12;
+  return Math.round(1000 / FRAME_MS.active);
 }
 
 /** Color transitions are suppressed without color; glyph motion may stay. */

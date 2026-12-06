@@ -117,7 +117,10 @@ test("goldens: gallery previews and rails keep their pinned output", () => {
   const bar = getMotion("bar")!;
 
   assert.equal(previewStrip(emberRelay, 5, 14, true), "-->=*---------");
-  assert.equal(previewStrip(wisp, 13, 14, false), "───────────╾━◎");
+  // Deliberate: the gallery preview draws the rail's default wake length (4
+  // cells, RAIL_TRAIL_DEFAULT) instead of its own shorter 2, so one trail cell
+  // appears that the previous golden did not have.
+  assert.equal(previewStrip(wisp, 13, 14, false), "──────────╌╾━◎");
   assert.equal(previewStrip(bar, 2, 14, true), ">==-----------");
 
   assert.equal(railBody(renderActivity(streamingRuntime(2), TEST_SIGNAL_SPEC, true, 100)), "=o----------");

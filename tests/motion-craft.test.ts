@@ -129,7 +129,23 @@ test("sRGB round-trip and gamma-correct midpoint", () => {
   assert.equal(linearToSrgb(srgbToLinear(128)), 128, "round trip");
 });
 
-test("motionRampCode interpolates a perceptual multi-stop ramp", () => {
+/**
+ * Colour assertions must not depend on the developer's shell: `NO_COLOR` is a
+ * legitimate environment variable, so these tests force colour on for their
+ * own duration instead of failing on a machine that sets it.
+ */
+function withColor<T>(run: () => T): T {
+  const saved = process.env.NO_COLOR;
+  process.env.NO_COLOR = "";
+  try {
+    return run();
+  } finally {
+    if (saved === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = saved;
+  }
+}
+
+test("motionRampCode interpolates a perceptual multi-stop ramp", () => withColor(() => {
   const ramp = motionRampPalette("accent", "sep");
   const at0 = motionRampCode(ramp, 0);
   const at1 = motionRampCode(ramp, 1);
@@ -141,9 +157,9 @@ test("motionRampCode interpolates a perceptual multi-stop ramp", () => {
   // Outside range clamps to the end stops.
   assert.equal(motionRampCode(ramp, -3), at0);
   assert.equal(motionRampCode(ramp, 3), at1);
-});
+}));
 
-test("wake lightness falls monotonically — embers cool, they never brighten", () => {
+test("wake lightness falls monotonically — embers cool, they never brighten", () => withColor(() => {
   const ramp = motionRampPalette("accent", "sep");
   // Parse the ANSI truecolor sequence back to bytes.
   const rgbOf = (code: string): [number, number, number] => {
@@ -161,7 +177,7 @@ test("wake lightness falls monotonically — embers cool, they never brighten", 
     );
     prev = L;
   }
-});
+}));
 
 test("terminal events render the expanding ripple gesture", () => {
   const signal = runtimeFor("ember-relay", "success");

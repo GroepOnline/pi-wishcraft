@@ -1,6 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { meteorRow } from "../../../motion/meteor.ts";
+import { clamp01 } from "../../../motion/design.ts";
 import { MOTION_CATALOG } from "../../../motion/catalog.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
 import { config } from "../../core/state.ts";
@@ -11,18 +12,23 @@ import { BUILTIN_DECK_ROUTE_DEFS, localizedRouteDefs } from "./routes.ts";
 import { configDiagnosticLines } from "./config-diagnostic-lines.ts";
 import { portsLines, deckPortsOptions } from "./route-bodies.ts";
 import {
-  bar,
   clipKey,
   contextColor,
   field,
   formatK,
   headerLine,
+  meter,
   padCol,
   sectionRule,
   shortenHome,
 } from "./chrome.ts";
 import { rightRail } from "./rail.ts";
 import { homeLines } from "./home-body.ts";
+import { hearthDrive, hearthLines } from "./hearth-body.ts";
+import { cinemaLines } from "./cinema-body.ts";
+import { auroraActive, auroraCode } from "../../../render/aurora.ts";
+import { motionRampPalette } from "../../../theme/colors.ts";
+import type { DeckAnimFrame } from "./anim.ts";
 import type { DeckNavState, DeckRoute, DeckSessionSnapshot } from "./types.ts";
 import {
   appearanceLines,
@@ -32,28 +38,19 @@ import {
   motionGalleryLines,
 } from "./route-bodies.ts";
 import { skillsWorkbenchLines } from "./skills-body.ts";
+import {
+  MAX_CENTER_ROWS,
+  MAX_RAIL_ROWS,
+  RAIL_MIN_INNER,
+  clipBody,
+  deckFooter,
+  fitFooter,
+  edgeLine,
+  reveal,
+  type EdgeAurora,
+} from "./frame.ts";
 
-/**
- * The Deck receives a width but no viewport height, so the frame bounds its own
- * body instead of trusting the terminal: a long ideas queue or a big guardrail
- * list used to grow the box past the screen. Clipping here means every route is
- * safe regardless of terminal size.
- */
-const MAX_CENTER_ROWS = 16;
-const MAX_RIGHT_ROWS = 16;
-
-/** Below this inner width the Deck drops the rail instead of colliding. */
-const RAIL_MIN_INNER = 76;
-
-function clipBody(
-  lines: string[],
-  maxRows: number,
-  tail: (overflow: number) => string,
-): string[] {
-  if (lines.length <= maxRows) return lines;
-  return [...lines.slice(0, maxRows), tail(lines.length - maxRows)];
-}
-
+export { deckFooter, fitFooter } from "./frame.ts";
 
 function routeTitle(route: DeckRoute): string {
   return localizedRouteDefs().find((entry) => entry.id === route)?.label ?? "Home";
@@ -66,52 +63,6 @@ function routeHeading(route: DeckRoute): string {
   });
 }
 
-export function deckFooter(state: DeckNavState): string {
-  if (state.searchOpen) return `/ ${state.searchQuery}_`;
-  if (state.composerOpen)
-    return tr("deck.footer.composer", "←→ nudge · ↑↓ field · enter apply · esc back");
-  if (state.skillWizard)
-    return tr("deck.footer.wizard", "type · enter next · [ ] template · esc back");
-  if (state.skillCreate)
-    return tr("deck.footer.create", "type a name · enter create · esc cancel");
-  // Nav column has focus: ↑↓ walks routes, → jumps back into the list.
-  if (state.navMode)
-    return tr("deck.footer.nav", "↑↓ route · → list · / Search · g h Home · Esc Close");
-  if (state.route === "home") return tr("deck.footer.home", ", Settings · w Studio · / Search · Esc Close");
-  switch (state.route) {
-    case "appearance":
-      return tr(
-        "deck.footer.appearance",
-        "↑↓ select base · enter apply · ←/tab nav · → list · / Search · Esc Close",
-      );
-    case "motion":
-      return tr(
-        "deck.footer.motion",
-        "↑↓ motion · t event · e composer · enter apply · ←/tab nav · → list · Esc Close",
-      );
-    case "skills":
-      return tr(
-        "deck.footer.skills",
-        "↑↓ skill · enter insert · n new · w wizard · / filter · ←/tab nav · → list · Esc Close",
-      );
-    case "ideas":
-      return tr(
-        "deck.footer.ideas",
-        "↑↓ idea · enter status · / filter · ←/tab nav · → list · Esc Close",
-      );
-    case "ports":
-      return tr(
-        "deck.footer.ports",
-        "↑↓ select · enter copy · r re-probe · / filter · ←/tab nav · Esc Close",
-      );
-    default:
-      return tr(
-        "deck.footer.default",
-        "/ Search · g h Home · g s Signal · g i Ideas · ? Help · Esc Close",
-      );
-  }
-}
-
 export function renderDeckFrame(
   theme: Theme,
   width: number,
@@ -120,7 +71,10 @@ export function renderDeckFrame(
   shortcuts: PowerlineShortcuts,
   composer: ComposerDraft | null = null,
   tick = Date.now(),
+  anim: DeckAnimFrame | null = null,
+  motionAllowed = true,
 ): string[] {
+  const visualTick = motionAllowed ? tick : 0;
   const inner = Math.max(40, width - 2);
   const border = (text: string) => theme.fg("borderMuted", text);
   const wrap = (text: string) =>
@@ -133,40 +87,94 @@ export function renderDeckFrame(
   const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
   const centerW = Math.max(20, inner - leftW - rightW - (showRail ? 4 : 2));
 
-  const header = headerLine(theme, snapshot, inner);
-  const lines: string[] = [];
-  lines.push(border(`╭${"─".repeat(inner)}╮`));
-  lines.push(wrap(header));
-  lines.push(border(`├${"─".repeat(inner)}┤`));
+  const entrance = clamp01(anim?.entrance ?? 1);
+  const sweep = clamp01(anim?.sweep ?? 1);
+  const pulse = clamp01(anim?.pulse ?? 0);
+  const breathe = anim?.breathe ?? 0;
 
-  const nav = navLines(snapshot, state, theme, leftW, state.navMode);
+  // The frame's own light: every border cell is sampled from a drifting field,
+  // so the edge of the window breathes with the session instead of sitting
+  // there as a grey rectangle. Colour policy still decides whether it paints.
+  const auroraRamp = motionRampPalette("accent", "sep");
+  const frameDrive = hearthDrive(snapshot);
+  const auroraFor = (edge: "top" | "bottom"): EdgeAurora => ({
+    active: auroraActive(frameDrive, pulse),
+    code: (position) =>
+      auroraCode(auroraRamp, {
+        position,
+        now: visualTick,
+        drive: frameDrive,
+        flare: pulse,
+        edge,
+      }),
+  });
+
+  const header = headerLine(theme, snapshot, inner, breathe);
+  const lines: string[] = [];
+  lines.push(edgeLine(theme, inner, entrance, sweep, "╭", "╮", auroraFor("top")));
+  lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
+  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤", auroraFor("top")));
+
+  const nav = navLines(snapshot, state, theme, leftW, state.navMode, pulse);
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, tick),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
     MAX_CENTER_ROWS,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
   const right = showRail
     ? clipBody(
         rightRail(snapshot, theme, rightW, state.route),
-        MAX_RIGHT_ROWS,
+        MAX_RAIL_ROWS,
         (overflow) => theme.fg("dim", tr("deck.moreHidden", "… {n} hidden", { n: overflow })),
       )
     : [];
 
-  const rowCount = Math.max(nav.length, center.length, right.length, 8);
+  // Staggered reveal: the nav column lands first, the body follows, the rail
+  // settles last. Three offsets read as one motion instead of three wipes.
+  const navReveal = (entrance - 0.1) / 0.5;
+  const centerReveal = (entrance - 0.22) / 0.55;
+  const railReveal = (entrance - 0.35) / 0.6;
+  // A constant body height keeps the modal from resizing on route changes:
+  // the frame is a surface, not an accordion. Routes pad into it.
+  const rowCount = Math.max(nav.length, center.length, right.length, MAX_CENTER_ROWS);
   for (let i = 0; i < rowCount; i++) {
-    const left = padCol(nav[i] ?? "", leftW);
-    const sky = snapshot.skyPhase !== undefined && !center[i] ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase)) : "";
-    const mid = padCol(center[i] || sky, centerW);
-    const rightCol = showRail ? ` ${padCol(right[i] ?? "", rightW)}` : "";
+    const left = reveal(padCol(nav[i] ?? "", leftW), navReveal, leftW);
+    const sky = snapshot.skyPhase !== undefined && !center[i]
+      ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase))
+      : "";
+    const mid = reveal(padCol(center[i] || sky, centerW), centerReveal, centerW);
+    const rightCol = showRail
+      ? ` ${reveal(padCol(right[i] ?? "", rightW), railReveal, rightW)}`
+      : "";
     lines.push(wrap(`${left} ${mid}${rightCol}`));
   }
 
-  lines.push(border(`├${"─".repeat(inner)}┤`));
-  const footer = deckFooter(state);
-  lines.push(wrap(theme.fg("dim", truncateToWidth(footer, inner, "…", true))));
-  lines.push(border(`╰${"─".repeat(inner)}╯`));
-  return lines;
+  lines.push(edgeLine(theme, inner, entrance, 1, "├", "┤"));
+  const footer = fitFooter(deckFooter(state), inner);
+  lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
+  lines.push(edgeLine(theme, inner, entrance, 1, "╰", "╯", auroraFor("bottom")));
+
+  // The aurora is a ring, not two rails: colour the vertical sides of every
+  // wrapped row with the same drifting field, positioned by row.
+  const rows = lines.length;
+  const sideBorder = border("│");
+  const sideCell = (edge: "left" | "right", position: number): string => {
+    if (!auroraActive(frameDrive, pulse)) return sideBorder;
+    const code = auroraCode(auroraRamp, {
+      position,
+      now: visualTick,
+      drive: frameDrive,
+      flare: pulse,
+      edge,
+    });
+    return code ? `${code}│\x1b[39m` : sideBorder;
+  };
+  return lines.map((line, row) => {
+    if (!line.startsWith(sideBorder) || !line.endsWith(sideBorder)) return line;
+    const position = rows <= 1 ? 0 : row / (rows - 1);
+    const body = line.slice(sideBorder.length, line.length - sideBorder.length);
+    return `${sideCell("left", position)}${body}${sideCell("right", position)}`;
+  });
 }
 
 /** ~/ for the operator's home directory, so the cwd row stays short. */
@@ -176,6 +184,7 @@ function navLines(
   theme: Theme,
   width: number,
   focused: boolean,
+  pulse = 0,
 ): string[] {
   // Focus marker: ◉ = ↑↓ walks this column, ○ = ↑↓ moves the center list.
   // Without this the cursor appears to "go right" on ↓ while list-focused.
@@ -190,7 +199,14 @@ function navLines(
     // One breath between "what the session holds" and "how it looks".
     if (route.id === "appearance") lines.push("");
     const active = route.id === state.route;
-    const marker = theme.fg(active ? "accent" : "dim", active ? "◉" : "◇");
+    // Confirm feedback: the active marker flashes in reverse for one beat, so
+    // a keypress registers even when the pane's content does not change.
+    const markerGlyph = active ? "◉" : "◇";
+    // Inverse without padding: the pulse has to read as a flash, not as the
+    // label jumping two columns to the right and back for one beat.
+    const marker = active && pulse > 0.45
+      ? theme.fg("accent", theme.inverse(markerGlyph))
+      : theme.fg(active ? "accent" : "dim", markerGlyph);
     let suffix = "";
     if (route.id === "skills") suffix = ` ${snapshot.skillsTotal}`;
     if (route.id === "ideas") suffix = ` ${snapshot.ideaCount}`;
@@ -211,6 +227,7 @@ function centerRouteBody(
   shortcuts: PowerlineShortcuts,
   composer: ComposerDraft | null = null,
   tick = Date.now(),
+  motionAllowed = true,
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -221,6 +238,12 @@ function centerRouteBody(
   switch (state.route) {
     case "home":
       body.push(...homeLines(snapshot, shortcuts, theme, width));
+      break;
+    case "hearth":
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed }));
+      break;
+    case "cinema":
+      body.push(...cinemaLines(snapshot, state, width, theme));
       break;
     case "signal":
       body.push("THREE LANES");
@@ -293,7 +316,7 @@ function centerRouteBody(
         field(
           theme,
           tr("deck.usage.used", "used"),
-          `${theme.fg(tone, `${snapshot.contextPercent}%`)} ${theme.fg(tone, bar(snapshot.contextPercent, barWidth))} ${theme.fg("muted", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`,
+          `${theme.fg(tone, `${snapshot.contextPercent}%`)} ${theme.fg(tone, meter(snapshot.contextPercent, barWidth))} ${theme.fg("muted", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`,
           width,
         ),
       );
@@ -355,7 +378,7 @@ function centerRouteBody(
       const operator: Array<[string, string]> = [
         [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
         ["!", tr("deck.home.keyBash", "bash command")],
-        ["g h · g s · g i", tr("deck.keys.jumps", "jump to Home · Signal · Ideas")],
+        ["g h · g s · g i · g f", tr("deck.keys.jumps", "jump to Home · Signal · Ideas · Hearth")],
         ["/ · ? · esc", tr("deck.keys.deck", "search · help · close")],
       ];
       for (const [key, label] of operator) body.push(field(theme, key, label, width, 18));

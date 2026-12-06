@@ -5,10 +5,12 @@
  * ---------------------------------------------------------------------------
  */
 
+import type { CinemaBuffer } from "../../../session/cinema.ts";
 import type { SkillWizardState } from "../../skills/workbench.ts";
 
 export const DECK_ROUTES = [
   "home",
+  "hearth",
   "signal",
   "skills",
   "ideas",
@@ -18,6 +20,7 @@ export const DECK_ROUTES = [
   "usage",
   "appearance",
   "motion",
+  "cinema",
   "shortcuts",
   "diagnostics",
 ] as const;
@@ -34,7 +37,10 @@ export interface DeckRouteDef {
 /** Expensive discovery/config data cached outside the render hot path. */
 export interface DeckStaticSnapshot {
   skillsTotal: number;
+  /** Doctor rows that are not `ok` — several rows can describe one skill. */
   skillsWarnings: number;
+  /** Catalog entries whose skill has a non-ok doctor row; what `total - flagged` counts. */
+  skillsFlagged: number;
   policyEnabled: boolean;
   policyRuleCount: number;
   skills: DeckSkillRow[];
@@ -65,7 +71,21 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   policySummary: string;
   /** Session usage as the status line sees it, so /usage has real numbers. */
   usage: DeckUsageRow;
+  /** Live throughput from the shared TPS ring; absent when unmeasured. */
+  tps?: DeckTpsRow;
+  /** Session reel the Cinema route replays; empty until the session acts. */
+  cinema: CinemaBuffer;
   ideas: DeckIdeaRow[];
+}
+
+export interface DeckTpsRow {
+  /** Output tokens/second, steady window. */
+  outRate: number;
+  /** Uncached prompt tokens/second. */
+  inRate: number;
+  /** Output-rate series, newest last. */
+  spark: number[];
+  ttftMs: number | null;
 }
 
 export interface DeckUsageRow {
@@ -108,6 +128,10 @@ export interface DeckNavState {
   selectedMotion: number;
   selectedSkill: number;
   selectedIdea: number;
+  /** Cursor into the cinema reel's beats; the playhead sits on that beat. */
+  selectedCinema: number;
+  /** Timestamp of the selected beat, so ring inserts cannot re-point the cursor. */
+  cinemaAnchorAt: number | null;
   composerOpen: boolean;
   composerField: number;
   assignEvent: import("../../../motion/types.ts").MotionEvent;

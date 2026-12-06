@@ -8,6 +8,10 @@ import { createDeckComponent } from "../src/extension/ui/deck/component.ts";
 import { deckFooter } from "../src/extension/ui/deck/render.ts";
 import type { DeckNavState } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
+import { stripAnsi } from "../src/tools/text.ts";
+import { MotionScheduler } from "../src/motion/scheduler.ts";
+import { DEFAULT_MOTION_POLICY, type MotionPolicy } from "../src/motion/types.ts";
 
 const DOWN = "[B";
 const UP = "[A";
@@ -18,9 +22,29 @@ const TAB = "	";
 const theme = {
   fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
+  inverse: (text: string) => text,
 };
 
-function makeHarness(initialRoute: any) {
+/** Two recorded beats: enough for the cinema cursor to walk and clamp. */
+function cinemaFixture() {
+  let cinema = createCinemaBuffer();
+  cinema = recordBeat(cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  cinema = recordBeat(cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  return cinema;
+}
+
+/** The caption line directly under the band's playhead marker. */
+function caption(body: string): string {
+  const lines = stripAnsi(body).split("\n");
+  const marker = lines.findIndex((line) => line.includes("▲"));
+  return marker >= 0 ? (lines[marker + 1] ?? "") : "";
+}
+
+function makeHarness(
+  initialRoute: any,
+  motionPolicy = DEFAULT_MOTION_POLICY,
+  motionScheduler?: MotionScheduler,
+) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
   mkdirSync(join(cwd, ".pi", "skills", "demo"), { recursive: true });
   writeFileSync(
@@ -40,21 +64,55 @@ function makeHarness(initialRoute: any) {
       list: () => [],
     },
     signal: { activity: "ready", motionId: "ember-relay" },
+    cinema: cinemaFixture(),
     powerlineCompacting: false,
     shellSession: null,
     bashModeActive: false,
     lastUserPrompt: null,
-    motionPolicy: { level: "full" },
+    motionPolicy,
+    motionScheduler,
   };
   let closed = false;
-  let destination: "settings" | "studio" | undefined;
-  const component = createDeckComponent(rt, ctx, initialRoute, theme as never, next => {
-    destination = next;
+  const component = createDeckComponent(rt, ctx, initialRoute, theme as never, () => {
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, closed: () => closed, destination: () => destination };
+  return { component, frame, rt, closed: () => closed };
 }
+
+test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const scheduler = new MotionScheduler({ requestRender() {} });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policies: MotionPolicy[] = [
+    { ...DEFAULT_MOTION_POLICY, level: "off" },
+    { ...DEFAULT_MOTION_POLICY, screenReader: true },
+    { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles, state: false } },
+  ];
+  for (const policy of policies) {
+    const h = makeHarness("hearth", policy, scheduler);
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    h.component.handleInput(DOWN);
+    assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
+    assert.equal(subscribe.mock.callCount(), 0);
+    assert.equal(scheduler.running, false);
+    h.component.dispose();
+  }
+
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    assert.equal(scheduler.activeCount, 2, "enabled live route leases live and opening-gesture frames");
+    h.component.handleInput(LEFT);
+    assert.equal(scheduler.activeCount, 2, "input keeps one gesture lease beside the live lease");
+    assert.doesNotMatch(h.frame(), /ACTIVE ROUTE: HEARTH/, "entrance starts animated");
+    policy.screenReader = true;
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    assert.equal(scheduler.activeCount, 0, "disabling motion releases existing leases");
+  } finally {
+    h.component.dispose();
+  }
+});
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
  *  a fixed row index would go stale as soon as it scrolls. */
@@ -68,22 +126,11 @@ function appearanceCursorName(body: string): string {
   return name;
 }
 
-test("Home advertises settings and comma hands off to the browser", () => {
-  const h = makeHarness("home");
-  assert.match(h.frame(), /, Settings/);
-  h.component.handleInput(",");
-  assert.equal(h.destination(), "settings");
-});
-
-test("Studio opens only after leaving the Deck", () => {
-  const h = makeHarness("home");
-  h.component.handleInput("w");
-  assert.equal(h.destination(), "studio");
-});
-
 test("↓ on home walks the nav routes (never sideways)", () => {
   const h = makeHarness("home");
   assert.match(h.frame(), /ACTIVE ROUTE: HOME/);
+  h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
   h.component.handleInput(DOWN);
   assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
   h.component.handleInput(DOWN);
@@ -125,7 +172,8 @@ test("tab also focuses nav; footer advertises the focus model", () => {
 
 test("↓ walking nav never hands focus to a route list", () => {
   const h = makeHarness("home");
-  h.component.handleInput(DOWN); // home -> signal
+  h.component.handleInput(DOWN); // home -> hearth
+  h.component.handleInput(DOWN); // hearth -> signal
   h.component.handleInput(DOWN); // signal -> skills
   // The skills list must not steal ↓ from the nav walk: the route cursor
   // keeps going DOWN the left column instead of jumping into the center.
@@ -176,4 +224,36 @@ test("stale cursor after narrowing clamps instead of sticking", () => {
     appearanceCursorName(h.frame()),
     STRUCTURAL_PRESET_NAMES[STRUCTURAL_PRESET_NAMES.length - 2],
   );
+});
+
+test("cinema parks on the live edge; ↑↓ scrubs and clamps without recording", () => {
+  const h = makeHarness("cinema");
+  assert.match(caption(h.frame()), /tool read_file/, "the playhead opens on the newest beat");
+  const before = h.rt.cinema.beats.length;
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ walks the reel back one beat");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ clamps at the oldest beat");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ walks the reel forward");
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /tool read_file/, "t returns to the live edge");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ clamps at the live edge");
+  assert.equal(h.rt.cinema.beats.length, before, "scrubbing never writes the reel");
+});
+
+test("a beat inserted before the cursor keeps the selected beat selected", () => {
+  const h = makeHarness("cinema");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/);
+  // A late event lands chronologically before the selected beat; the cursor is
+  // anchored by timestamp, so it must still describe turn 1, not the new beat.
+  h.rt.cinema = recordBeat(h.rt.cinema, {
+    at: 500,
+    kind: "stream",
+    label: "streaming burst",
+    intensity: 0.55,
+  });
+  assert.match(caption(h.frame()), /turn 1/);
 });

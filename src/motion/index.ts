@@ -36,6 +36,7 @@ export {
   allowedChannels,
   allowsColorTransition,
   cadenceFor,
+  channelAllowed,
   channelsForMotion,
   describeMotionEvent,
   effectiveLevel,
@@ -66,8 +67,37 @@ export {
 export { buildSweepCells } from "./sweep-cells.ts";
 export type { SweepCell, SweepCellKind, SweepCellsOptions } from "./sweep-cells.ts";
 
-export { MotionScheduler, effectiveIntervalMs } from "./scheduler.ts";
-export type { MotionConsumer, MotionSchedulerOptions } from "./scheduler.ts";
+export {
+  MotionScheduler,
+  channelFrameMs,
+  effectiveFrameMs,
+  effectiveIntervalMs,
+} from "./scheduler.ts";
+export type { MotionConsumer, MotionFrame, MotionSchedulerOptions } from "./scheduler.ts";
+
+export {
+  DURATION_MS,
+  FRAME_MS,
+  bellAt,
+  clamp01,
+  decayEnvelope,
+  ease,
+  fpsOverride,
+  frameMsForFps,
+  headHalo,
+  lerp,
+  phaseAt,
+  pingPongAt,
+  progress,
+  smoothstep,
+  springAt,
+  springAtMs,
+  trailForSpeed,
+  triangleAt,
+  wakeAmplitude,
+  wave01,
+} from "./design.ts";
+export type { EaseKind } from "./design.ts";
 
 export {
   filterMotions,
