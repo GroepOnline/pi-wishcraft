@@ -213,6 +213,8 @@ export interface AppearanceMixConfig {
   /** Direct chrome overrides, independent of the chrome preset layer. */
   chromeFrame?: ChromeFrame;
   chromeDensity?: ChromeDensity;
+  /** Status-line spacing density; independent of panel chrome density. */
+  footerDensity?: ChromeDensity;
   /** Direct welcome-surface overrides. */
   welcomeLantern?: boolean;
   welcomeAmbient?: boolean;

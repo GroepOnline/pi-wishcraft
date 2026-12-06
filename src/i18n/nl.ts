@@ -48,6 +48,8 @@ export const NL: Record<string, string> = {
   "setting.motion.level.label": "Bewegingsniveau",
   "setting.motion.level.hint": "full · reduced · functional · off",
   "setting.status.separator.label": "Scheidingsteken",
+  "setting.status.footerDensity.label": "Footerdichtheid",
+  "setting.status.context.meter.label": "Contextmeter",
   "setting.status.placement.label": "Positie",
   "setting.status.path.mode.label": "Padweergave",
   "setting.status.path.maxLength.label": "Max. padlengte",
@@ -442,4 +444,6 @@ export const NL: Record<string, string> = {
   "cmd.wishcraft.desc":
     "Wishcraft Deck · get/set/unset een instelling · settings/setup/doctor",
   "cmd.signalDisabled": "Signal-UI staat uit",
+  "setting.status.footerDensity.hint": "compact · medium · ruim",
+  "setting.status.context.meter.hint": "balk = grafisch · tekst = alleen cijfers · ascii = overdraagbaar",
 };

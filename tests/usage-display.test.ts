@@ -6,6 +6,9 @@ import {
   parsePowerlineConfig,
 } from "../src/config/powerline-config.ts";
 import { PRESETS } from "../src/config/presets.ts";
+import { renderStatusLineV2 } from "../src/render/v2-entry.ts";
+import { createSignalRuntime } from "../src/signal/controller.ts";
+import { getStructuralPreset } from "../src/config/structural-presets.ts";
 import {
   BUILTIN_STATUS_LINE_SEGMENT_IDS,
   type SegmentContext,
@@ -141,6 +144,69 @@ test("context_pct percent format keeps threshold colors and drops icons", () => 
     );
   }
 });
+
+test("context_pct ascii meter uses deliberate portable cells", () => {
+  const ctx = createSegmentContext(
+    { context: { meter: "ascii" } },
+    { contextTokens: 100000, contextWindow: 200000, contextPercent: 50 },
+  );
+  const rendered = renderSegment("context_pct", ctx);
+  assert.equal(stripAnsi(rendered.content), "◫ 50% 100k/200k A ####----");
+});
+
+test("context_pct text meter removes the meter without hiding the numbers", () => {
+  const ctx = createSegmentContext(
+    { context: { meter: "text" } },
+    { contextTokens: 100000, contextWindow: 200000, contextPercent: 50 },
+  );
+  const rendered = renderSegment("context_pct", ctx);
+  assert.equal(stripAnsi(rendered.content), "◫ 50% 100k/200k A");
+});
+
+test("accessibility ascii selects the ascii context meter by default", () => {
+  const ctx = createSegmentContext(
+    {},
+    {
+      contextTokens: 100000,
+      contextWindow: 200000,
+      contextPercent: 50,
+      accessibility: { ascii: true },
+    },
+  );
+  const rendered = renderSegment("context_pct", ctx);
+  assert.equal(stripAnsi(rendered.content), "◫ 50% 100k/200k A ####----");
+});
+
+test("adaptive context format keeps critical state visible on narrow terminals", () => {
+  const ctx = createSegmentContext(PRESETS.default.segmentOptions ?? {}, {
+    model: { id: "swe-2.1", name: "swe-2.1", reasoning: true, contextWindow: 200000 },
+    cwd: "/workspace/pi-wishcraft",
+    usageStats: { input: 182000, output: 41000, cacheRead: 90000, cacheWrite: 0, cost: 1.42, subagentCost: 0 },
+    contextTokens: 94000,
+    contextPercent: 47,
+    contextWindow: 200000,
+    git: { branch: "devin/enterprise-visual-surfaces", dirty: false },
+    effectiveCustomItems: [],
+  });
+  const renderAt = (width: number) => {
+    const signal = createSignalRuntime(0);
+    signal.activity = "streaming";
+    signal.event = "assistant.message";
+    signal.active = true;
+    signal.tick = 8;
+    return stripAnsi(renderStatusLineV2(ctx, PRESETS.default, signal, width, {
+      separatorStyle: PRESETS.default.separator,
+      signal: getStructuralPreset("lanternwake").signal,
+      ascii: true,
+      width,
+    }).topContent);
+  };
+  const narrow = renderAt(56);
+  assert.ok(narrow.includes("47%"), narrow);
+  assert.ok(!narrow.includes("94k/200k"), narrow);
+  assert.ok(renderAt(80).includes("94k/200k"), renderAt(80));
+});
+
 
 // ── cache_read format ───────────────────────────────────────────────────────
 

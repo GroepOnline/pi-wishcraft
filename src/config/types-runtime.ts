@@ -10,6 +10,7 @@ import type {
   ColorValue,
   ThemeLike,
   WishcraftTokens,
+  AppearanceAccessibility,
 } from "./types-appearance.ts";
 import type {
   CustomStatusItem,
@@ -108,6 +109,8 @@ export interface SegmentContext {
 
   // Options
   options: StatusLineSegmentOptions;
+  /** Operator accessibility preferences that affect segment fallbacks. */
+  accessibility?: AppearanceAccessibility;
   /** Per-segment custom text labels (from powerline.segmentLabels). */
   segmentLabels: ReadonlyMap<string, string>;
 

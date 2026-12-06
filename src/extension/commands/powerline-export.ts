@@ -6,7 +6,7 @@ import {
   mergeSegmentsWithCustomItems,
   type PowerlineConfig,
 } from "../../config/powerline-config.ts";
-import type { AppearanceMixConfig, AppearanceAccessibility, StatusLineSegmentId } from "../../config/types.ts";
+import type { AppearanceMixConfig, AppearanceAccessibility, StatusLineSegmentId, StatusLineSegmentOptions } from "../../config/types.ts";
 import { config } from "../core/state.ts";
 import { showSelectOverlay } from "../ui/menu-views.ts";
 
@@ -26,6 +26,8 @@ export interface PowerlineExportSnippet {
   };
   /** Included only when at least one label is configured. */
   segmentLabels?: Record<string, string>;
+  /** Included only when operator segment formatting differs from preset defaults. */
+  segmentOptions?: StatusLineSegmentOptions;
   /** Enterprise visual mix and direct token/chrome/signal/welcome overrides. */
   appearance?: AppearanceMixConfig;
   accessibility?: AppearanceAccessibility;
@@ -41,6 +43,7 @@ function cleanAppearance(appearance: AppearanceMixConfig): AppearanceMixConfig |
   delete clean.accessibility;
   if (clean.chromeFrame === "rounded") delete clean.chromeFrame;
   if (clean.chromeDensity === "medium") delete clean.chromeDensity;
+  if (clean.footerDensity === "medium") delete clean.footerDensity;
   for (const key of Object.keys(clean) as Array<keyof AppearanceMixConfig>) {
     const value = clean[key];
     if (value === undefined || (typeof value === "object" && value !== null && Object.keys(value).length === 0)) delete clean[key];
@@ -75,6 +78,9 @@ export function buildPowerlineExportSnippet(
   if (cfg.separator) snippet.separator = cfg.separator;
   if (Object.keys(cfg.segmentLabels).length > 0) {
     snippet.segmentLabels = { ...cfg.segmentLabels };
+  }
+  if (Object.keys(cfg.segmentOptions).length > 0) {
+    snippet.segmentOptions = structuredClone(cfg.segmentOptions);
   }
   const appearance = cleanAppearance(cfg.appearance);
   if (appearance) snippet.appearance = appearance;

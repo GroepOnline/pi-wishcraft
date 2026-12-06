@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { renderPowerlineV2, type V2Segment } from "../src/render/v2-adapter.ts";
 import { gitSegment } from "../src/segments/core.ts";
 
@@ -31,6 +32,28 @@ test("right-aligned lanes pin the right side to the top row's edge", () => {
   assert.equal(top.length, 40, `expected ${top.length} to be 40`);
   assert.ok(top.startsWith("gpt-5.6-sol"), top);
   assert.ok(top.endsWith("$0.46"), top);
+});
+
+test("canonical widths paint exactly to the terminal with pinned zones", () => {
+  for (const width of [56, 72, 80, 100, 120]) {
+    const segments: V2Segment[] = [
+      { id: "model", text: "gpt-5.6-sol", priority: 10_000 },
+      { id: "signal", text: "streaming", priority: 5_000 },
+      { id: "context", text: "47%", priority: 1_000 },
+      { id: "cost", text: "$0.46", priority: 900 },
+    ];
+    const out = renderPowerlineV2(segments, width, {
+      primary: ["model", "signal"],
+      right: ["context", "cost"],
+      secondary: [],
+      rightAlign: true,
+    });
+    const row = out.topContent.split("\n")[0] ?? "";
+    assert.equal(visibleWidth(row), width, `width ${width}`);
+    assert.ok(strip(row).startsWith("gpt-5.6-sol"), strip(row));
+    assert.ok(strip(row).endsWith("$0.46"), strip(row));
+    assert.ok(strip(row).includes("47%"), strip(row));
+  }
 });
 
 test("without rightAlign the right lane trails the left lane", () => {

@@ -45,25 +45,30 @@ export function paintLayout(layout: PaintedLayout, separator: string): string {
       );
       return sum + (i === 0 ? w : visibleWidth(separator) + w);
     }, 0);
-  const rightPad =
+  const rightPadWidth =
     (layout.alignWidth ?? 0) > 0 && laneBreak > 0 && laneBreak < layout.primary.length
-      ? " ".repeat(
-          Math.max(
-            0,
-            layout.alignWidth! -
-              laneWidth(layout.primary.slice(0, laneBreak)) -
-              visibleWidth(separator) -
-              laneWidth(layout.primary.slice(laneBreak)),
-          ),
+      ? Math.max(
+          0,
+          layout.alignWidth! -
+            laneWidth(layout.primary.slice(0, laneBreak)) -
+            visibleWidth(separator) -
+            laneWidth(layout.primary.slice(laneBreak)),
         )
+      : 0;
+  // A pinned right lane is a separate zone. Use the reserved separator width as
+  // whitespace instead of leaving a glyph stranded at the left edge of the gap.
+  const zonePad =
+    rightPadWidth > 0 || ((layout.alignWidth ?? 0) > 0 && laneBreak > 0 && laneBreak < layout.primary.length)
+      ? " ".repeat(visibleWidth(separator) + rightPadWidth)
       : "";
   const out: string[] = [];
   for (let r = 0; r < rows; r++) {
     const rowOut: string[] = [];
     for (let i = 0; i < layout.primary.length; i++) {
-      if (i > 0 && r === 0) rowOut.push(separator);
+      const zoneBreak = i === laneBreak && r === 0 && zonePad.length > 0;
+      if (i > 0 && r === 0 && !zoneBreak) rowOut.push(separator);
       if (i > 0 && r > 0) rowOut.push(sepPad);
-      if (i === laneBreak && r === 0 && rightPad) rowOut.push(rightPad);
+      if (zoneBreak) rowOut.push(zonePad);
       rowOut.push(paintLaneRow(layout.primary[i]!, r));
     }
     // One coalescing pass per row: a per-cell rail writes the same colour 20

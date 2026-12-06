@@ -4,8 +4,8 @@ import type {
 } from "../config/types.ts";
 import { getSeparatorChars } from "./icons.ts";
 
-export function getSeparator(style: StatusLineSeparatorStyle): SeparatorDef {
-  const chars = getSeparatorChars();
+export function getSeparator(style: StatusLineSeparatorStyle, forceAscii = false): SeparatorDef {
+  const chars = getSeparatorChars(forceAscii);
 
   const registry = new Map<string, SeparatorDef>([
     ["powerline", {

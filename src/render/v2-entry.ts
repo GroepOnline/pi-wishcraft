@@ -14,6 +14,7 @@
  */
 
 import type {
+  ChromeDensity,
   PresetDef,
   SegmentContext,
   SignalSpec,
@@ -26,7 +27,7 @@ import { mergeSegmentsWithCustomItems } from "../config/powerline-config.ts";
 import { renderSegment } from "../segments/index.ts";
 import { getContributedSignalSources } from "../contrib/registry.ts";
 import { getSeparator } from "../theme/separators.ts";
-import { ansi, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
+import { ansi, ansiForColorValue, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
 import { renderActivity } from "./motion-rail.ts";
 import { renderPowerlineV2, type V2Segment } from "./v2-adapter.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
@@ -48,6 +49,11 @@ export interface StatusLineV2Options {
   now?: number;
   /** Structural motion colors for the operator beam. */
   motionTokens?: Partial<Pick<WishcraftTokens, "text" | "textMuted" | "motionHot" | "motionTrail" | "motionDim">>;
+  /** Status-line spacing density. Compact keeps glyph separators tight;
+   * spacious creates a measured lane rhythm. */
+  density?: ChromeDensity;
+  /** Terminal width used for adaptive segment degradation. */
+  width?: number;
 }
 
 const ANSI_CONTROL_RE =
@@ -70,10 +76,57 @@ function contributedTexts(ctx: SegmentContext): string[] {
   return out;
 }
 
-function styledSeparator(separator: string): string {
-  const color = getFgAnsiCode("sep");
+function styledSeparator(
+  separator: string,
+  density: ChromeDensity = "medium",
+  tokenColor?: string,
+): string {
+  const color = tokenColor ? ansiForColorValue(tokenColor) : getFgAnsiCode("sep");
   const reset = colorEnabled() ? ansi.reset : "";
-  return ` ${color}${separator}${reset} `;
+  // Some separator definitions carry their own whitespace. Normalize first so
+  // pipe/dot/ascii do not become double-spaced fragments while powerline glyphs
+  // keep their designed tight join.
+  const glyph = separator.trim();
+  if (glyph.length === 0) {
+    return " ".repeat(density === "spacious" ? 3 : density === "compact" ? 1 : 2);
+  }
+  const padding = density === "spacious" ? "  " : density === "compact" ? "" : " ";
+  return `${padding}${color}${glyph}${reset}${padding}`;
+}
+
+/**
+ * Drop priority reflects operational value, not lane position. Context, git
+ * and cost are critical operator state; decorative or purely informational
+ * counters yield first. Ordering inside a zone still comes from the preset.
+ */
+const SEGMENT_DROP_PRIORITY: Partial<Record<StatusLineSegmentId, number>> = {
+  model: 10_000,
+  context_pct: 9_700,
+  git: 9_400,
+  cost: 9_100,
+  path: 8_800,
+  shell_mode: 8_600,
+  thinking: 8_400,
+  tps: 8_200,
+  queue: 7_900,
+  subagents: 7_600,
+  token_total: 7_300,
+  token_in: 7_000,
+  token_out: 6_900,
+  cache_read: 6_800,
+  cache_write: 6_700,
+  budget: 6_600,
+  session: 6_200,
+  context_total: 6_000,
+  hostname: 5_600,
+  time_spent: 5_400,
+  open_ports: 5_300,
+  time: 5_200,
+  extension_statuses: 4_800,
+};
+
+function dropPriority(id: StatusLineSegmentId, fallback: number): number {
+  return SEGMENT_DROP_PRIORITY[id] ?? fallback;
 }
 
 export interface StatusLineParts {
@@ -107,9 +160,21 @@ export function buildStatusLineParts(
   const primary: string[] = [];
   const right: string[] = [];
 
+  const contextFor = (id: StatusLineSegmentId): SegmentContext => {
+    if (id !== "context_pct" || ctx.options?.context?.format !== "adaptive") return ctx;
+    const format = (options.width ?? 120) >= 80 ? "full" : "percent";
+    return {
+      ...ctx,
+      options: {
+        ...ctx.options,
+        context: { ...ctx.options.context, format },
+      },
+    };
+  };
+
   const pushSegment = (id: StatusLineSegmentId, priority: number): void => {
     try {
-      const rendered = renderSegment(id, ctx);
+      const rendered = renderSegment(id, contextFor(id));
       if (!rendered.visible || !rendered.content) return;
       segments.push({ id, text: rendered.content, priority });
       primary.push(id);
@@ -119,7 +184,7 @@ export function buildStatusLineParts(
     }
   };
 
-  merged.leftSegments.forEach((id, i) => pushSegment(id, 10_000 - i));
+  merged.leftSegments.forEach((id, i) => pushSegment(id, dropPriority(id, 6_000 - i)));
 
   // Slot for the motion rail — composeStatusLine fills it with the live text.
   segments.push({ id: "signal", text: "", priority: 5_000 });
@@ -130,9 +195,9 @@ export function buildStatusLineParts(
   // growing line.
   merged.rightSegments.forEach((id, i) => {
     try {
-      const rendered = renderSegment(id, ctx);
+      const rendered = renderSegment(id, contextFor(id));
       if (!rendered.visible || !rendered.content) return;
-      segments.push({ id, text: rendered.content, priority: 1_000 - i });
+      segments.push({ id, text: rendered.content, priority: dropPriority(id, 3_000 - i) });
       right.push(id);
     } catch {
       // Same per-segment fault boundary as the other lanes.
@@ -147,7 +212,7 @@ export function buildStatusLineParts(
   const secondary: string[] = [];
   merged.secondarySegments.forEach((id, i) => {
     try {
-      const rendered = renderSegment(id, ctx);
+      const rendered = renderSegment(id, contextFor(id));
       if (!rendered.visible || !rendered.content) return;
       segments.push({ id, text: rendered.content, priority: 500 - i });
       secondary.push(id);
@@ -169,12 +234,12 @@ export function composeStatusLine(
   const segments = parts.segments.map((seg) =>
     seg.id === "signal" ? { ...seg, text: rail } : seg,
   );
-  const separatorGlyph = getSeparator(options.separatorStyle).left;
+  const separatorGlyph = getSeparator(options.separatorStyle, options.ascii === true).left;
   return renderPowerlineV2(segments, width, {
     primary: parts.primary,
     right: parts.right,
     secondary: parts.secondary,
-    separator: styledSeparator(separatorGlyph),
+    separator: styledSeparator(separatorGlyph, options.density, options.motionTokens?.textMuted),
     // Default on: the right lane is the status side of the bar.
     rightAlign: options.rightAlign !== false,
   });

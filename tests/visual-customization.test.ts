@@ -63,6 +63,22 @@ test("parsePowerlineConfig normalizes direct visual customization", () => {
   assert.equal(resolved.glyphs.mode, "ascii");
 });
 
+test("footer density and context meter parse, validate, export, and round-trip", () => {
+  assert.ok(getSettingDefinition("powerline.appearance.footerDensity"));
+  assert.ok(getSettingDefinition("powerline.segmentOptions.context.meter"));
+  const parsed = parsePowerlineConfig({
+    appearance: { footerDensity: "compact" },
+    segmentOptions: { context: { meter: "ascii" } },
+  }, presetNames);
+  assert.equal(parsed.appearance.footerDensity, "compact");
+  assert.equal(parsed.segmentOptions.context?.meter, "ascii");
+  const snippet = buildPowerlineExportSnippet(parsed);
+  assert.equal(snippet.appearance?.footerDensity, "compact");
+  const reparsed = parsePowerlineConfig(JSON.parse(JSON.stringify(snippet)), presetNames);
+  assert.equal(reparsed.appearance.footerDensity, "compact");
+  assert.equal(reparsed.segmentOptions.context?.meter, "ascii");
+});
+
 test("high contrast is a baseline and explicit tokens still win", () => {
   const resolved = resolveAppearanceMix({
     accessibility: { contrast: "high" },

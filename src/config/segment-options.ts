@@ -132,8 +132,11 @@ export function normalizeSegmentOptions(
 
   if (isRecord(raw.context)) {
     const context: NonNullable<StatusLineSegmentOptions["context"]> = {};
-    if (raw.context.format === "full" || raw.context.format === "percent") {
+    if (raw.context.format === "full" || raw.context.format === "percent" || raw.context.format === "adaptive") {
       context.format = raw.context.format;
+    }
+    if (raw.context.meter === "bar" || raw.context.meter === "text" || raw.context.meter === "ascii") {
+      context.meter = raw.context.meter;
     }
     options.context = context;
   }

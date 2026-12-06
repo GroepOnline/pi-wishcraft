@@ -121,10 +121,21 @@ function signalLine(width, appearance = lanternwake, options = {}) {
   signal.tick = options.reducedMotion ? 0 : 8;
   signal.lastTickAt = 1200 - 8 * 62;
   signal.startedAt = 1200 - 8 * 62;
-  return renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
+  const context = options.contextMeter
+    ? {
+        ...segmentContext,
+        options: {
+          ...segmentContext.options,
+          context: { ...segmentContext.options?.context, format: "full", meter: options.contextMeter },
+        },
+      }
+    : segmentContext;
+  return renderStatusLineV2(context, PRESETS.minimal, signal, width, {
     separatorStyle: "slash", signal: appearance.signal,
     motionTokens: appearance.tokens,
     ascii: options.ascii ?? width < 72, now: 1200,
+    density: options.density,
+    width,
   }).topContent;
 }
 
@@ -157,6 +168,32 @@ for (const heroWidth of [20, 26, 52]) {
 console.log("\n## 52 cols hero art ascii fallback");
 console.log(composeHeroArt(52, true).lines.join("\n"));
 
+console.log("\n# Operator preset footer proof — adaptive context and priority zones");
+for (const width of WIDTH_PROOF_COLUMNS) {
+  const signal = createSignalRuntime(0);
+  signal.event = "assistant.message";
+  signal.motionId = lanternwake.signal.animation;
+  signal.activity = "streaming";
+  signal.active = true;
+  signal.tick = 8;
+  signal.lastTickAt = 1200 - 8 * 62;
+  signal.startedAt = 1200 - 8 * 62;
+  const context = {
+    ...segmentContext,
+    options: PRESETS.default.segmentOptions ?? {},
+    colors: PRESETS.default.colors ?? {},
+  };
+  console.log(`\n## ${width} cols operator preset footer`);
+  console.log(renderStatusLineV2(context, PRESETS.default, signal, width, {
+    separatorStyle: PRESETS.default.separator,
+    signal: lanternwake.signal,
+    motionTokens: lanternwake.tokens,
+    ascii: width < 72,
+    now: 1200,
+    width,
+  }).topContent);
+}
+
 for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols welcome renderer`);
   console.log(renderWelcomeBox(data, width, " proof ").join("\n"));
@@ -184,6 +221,8 @@ const combinations = [
   ["ascii fallback", { accessibility: { ascii: true } }, { ascii: true }],
   ["reduced motion", { accessibility: { reducedMotion: true } }, { reducedMotion: true }],
   ["custom tokens", { tokens: { primary: "#ff5f87", secondary: "#5fd7ff", accent: "#ffd75f", motionHot: "#ff5f87", motionTrail: "#875faf" } }, {}],
+  ["compact footer density", {}, { density: "compact" }],
+  ["ascii context meter", {}, { ascii: true, contextMeter: "ascii" }],
 ];
 const originalConfig = { ...config, appearance: { ...config.appearance } };
 for (const [name, mix, renderOptions] of combinations) {

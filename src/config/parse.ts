@@ -253,6 +253,9 @@ function normalizeAppearance(value: unknown): AppearanceMixConfig {
   if (typeof value.chromeDensity === "string" && isChromeDensity(value.chromeDensity)) {
     result.chromeDensity = value.chromeDensity;
   }
+  if (typeof value.footerDensity === "string" && isChromeDensity(value.footerDensity)) {
+    result.footerDensity = value.footerDensity;
+  }
   if (typeof value.welcomeLantern === "boolean") result.welcomeLantern = value.welcomeLantern;
   if (typeof value.welcomeAmbient === "boolean") result.welcomeAmbient = value.welcomeAmbient;
   if (typeof value.welcomeMotionId === "string" && getMotion(value.welcomeMotionId.trim())) result.welcomeMotionId = value.welcomeMotionId.trim();

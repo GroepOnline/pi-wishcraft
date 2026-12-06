@@ -13,7 +13,9 @@ import { stripAnsi } from "./helpers/strip-ansi.ts";
  * single render path (v2-entry -> computeLaneLayout -> paintLayout) fails
  * loudly. The PRE-cutover v1 baseline lives in git history at 84b2e2a
  * ("!path / !git ◇━╾--o------━━━╼━◇ ready !context_pct"); the deliberate
- * v1->v2 delta is the styled separator joining every primary segment.
+ * v1->v2 delta is the styled separator joining every primary segment; the
+ * pinned right zone is separated by measured whitespace rather than a glyph
+ * stranded at the left edge of the lane gap.
  *
  * Regeneration is deliberate: run the capture block, eyeball the strings,
  * and update this file in a dedicated commit — never silently.
@@ -72,7 +74,7 @@ function render(nowAsciiPos: number): string {
 const GOLDEN: Record<string, string> = {
   // Single primary lane joined by the styled separator; the enterprise rail
   // is typography first (state word, then directional beam) with no capsule.
-  "minimal ready": "!path / !git / ready ==>......... / !context_pct",
+  "minimal ready": "!path / !git / ready ==>......... !context_pct",
 };
 
 test("U12 golden: v2 render entry pins the post-cutover baseline", () => {
@@ -82,6 +84,25 @@ test("U12 golden: v2 render entry pins the post-cutover baseline", () => {
     GOLDEN["minimal ready"],
     `v2 golden drifted. The single render path (v2-entry) must reproduce this string; if a change is intentional, re-pin deliberately.`,
   );
+});
+
+test("footer density visibly changes separator spacing", () => {
+  const renderWithDensity = (density: "compact" | "medium" | "spacious") => {
+    const signal = createSignalRuntime(0);
+    signal.activity = "ready";
+    signal.event = "user.prompt";
+    signal.active = true;
+    signal.tick = 2;
+    return stripAnsi(renderStatusLineV2(segmentContext(), PRESETS.minimal, signal, 100, {
+      separatorStyle: "slash",
+      signal: getStructuralPreset("lanternwake").signal,
+      ascii: true,
+      density,
+    }).topContent);
+  };
+  assert.ok(renderWithDensity("compact").startsWith("!path/!git"), renderWithDensity("compact"));
+  assert.ok(renderWithDensity("medium").startsWith("!path / !git"), renderWithDensity("medium"));
+  assert.ok(renderWithDensity("spacious").startsWith("!path  /  !git"), renderWithDensity("spacious"));
 });
 
 // Capture block (run once, eyeball, commit deliberately):
