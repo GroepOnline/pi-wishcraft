@@ -76,6 +76,19 @@ export function emberLevel(ember: Ember): number {
 export function stepEmbers(field: EmberField, options: EmberStepOptions): EmberField {
   const dt = Math.max(0, options.dtMs) / 1000;
   if (dt === 0) return field;
+  // Integrate long delays in bounded substeps: sparks born early in the gap
+  // spend the rest of it rising and cooling instead of appearing newborn at
+  // the end of the whole timestep.
+  if (options.dtMs > 100) {
+    let next = field;
+    let remaining = options.dtMs;
+    while (remaining > 0) {
+      const slice = Math.min(100, remaining);
+      next = stepEmbers(next, { ...options, dtMs: slice });
+      remaining -= slice;
+    }
+    return next;
+  }
   const dotWidth = Math.max(1, options.dotWidth);
   const dotHeight = Math.max(1, options.dotHeight);
   const drive = clamp01(options.drive ?? 0.25);

@@ -206,7 +206,8 @@ export function renderLanternAscii(
   for (let row = 0; row < height; row++) {
     const source = body[row - top] ?? "";
     const trimmed = source.trimEnd();
-    const padded = trimmed.padEnd(width, " ").slice(0, width);
+    const left = Math.max(0, Math.floor((width - trimmed.length) / 2));
+    const padded = `${" ".repeat(left)}${trimmed}`.padEnd(width, " ").slice(0, width);
     lines.push(padded);
   }
   // Fire level, monochrome: the wick brightens instead of growing.

@@ -135,7 +135,9 @@ and "the interface moves". The current engine separates the two ideas.
 | Paint frame | `frameMs` | How often the surface is redrawn. May be shorter than the tick. |
 | Tick anchor | `lastTickAt` | The **ideal** wall-clock boundary of the last tick — never the (possibly late) frame time. |
 
-The scheduler (`src/motion/scheduler.ts`) schedules both on absolute deadlines.
+The scheduler (`src/motion/scheduler.ts`) keeps authored ticks on absolute
+wall-clock deadlines and schedules each paint relative to the frame that just
+ran.
 `onTick(tick, now, frame)` delivers the current authored tick plus the anchor;
 renderers interpolate `(now − frame.lastTickAt) / frame.intervalMs`, so a 62ms
 motion painted at 30 FPS moves continuously instead of stepping a whole tick.
@@ -198,7 +200,7 @@ true again. `WISHCRAFT_MOTION_FPS` overrides the active cadence.
 
 | Token | Values |
 | --- | --- |
-| `FRAME_MS` | active 33 · calm 50 · idle 125 · reduced 200 · gallery 16 |
+| `FRAME_MS` | active 33 · calm 50 · idle 125 · reduced 333 · gallery 16 · reveal 40 |
 | `DURATION_MS` | instant 90 · quick 160 · base 240 · slow 400 · settle 900 · idleSettle 45000 |
 | `ease(kind, t)` | linear · sine · cubicOut · cubicInOut · quartOut · expoOut · spring |
 | geometry | `phaseAt`, `triangleAt`, `pingPongAt`, `smoothstep`, `bellAt`, `wave01` |
@@ -226,8 +228,8 @@ has no gradient to carry the falloff.
 
 A modal dashboard must not hold the clock open. The Deck leases frames for a
 timed gesture (entrance 400ms, route sweep 240ms, key pulse 160ms) and releases
-them; only the Motion and Appearance routes keep a slow 50ms consumer alive,
-because their preview strips are live animations by definition.
+them; only the Motion, Appearance and Hearth routes keep a slow 50ms consumer alive,
+because their preview strips and fire are live animations by definition.
 
 Rendering: the outer edge draws from the centre outward (spring-eased), a route
 change paints one travelling accent segment across the top edge, a keypress

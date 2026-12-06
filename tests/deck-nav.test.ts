@@ -84,9 +84,9 @@ test("Deck opens and navigates settled without leasing frames when panel motion 
   const policy = { ...DEFAULT_MOTION_POLICY };
   const h = makeHarness("hearth", policy, scheduler);
   try {
-    assert.equal(scheduler.activeCount, 1, "enabled live route leases frames");
+    assert.equal(scheduler.activeCount, 2, "enabled live route leases live and opening-gesture frames");
     h.component.handleInput(LEFT);
-    assert.equal(scheduler.activeCount, 2, "input adds a gesture lease");
+    assert.equal(scheduler.activeCount, 2, "input keeps one gesture lease beside the live lease");
     assert.doesNotMatch(h.frame(), /ACTIVE ROUTE: HEARTH/, "entrance starts animated");
     policy.screenReader = true;
     assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);

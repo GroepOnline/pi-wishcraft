@@ -25,8 +25,8 @@ export const FRAME_MS = {
   calm: 50,
   /** Idle breathing: the documented 8 FPS ceiling for ambient motion. */
   idle: 125,
-  /** Reduced motion: state changes only, no continuous sweep. */
-  reduced: 200,
+  /** Reduced motion: state changes only, capped at the documented 3 FPS. */
+  reduced: 333,
   /** Gallery previews: run hotter than production so a 90ms motion reads. */
   gallery: 16,
   /** Boot reveal ramp: 25 FPS, then every timer stops. */

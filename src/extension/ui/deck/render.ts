@@ -70,7 +70,9 @@ export function renderDeckFrame(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   anim: DeckAnimFrame | null = null,
+  motionAllowed = true,
 ): string[] {
+  const visualTick = motionAllowed ? tick : 0;
   const inner = Math.max(40, width - 2);
   const border = (text: string) => theme.fg("borderMuted", text);
   const wrap = (text: string) =>
@@ -98,7 +100,7 @@ export function renderDeckFrame(
     code: (position) =>
       auroraCode(auroraRamp, {
         position,
-        now: tick,
+        now: visualTick,
         drive: frameDrive,
         flare: pulse,
         edge,
@@ -113,7 +115,7 @@ export function renderDeckFrame(
 
   const nav = navLines(snapshot, state, theme, leftW, state.navMode, pulse);
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, tick),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
     MAX_CENTER_ROWS,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -155,7 +157,7 @@ export function renderDeckFrame(
     if (!auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
       position,
-      now: tick,
+      now: visualTick,
       drive: frameDrive,
       flare: pulse,
       edge,
@@ -220,6 +222,7 @@ function centerRouteBody(
   shortcuts: PowerlineShortcuts,
   composer: ComposerDraft | null = null,
   tick = Date.now(),
+  motionAllowed = true,
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -232,7 +235,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, theme, width));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed }));
       break;
     case "signal":
       body.push("THREE LANES");
