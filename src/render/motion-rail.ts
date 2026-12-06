@@ -147,6 +147,22 @@ export function renderActivity(
   const palette = createRailPalette({ trailDepth, ascii, punch, lantern, now });
 
   const headFallback = ascii ? "o" : "●";
+  const rail = renderRailBody(runtime, ascii, {
+    phase, width: railWidth, direction, ease, trailDepth,
+    intervalMs, def, palette, headFallback, track,
+  });
+
+  const edge = runtime.active ? palette.hot : palette.dim;
+  const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
+  const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
+  return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? palette.hot : palette.dim)}`;
+}
+
+function renderRailBody(
+  runtime: SignalRuntime, ascii: boolean, options: FlowRailOptions,
+): string {
+  const { phase, width: railWidth, direction, ease, trailDepth,
+    intervalMs, def, palette, headFallback, track } = options;
   // ASCII has no gradient to carry the falloff, so glyph tiers do. The
   // truecolor path keeps the motion's own frame glyph on the head and paints
   // the wake as a braille curve.
@@ -195,10 +211,7 @@ export function renderActivity(
     });
   }
 
-  const edge = runtime.active ? palette.hot : palette.dim;
-  const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
-  const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
-  return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? palette.hot : palette.dim)}`;
+  return rail;
 }
 
 interface FlowRailOptions {
