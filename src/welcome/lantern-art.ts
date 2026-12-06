@@ -1,7 +1,7 @@
 /**
  * lantern-art.ts
  * ---------------------------------------------------------------------------
- * De wensballon (Kongming-lantaarn) als pixelgrid, overgenomen en verkleind
+ * De wenslantaarn (Kongming-lantaarn) als pixelgrid, overgenomen en verkleind
  * van de ChefGroep fastfetch-art. Gegenereerd door scripts/gen-lantern.mjs —
  * draai die opnieuw na een art-update; hand-editen kan niet kloppen.
  * Per rij: kleurcellen "r,g,b" gescheiden door "|", "-" = leeg.

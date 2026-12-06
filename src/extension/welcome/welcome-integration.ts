@@ -13,6 +13,10 @@ import { BOOT_REVEAL_HEARTBEAT_MS, BOOT_REVEAL_MS, bootRevealActive } from "../.
 import { estimateInitialContextTokens } from "../../usage/context.ts";
 import { tr } from "../../i18n/index.ts";
 import { readSettings } from "../settings/settings-io.ts";
+import { migrateVisualSettings } from "../../config/visual-migration.ts";
+import { effectiveAppearanceMix, resolveAppearanceMix } from "../../config/appearance.ts";
+import type { WishcraftTokens } from "../../config/types.ts";
+import { config } from "../core/state.ts";
 import type { RuntimeState } from "../core/types.ts";
 import { getQueueContext } from "../queue/queue-context.ts";
 import { pickNextReviewIdea } from "../queue/idea-review.ts";
@@ -97,13 +101,19 @@ interface WelcomeArtSettings {
 
 /** Read `wishcraft.welcome.{art,animateLantern}` from settings.json. */
 function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
-  const settings = readSettings(ctx.cwd ?? process.cwd());
+  const settings = migrateVisualSettings(readSettings(ctx.cwd ?? process.cwd())).value;
   const wishcraft = isRecord(settings.wishcraft) ? settings.wishcraft : {};
   const welcome = isRecord(wishcraft.welcome) ? wishcraft.welcome : {};
   return {
     art: normalizeWelcomeArt(welcome.art),
     animate: welcome.animateLantern === true,
   };
+}
+
+function activeWelcomeVisualTokens(): Partial<WishcraftTokens> | undefined {
+  const mix = effectiveAppearanceMix(config.appearance, config.preset);
+  if (!mix.base && !mix.palette) return undefined;
+  return resolveAppearanceMix(mix).tokens;
 }
 
 export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
@@ -135,6 +145,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
   );
   const artSettings = readWelcomeArtSettings(ctx);
   header.setArt(artSettings.art, artSettings.animate);
+  header.setVisualTokens(activeWelcomeVisualTokens());
   header.setWhatsNewTitle(panel.title);
   // Mirror the overlay: a blocked panelIndicator channel gets an already
   // elapsed reveal, so the first render is the settled frame. Skipping only
@@ -241,6 +252,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
             artSettings.animate &&
             lanternMotion;
           welcome.setArt(artSettings.art, animateArt);
+          welcome.setVisualTokens(activeWelcomeVisualTokens());
           welcome.setWhatsNewTitle(panel.title);
           // Motion off: arm the reveal already elapsed, so the overlay paints
           // its settled frame on the first render and never needs a heartbeat.

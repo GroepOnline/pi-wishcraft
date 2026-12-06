@@ -33,6 +33,7 @@ import { isStructuralPresetName } from "./structural-presets.ts";
 import { isMotionLevel, type MotionLevel } from "../motion/accessibility.ts";
 import { SETTING_DEFAULTS } from "./settings-registry.ts";
 import { SIGNAL_INDICATORS, type SignalIndicator } from "./indicator-values.ts";
+import { migratePowerlineVisualConfig, type ConfigMigrationNote } from "./visual-migration.ts";
 
 export interface PowerlineConfig {
   preset: StatusLinePreset;
@@ -68,6 +69,8 @@ export interface PowerlineConfig {
   indicator?: SignalIndicator;
   /** Persisted motion sensitivity. Environment can still force off. */
   motionLevel: MotionLevel;
+  /** Non-destructive visual-config migrations applied while parsing. */
+  migrations?: ConfigMigrationNote[];
 }
 
 export function parsePowerlineConfig(
@@ -103,40 +106,44 @@ export function parsePowerlineConfig(
 
   if (!isRecord(value)) return defaultConfig;
 
-  const customItems = normalizeCustomItems(value.customItems);
-  const customSegments = normalizeCustomSegments(value.segments);
+  const migration = migratePowerlineVisualConfig(value);
+  if (!isRecord(migration.value)) return defaultConfig;
+  const migratedValue = migration.value as Record<string, unknown>;
+
+  const customItems = normalizeCustomItems(migratedValue.customItems);
+  const customSegments = normalizeCustomSegments(migratedValue.segments);
   const customSegmentIds = new Set(Object.keys(customSegments));
   const { disabledSegments, invalidDisabledSegments } =
     normalizeDisabledSegments(
-      value.disabledSegments,
+      migratedValue.disabledSegments,
       customItems,
       customSegmentIds,
     );
   const { layout, invalidLayoutSegments } = normalizeLayout(
-    value.layout,
+    migratedValue.layout,
     customItems,
     customSegmentIds,
   );
-  const { placement, invalidPlacement } = normalizePlacement(value.placement);
-  const queue = isRecord(value.queue)
+  const { placement, invalidPlacement } = normalizePlacement(migratedValue.placement);
+  const queue = isRecord(migratedValue.queue)
     ? {
-        captureSigil: normalizeCaptureSigil(value.queue.captureSigil),
-        retentionHours: normalizeRetentionHours(value.queue.retentionHours),
+        captureSigil: normalizeCaptureSigil(migratedValue.queue.captureSigil),
+        retentionHours: normalizeRetentionHours(migratedValue.queue.retentionHours),
       }
     : defaultConfig.queue;
-  const workingVibeColor = isRecord(value.workingVibes)
-    ? normalizeCustomColor(value.workingVibes.color)
+  const workingVibeColor = isRecord(migratedValue.workingVibes)
+    ? normalizeCustomColor(migratedValue.workingVibes.color)
     : undefined;
   const customItemIds = new Set(customItems.map((item) => item.id));
   const customPresetDefs = normalizeCustomPresets(
-    value.presets,
+    migratedValue.presets,
     customItemIds,
     customSegmentIds,
   );
   const requestedPreset =
-    typeof value.preset === "string" ? value.preset.trim().toLowerCase() : "";
+    typeof migratedValue.preset === "string" ? migratedValue.preset.trim().toLowerCase() : "";
   const preset =
-    normalizePreset(value.preset, presets) ??
+    normalizePreset(migratedValue.preset, presets) ??
     (Object.prototype.hasOwnProperty.call(customPresetDefs, requestedPreset)
       ? (requestedPreset as StatusLinePreset)
       : defaultConfig.preset);
@@ -148,30 +155,31 @@ export function parsePowerlineConfig(
     invalidDisabledSegments,
     layout,
     invalidLayoutSegments,
-    separator: normalizeSeparator(value.separator),
-    segmentOptions: normalizeSegmentOptions(mergeSegmentOptionSources(value)),
+    separator: normalizeSeparator(migratedValue.separator),
+    segmentOptions: normalizeSegmentOptions(mergeSegmentOptionSources(migratedValue)),
     placement,
     invalidPlacement,
     welcome:
-      typeof value.welcome === "boolean"
-        ? value.welcome
+      typeof migratedValue.welcome === "boolean"
+        ? migratedValue.welcome
         : SETTING_DEFAULTS["powerline.welcome"],
-    stashSharpSShortcut: value.stashSharpSShortcut === true,
-    costAlert: normalizeCostAlert(value.costAlert),
+    stashSharpSShortcut: migratedValue.stashSharpSShortcut === true,
+    costAlert: normalizeCostAlert(migratedValue.costAlert),
     customItemsAuto:
-      normalizeCustomItemsAuto(value.customItems) ||
-      value.customItemsAuto === true,
+      normalizeCustomItemsAuto(migratedValue.customItems) ||
+      migratedValue.customItemsAuto === true,
     queue,
     workingVibes: workingVibeColor ? { color: workingVibeColor } : {},
     segments: customSegments,
     presets: customPresetDefs,
-    segmentLabels: normalizeSegmentLabels(value.segmentLabels),
-    appearance: normalizeAppearance(value.appearance),
-    deckSky: value.deckSky === true,
-    indicator: SIGNAL_INDICATORS.includes(value.indicator as SignalIndicator) ? (value.indicator as SignalIndicator) : "rail",
-    motionLevel: isMotionLevel(value.motionLevel)
-      ? value.motionLevel
+    segmentLabels: normalizeSegmentLabels(migratedValue.segmentLabels),
+    appearance: normalizeAppearance(migratedValue.appearance),
+    deckSky: migratedValue.deckSky === true,
+    indicator: SIGNAL_INDICATORS.includes(migratedValue.indicator as SignalIndicator) ? (migratedValue.indicator as SignalIndicator) : "rail",
+    motionLevel: isMotionLevel(migratedValue.motionLevel)
+      ? migratedValue.motionLevel
       : SETTING_DEFAULTS["powerline.motionLevel"],
+    migrations: migration.notes,
   };
 }
 

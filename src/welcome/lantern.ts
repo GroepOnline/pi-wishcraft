@@ -1,7 +1,7 @@
 /**
  * lantern.ts
  * ---------------------------------------------------------------------------
- * Renderer voor de wensballon (lantern-art.ts). Rendert het pixelgrid met
+ * Renderer voor de wenslantaarn (lantern-art.ts). Rendert het pixelgrid met
  * half-blocks: bovenste helft = fg-kleur, onderste = bg-kleur, twee
  * pixelrijen per terminal-rij. De helderheid volgt één rustige ademcyclus.
  * ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ function bg(cell: Cell, f: number): string {
 }
 
 /**
- * Rendert de ballon als terminal-regels (half-blocks). Geeft lege regels
+ * Rendert de lantaarn als terminal-regels (half-blocks). Geeft lege regels
  * terug als de terminal te smal is.
  */
 export function renderLantern(frame: LanternFrame, maxWidth: number): string[] {

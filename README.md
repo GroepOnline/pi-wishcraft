@@ -57,7 +57,7 @@ Kongming lanterns started as battlefield signals and later carried wishes. Wishc
 | Policy | In-process deny/inject rules in global settings. No spawn. Kill-switch: `wishcraft.policyEnabled`. |
 | Working indicator | Four deterministic styles (`dots`, `pulse`, `bar`, `ascii`) with accessibility-aware static fallbacks. |
 | Interface language | English (default) or Dutch, switchable live via `wishcraft.locale`. English is compiled into every call site, so a missing translation falls back instead of blanking a surface. |
-| Welcome art | `lantern`, `meteor`, `balloon`, and `normal` opening artwork, each with a different silhouette and narrow-terminal fallback. |
+| Welcome art | `lantern`, `meteor`, and `normal` opening artwork, each with a different silhouette and narrow-terminal fallback. |
 
 Pi owns the footer chrome, feed scrolling, and input. Wishcraft supplies widgets, overlays, and the bash/stash/editor integrations. The bar is not clickable; actions are commands and overlays.
 
