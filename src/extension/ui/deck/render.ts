@@ -126,12 +126,14 @@ export function renderDeckFrame(
   lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
   lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), auroraFor("top"), chrome.dividers.horizontal));
 
-  const nav = showNav
+  let nav = showNav
     ? navLines(snapshot, state, theme, leftW, state.navMode, pulse)
     : [];
+  if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
+  const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const center = clipBody(
     centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
-    MAX_CENTER_ROWS,
+    densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
   const right = showRail
@@ -149,7 +151,6 @@ export function renderDeckFrame(
   const railReveal = (entrance - 0.35) / 0.6;
   // A constant body height keeps the modal from resizing on route changes:
   // the frame is a surface, not an accordion. Routes pad into it.
-  const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const rowCount = Math.max(nav.length, center.length, right.length, densityRows);
   const selectedNavRow = navRowForRoute(state.route);
   for (let i = 0; i < rowCount; i++) {
