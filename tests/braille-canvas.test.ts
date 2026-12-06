@@ -79,5 +79,5 @@ test("extreme finite endpoints are clipped without overflowing the rasteriser", 
 
   const diagonal = createBrailleCanvas(4, 2);
   diagonal.segment(0, 0, Number.MAX_VALUE, Number.MAX_VALUE);
-  assert.equal(diagonal.heatAt(0, 0), 1, "the diagonal keeps its slope instead of clamping axes independently");
+  assert.deepEqual(diagonal.lines(), ["⠑⢄⠀⠀", "⠀⠀⠑⢄"]);
 });
