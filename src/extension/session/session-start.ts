@@ -9,6 +9,7 @@ import { parseMotionSettings } from "../../motion/policy.ts";
 import { registerCustomSegments } from "../../segments/index.ts";
 import { settleSignal } from "../../signal/integration.ts";
 import { estimateUnknownContextUsage } from "../../usage/context.ts";
+import { tpsSamples } from "../../usage/tps-ring.ts";
 import { initVibeManager, setVibeWorkingMessageColor } from "../../working-vibes/index.ts";
 import { maybeNotifyPeerGuard } from "../core/peer-guard.ts";
 import { PRESET_NAMES, config, setConfig, setCustomCompactionEnabled } from "../core/state.ts";
@@ -47,6 +48,9 @@ export function registerSessionStart(
     rt.shellSession = null;
     rt.sessionGeneration++;
     rt.sessionStartTime = Date.now();
+    // TPS samples are a process-global ring for the render hot path; they must
+    // not outlive the session whose usage counters they describe.
+    tpsSamples.length = 0;
     rt.currentCtx = ctx;
     // Reloaded sessions start without measured context tokens — estimate
     // from the restored branch so the bar shows ~x% instead of stale data.

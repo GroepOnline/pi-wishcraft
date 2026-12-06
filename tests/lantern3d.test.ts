@@ -46,18 +46,18 @@ test("rendering the same instant twice gives the same pixels", () => {
 
 test("a bigger fire is a taller flame", () => {
   const dim = renderLanternLines({ width: 24, height: 10, yaw: 0.2, level: 0.05, now: 900 });
-  const roaring = renderLanternLines({ width: 24, height: 10, yaw: 0.2, level: 1, flare: 0.5, now: 900 });
+  const roaring = renderLanternLines({ width: 24, height: 10, yaw: 0.2, level: 1, now: 900 });
   assert.ok(ink(roaring) > ink(dim), "the roaring frame carries more fire");
 });
 
-test("heat is a 0..1 field per cell, hotter at the flame than at the frame", () => {
-  const cells = renderLanternCells({ width: 24, height: 9, yaw: 0, level: 1, now: 800 });
-  const flat = cells.flat();
-  const hot = Math.max(...flat.map((cell) => cell.heat));
-  const warm = flat.filter((cell) => cell.heat > 0.05).map((cell) => cell.heat);
-  assert.equal(hot, 1, "the flame core is white hot");
-  assert.ok(Math.min(...warm) < 0.5, "the far side of the frame stays cool");
-  for (const cell of flat) assert.ok(cell.heat >= 0 && cell.heat <= 1);
+test("heat is a 0..1 field per cell and the flame carries the fire level", () => {
+  const base = { width: 24, height: 9, yaw: 0, now: 800 };
+  const dimCells = renderLanternCells({ ...base, level: 0.05 }).flat();
+  const roaringCells = renderLanternCells({ ...base, level: 1 }).flat();
+  const heat = (cells: typeof dimCells) => cells.reduce((sum, cell) => sum + cell.heat, 0);
+  assert.ok(heat(roaringCells) > heat(dimCells), "the flame, not only the wireframe, heats up");
+  assert.equal(Math.max(...roaringCells.map((cell) => cell.heat)), 1, "the flame core is white hot");
+  for (const cell of roaringCells) assert.ok(cell.heat >= 0 && cell.heat <= 1);
 });
 
 test("the ASCII fallback keeps the footprint and marks the wick", () => {

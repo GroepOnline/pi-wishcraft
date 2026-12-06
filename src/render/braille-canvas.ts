@@ -86,10 +86,17 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       const maxY = height * 4 - 1;
       if (maxX < 0 || maxY < 0) return;
 
-      let xa = x0;
-      let ya = y0;
-      let xb = x1;
-      let yb = y1;
+      // Clamp before subtracting: finite endpoints near ±Number.MAX_VALUE
+      // would otherwise overflow the direction vector to Infinity. The padded
+      // box contains the canvas, so clamping outside endpoints cannot change
+      // the visible part of the segment.
+      const pad = Math.max(4, maxX + maxY + 4);
+      const clampX = (value: number) => Math.max(-pad, Math.min(maxX + pad, value));
+      const clampY = (value: number) => Math.max(-pad, Math.min(maxY + pad, value));
+      let xa = clampX(x0);
+      let ya = clampY(y0);
+      let xb = clampX(x1);
+      let yb = clampY(y1);
       const dxLine = xb - xa;
       const dyLine = yb - ya;
       let enter = 0;

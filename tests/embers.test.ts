@@ -92,3 +92,9 @@ test("overlay merges dot patterns instead of dropping the frame", () => {
   const onEmpty = overlayCells([[{ glyph: "\u2800", heat: 0 }]], spark);
   assert.deepEqual(onEmpty[0]![0], { glyph: "\u2840", heat: 0.9 });
 });
+
+test("a non-finite timestep leaves the field unchanged instead of hanging", () => {
+  const field = createEmberField(3);
+  assert.equal(stepEmbers(field, { dtMs: Number.POSITIVE_INFINITY, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
+  assert.equal(stepEmbers(field, { dtMs: Number.NaN, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
+});
