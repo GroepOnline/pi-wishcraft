@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-05
+
 ### Added
 - **A motion design layer** (`src/motion/design.ts`). Tempo, easing and physics were scattered as per-surface magic numbers — a 220ms punch here, a 96-tick scene there — so two animations running side by side never quite belonged to the same instrument. One vocabulary now owns the frame budgets (30 FPS active, 8 idle, 3 reduced), the durations (instant → settle → idle settle), the eased curves, the spring, the ping-pong traversal and the wake decay. All pure, all pinned by `tests/motion-design.test.ts`.
 - **Sub-cell rail motion.** The wake is now a braille 2×4 matrix for every generator geometry instead of four flat glyph tiers: two sub-columns per cell sample the curve a quarter-cell apart, so a fractional head position actually renders. The head keeps the motion's own frame glyph, the wake cools along a continuous Oklab ramp with a whitened core, and the trail length follows the TPS drive (a burst drags a shorter, sharper tail). The ASCII rail is unchanged.

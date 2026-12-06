@@ -59,11 +59,11 @@ export function resolveWelcomePanel(): { title: string; entries: string[] } {
  * The header samples its own elapsed time on every render; this only feeds
  * it repaints while the ramp is running.
  */
-function armHeaderRevealTimer(rt: RuntimeState): void {
+function armHeaderRevealTimer(rt: RuntimeState, revealAllowed: boolean): void {
   // A screen reader or `level: off` means no boot reveal at all: the header
   // renders its settled frame instead of being repainted into a ramp the user
   // asked not to see.
-  if (!channelAllowed("panelIndicator", rt.motionPolicy)) return;
+  if (!revealAllowed) return;
   const startedAt = Date.now();
   // Prefer the shared motion clock: one scheduler, one cadence policy.
   const scheduler = rt.motionScheduler;
@@ -136,7 +136,14 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
   const artSettings = readWelcomeArtSettings(ctx);
   header.setArt(artSettings.art, artSettings.animate);
   header.setWhatsNewTitle(panel.title);
-  header.armBootReveal();
+  // Mirror the overlay: a blocked panelIndicator channel gets an already
+  // elapsed reveal, so the first render is the settled frame. Skipping only
+  // the heartbeat here left the art dimmed until some unrelated event asked
+  // for another paint.
+  const revealAllowed = channelAllowed("panelIndicator", rt.motionPolicy);
+  header.armBootReveal(
+    revealAllowed ? Date.now() : Date.now() - BOOT_REVEAL_MS,
+  );
   rt.welcomeHeaderActive = true;
 
   ctx.ui.setHeader(() => {
@@ -149,7 +156,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
       },
     };
   });
-  armHeaderRevealTimer(rt);
+  armHeaderRevealTimer(rt, revealAllowed);
 }
 
 export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {

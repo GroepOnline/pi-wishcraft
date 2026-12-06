@@ -139,12 +139,13 @@ The scheduler (`src/motion/scheduler.ts`) schedules both on absolute deadlines.
 `onTick(tick, now, frame)` delivers the current authored tick plus the anchor;
 renderers interpolate `(now − frame.lastTickAt) / frame.intervalMs`, so a 62ms
 motion painted at 30 FPS moves continuously instead of stepping a whole tick.
-A frame advances at most one authored tick, and a stall longer than one interval
-is capped there: the missed phase is dropped rather than replayed, so a burst of
-catch-up frames is impossible by construction. The one exception is a paint
-cadence deliberately slower than the tick (`WISHCRAFT_MOTION_FPS` below the
-channel's authored fps): there every boundary the paint crossed counts, because
-otherwise an authored 240ms sweep would silently take twice as long.
+A frame advances at most one authored tick. A stall longer than one interval is
+not dropped: its overdue ticks are processed on the following paints, at most one
+tick per paint, so a burst of catch-up frames is impossible by construction. The
+one exception is a paint cadence deliberately slower than the tick
+(`WISHCRAFT_MOTION_FPS` below the channel's authored fps): there every boundary
+the paint crossed counts, because otherwise an authored 240ms sweep would
+silently take twice as long.
 
 ## Signature surfaces
 
