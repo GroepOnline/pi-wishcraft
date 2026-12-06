@@ -77,19 +77,26 @@ export function stepEmbers(field: EmberField, options: EmberStepOptions): EmberF
   if (!Number.isFinite(options.dtMs)) return field;
   const dt = Math.max(0, options.dtMs) / 1000;
   if (dt === 0) return field;
-  // Integrate long delays in bounded substeps: sparks born early in the gap
-  // spend the rest of it rising and cooling instead of appearing newborn at
-  // the end of the whole timestep.
-  if (options.dtMs > 100) {
-    let next = field;
-    let remaining = options.dtMs;
-    while (remaining > 0) {
-      const slice = Math.min(100, remaining);
-      next = stepEmbers(next, { ...options, dtMs: slice });
-      remaining -= slice;
-    }
-    return next;
+  return options.dtMs > 100
+    ? stepLongGap(field, options)
+    : stepFrame(field, options, dt);
+}
+
+function stepLongGap(field: EmberField, options: EmberStepOptions): EmberField {
+  // Every spark expires within 2.7 seconds. Replay only the recent part of
+  // a long gap and bound the integration work even for very large inputs.
+  const horizonMs = 2700;
+  let next = options.dtMs > horizonMs ? { ...field, embers: [] } : field;
+  let remaining = Math.min(horizonMs, options.dtMs);
+  while (remaining > 0) {
+    const sliceMs = Math.min(100, remaining);
+    next = stepFrame(next, options, sliceMs / 1000);
+    remaining -= sliceMs;
   }
+  return next;
+}
+
+function stepFrame(field: EmberField, options: EmberStepOptions, dt: number): EmberField {
   const dotWidth = Math.max(1, options.dotWidth);
   const dotHeight = Math.max(1, options.dotHeight);
   const drive = clamp01(options.drive ?? 0.25);
