@@ -52,7 +52,7 @@ test("the balloon theme draws a wish balloon (heart motif)", () => {
 });
 
 test("the animated meteor traverses every visible row in each pass", () => {
-  const width = 48;
+  const width = 26;
   const height = renderWelcomeArt("meteor", width).length;
   for (let phase = 0; phase < height * 2; phase++) {
     const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);

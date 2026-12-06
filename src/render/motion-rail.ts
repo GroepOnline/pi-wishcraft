@@ -100,13 +100,16 @@ export function renderActivity(
   const label = runtime.activity || "ready";
   if (spec.indicator === "text") return label;
   if (!runtime.active || runtime.event === "idle") {
-    const dim = getFgAnsiCode("sep");
-    const mark = ascii
-      ? "."
-      : runtime.idleAnimated
-        ? ["◌", "○", "◦", "○"][Math.floor(runtime.tick / 12) % 4]
-        : "◦";
-    return paint(`${mark} ${label}`, dim);
+    const compactIdle = ascii || spec.indicator === "orbit" || spec.indicator === "braille";
+    if (compactIdle) {
+      const dim = getFgAnsiCode("sep");
+      const mark = ascii
+        ? "."
+        : runtime.idleAnimated
+          ? ["◌", "○", "◦", "○"][Math.floor(runtime.tick / 12) % 4]
+          : "◦";
+      return paint(`${mark} ${label}`, dim);
+    }
   }
   const track = ascii ? "-" : "─";
   // A footer rail is state indication, not a hero animation. Keep it readable

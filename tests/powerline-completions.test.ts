@@ -86,3 +86,13 @@ test("registered /powerline command exposes completion through its API", () => {
     getPowerlineArgumentCompletions("d"),
   );
 });
+
+test("pulse completions expose the three preview events", () => {
+  const items = getPowerlineArgumentCompletions("pulse ") ?? [];
+  assert.deepEqual(items.map((item) => item.value), [
+    "pulse success",
+    "pulse warning",
+    "pulse error",
+  ]);
+  assert.deepEqual((getPowerlineArgumentCompletions("pulse wa") ?? []).map((item) => item.value), ["pulse warning"]);
+});

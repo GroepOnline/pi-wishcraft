@@ -35,4 +35,6 @@ test("applyOverlayQueryKey types, backspaces, and clears with ctrl+u", () => {
   assert.equal(applyOverlayQueryKey("pre", "\x15"), "");
   assert.equal(applyOverlayQueryKey("pre", "\x7f"), "pr");
   assert.equal(applyOverlayQueryKey("pre", "\x1b"), null);
+  assert.equal(applyOverlayQueryKey("caf", "é"), "café");
+  assert.equal(applyOverlayQueryKey("caf", "\u0007"), null);
 });

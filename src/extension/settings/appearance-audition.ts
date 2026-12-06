@@ -8,6 +8,7 @@ import type { MotionPolicy } from "../../motion/types.ts";
 import { prefersAsciiGlyphs } from "../../motion/policy.ts";
 import { hasNerdFonts } from "../../theme/icons.ts";
 import { renderActivity } from "../../render/motion-rail.ts";
+import { SIGNAL_INDICATORS, type SignalIndicator } from "../../config/indicator-values.ts";
 import { createSignalRuntime } from "../../signal/controller.ts";
 import { colorEnabled } from "../../theme/colors.ts";
 import { applyColor, getDefaultColors } from "../../theme/theme.ts";
@@ -25,7 +26,7 @@ export function appearanceAudition(
 ): string[] {
   const layer = setting === "appearance.palette" ? "palette" : setting === "appearance.signalLayout" ? "signalLayout" : null;
   const indicator = setting === "signal.indicator";
-  if (indicator ? !["rail", "orbit", "braille", "text"].includes(candidate) : !layer || !isStructuralPresetName(candidate)) return [];
+  if (indicator ? !SIGNAL_INDICATORS.includes(candidate as SignalIndicator) : !layer || !isStructuralPresetName(candidate)) return [];
   const scene = SCENES[sceneIndex % SCENES.length]!;
   const plain = policy.noColor || policy.lowColor || policy.screenReader || !colorEnabled();
   const sample = (appearance: AppearanceMixConfig, choice = config.indicator ?? "rail") => {

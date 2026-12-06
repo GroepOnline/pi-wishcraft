@@ -25,7 +25,7 @@ export function applyOverlayFilter(
 }
 
 export function isOverlayPrintable(data: string): boolean {
-  return data.length === 1 && data >= " " && data <= "~";
+  return data.length === 1 && !/[\p{Cc}\p{Cf}]/u.test(data);
 }
 
 export function applyOverlayQueryKey(query: string, data: string): string | null {

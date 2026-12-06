@@ -63,7 +63,7 @@ export function recordMotionBeat(
   return recordBeat(buffer, {
     at,
     kind: spec.kind,
-    label: activityLabel ? activityLabel : spec.label,
+    label: activityLabel || spec.label,
     intensity: spec.intensity,
   });
 }

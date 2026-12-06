@@ -8,6 +8,7 @@
  */
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import type { MotionEvent } from "../motion/types.ts";
+import type { SignalIndicator } from "./indicator-values.ts";
 
 // Theme color - either a pi theme color name or a custom hex color
 export type ColorValue = ThemeColor | `#${string}` | "rainbow";
@@ -125,7 +126,7 @@ export type SignalLayout =
   | "cell";
 
 export interface SignalSpec {
-  indicator?: "rail" | "orbit" | "braille" | "text";
+  indicator?: SignalIndicator;
   layout: SignalLayout;
   separators: {
     left: string;
