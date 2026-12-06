@@ -86,19 +86,30 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       const maxY = height * 4 - 1;
       if (maxX < 0 || maxY < 0) return;
 
-      // Clamp before subtracting: finite endpoints near ±Number.MAX_VALUE
-      // would otherwise overflow the direction vector to Infinity. The padded
-      // box contains the canvas, so clamping outside endpoints cannot change
-      // the visible part of the segment.
-      const pad = Math.max(4, maxX + maxY + 4);
-      const clampX = (value: number) => Math.max(-pad, Math.min(maxX + pad, value));
-      const clampY = (value: number) => Math.max(-pad, Math.min(maxY + pad, value));
-      let xa = clampX(x0);
-      let ya = clampY(y0);
-      let xb = clampX(x1);
-      let yb = clampY(y1);
-      const dxLine = xb - xa;
-      const dyLine = yb - ya;
+      // Finite endpoints near ±Number.MAX_VALUE can still overflow their
+      // difference. Scaling the whole clipping space preserves the slope and
+      // the clipping ratios; the clipped endpoints are inside the canvas, so
+      // unscaling them cannot overflow.
+      let scale = 1;
+      let xa = x0;
+      let ya = y0;
+      let xb = x1;
+      let yb = y1;
+      let dxLine = xb - xa;
+      let dyLine = yb - ya;
+      if (!Number.isFinite(dxLine) || !Number.isFinite(dyLine)) {
+        scale = 0.5;
+        xa *= scale;
+        ya *= scale;
+        xb *= scale;
+        yb *= scale;
+        dxLine = xb - xa;
+        dyLine = yb - ya;
+      }
+      const minX = 0;
+      const minY = 0;
+      const clipMaxX = maxX * scale;
+      const clipMaxY = maxY * scale;
       let enter = 0;
       let exit = 1;
       const clip = (p: number, q: number): boolean => {
@@ -114,15 +125,15 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
         return true;
       };
       const visible =
-        clip(-dxLine, xa) &&
-        clip(dxLine, maxX - xa) &&
-        clip(-dyLine, ya) &&
-        clip(dyLine, maxY - ya);
+        clip(-dxLine, xa - minX) &&
+        clip(dxLine, clipMaxX - xa) &&
+        clip(-dyLine, ya - minY) &&
+        clip(dyLine, clipMaxY - ya);
       if (!visible) return;
-      xb = xa + dxLine * exit;
-      yb = ya + dyLine * exit;
-      xa += dxLine * enter;
-      ya += dyLine * enter;
+      xb = (xa + dxLine * exit) / scale;
+      yb = (ya + dyLine * exit) / scale;
+      xa = (xa + dxLine * enter) / scale;
+      ya = (ya + dyLine * enter) / scale;
 
       // Bresenham in dot space: the matrix is dense enough that a simple line
       // rasteriser reads as a smooth edge, and it keeps the projection pure.
