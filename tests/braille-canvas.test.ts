@@ -67,3 +67,11 @@ test("lines are exactly the requested width", () => {
   for (const line of canvas.lines()) assert.equal(line.length, 7);
   assert.equal(canvas.lines().length, 3);
 });
+
+test("extreme finite endpoints are clipped without overflowing the rasteriser", () => {
+  const canvas = createBrailleCanvas(4, 2);
+  canvas.segment(Number.MAX_VALUE, 0, -Number.MAX_VALUE, 0);
+  assert.equal(canvas.isEmpty(), false, "the visible slice is still drawn");
+  canvas.segment(0, Number.MAX_VALUE, 0, -Number.MAX_VALUE);
+  assert.equal(canvas.isEmpty(), false);
+});
