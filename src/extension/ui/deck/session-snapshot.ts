@@ -93,47 +93,8 @@ export function buildDeckSessionSnapshot(
   const branch = segmentCtx?.git.branch;
   const branchLabel = branch ?? "no branch";
 
-  const recentActivity: string[] = [];
-  if (rt.signal.activity && rt.signal.activity !== "ready") {
-    recentActivity.push(rt.signal.activity);
-  }
-  if (queue.leadingText) {
-    recentActivity.push(queue.leadingText);
-  }
-  if (rt.lastUserPrompt) {
-    recentActivity.push(rt.lastUserPrompt.slice(0, 48));
-  }
+  const usage = deckUsage(segmentCtx?.usageStats);
 
-  const usageStats = segmentCtx?.usageStats;
-  // Same window the status line's TPS segment resolves, so the Deck and the
-  // rail read one window. The POWERLINE_TPS override is a display-only value
-  // in the segment and is deliberately not applied here.
-  const tpsWindowMs =
-    mergeSegmentOptions(getPreset(config.preset).segmentOptions, config.segmentOptions)
-      .tps?.windowMs ?? 1000;
-  let tps: DeckSessionSnapshot["tps"];
-  try {
-    const summary = summarizeTpsRing(
-      tpsSamples,
-      Date.now(),
-      {
-        input: usageStats?.input ?? 0,
-        output: usageStats?.output ?? 0,
-        cacheRead: usageStats?.cacheRead ?? 0,
-      },
-      { windowMs: tpsWindowMs },
-    );
-    if (summary.samples > 0) {
-      tps = {
-        outRate: Math.round(summary.outRate),
-        inRate: Math.round(summary.inRate),
-        spark: summary.spark.slice(-40),
-        ttftMs: summary.ttftMs ?? null,
-      };
-    }
-  } catch {
-    // The ring is best-effort telemetry; a Deck frame must never fail on it.
-  }
 
   return {
     ...staticSnapshot,
@@ -153,17 +114,12 @@ export function buildDeckSessionSnapshot(
     shellRunning: rt.shellSession?.state.running ?? false,
     bashModeActive: rt.bashModeActive,
     appearanceBase: appearance.base,
-    recentActivity: recentActivity.slice(0, 5),
+    recentActivity: deckRecentActivity(rt, queue.leadingText),
     nextIntent: queue.leadingText,
     motionLevel: config.motionLevel,
     policySummary: describePolicy(rt.motionPolicy),
-    usage: {
-      input: usageStats?.input ?? 0,
-      output: usageStats?.output ?? 0,
-      cacheRead: usageStats?.cacheRead ?? 0,
-      cost: usageStats?.cost ?? 0,
-    },
-    tps,
+    usage,
+    tps: deckTps(usage),
     ideas: rt.queueStore
       .list()
       .filter((item) => item.intent === "idea")
@@ -174,4 +130,59 @@ export function buildDeckSessionSnapshot(
         reviewStatus: item.reviewStatus ?? "idea",
       })),
   };
+}
+
+function deckUsage(
+  usageStats: ReturnType<typeof buildSegmentContext>["usageStats"] | undefined,
+): DeckSessionSnapshot["usage"] {
+  return {
+    input: usageStats?.input ?? 0,
+    output: usageStats?.output ?? 0,
+    cacheRead: usageStats?.cacheRead ?? 0,
+    cost: usageStats?.cost ?? 0,
+  };
+}
+
+function deckRecentActivity(rt: RuntimeState, leadingText: string | null | undefined): string[] {
+  const recentActivity: string[] = [];
+  if (rt.signal.activity && rt.signal.activity !== "ready") {
+    recentActivity.push(rt.signal.activity);
+  }
+  if (leadingText) {
+    recentActivity.push(leadingText);
+  }
+  if (rt.lastUserPrompt) {
+    recentActivity.push(rt.lastUserPrompt.slice(0, 48));
+  }
+  return recentActivity;
+}
+
+function deckTps(usage: DeckSessionSnapshot["usage"]): DeckSessionSnapshot["tps"] {
+  // Same window the status line's TPS segment resolves, so the Deck and the
+  // rail read one window. The POWERLINE_TPS override is a display-only value
+  // in the segment and is deliberately not applied here.
+  const tpsWindowMs =
+    mergeSegmentOptions(getPreset(config.preset).segmentOptions, config.segmentOptions)
+      .tps?.windowMs ?? 1000;
+  let tps: DeckSessionSnapshot["tps"];
+  try {
+    const summary = summarizeTpsRing(
+      tpsSamples,
+      Date.now(),
+      usage,
+      { windowMs: tpsWindowMs },
+    );
+    if (summary.samples > 0) {
+      tps = {
+        outRate: Math.round(summary.outRate),
+        inRate: Math.round(summary.inRate),
+        spark: summary.spark.slice(-40),
+        ttftMs: summary.ttftMs ?? null,
+      };
+    }
+  } catch {
+    // The ring is best-effort telemetry; a Deck frame must never fail on it.
+  }
+
+  return tps;
 }

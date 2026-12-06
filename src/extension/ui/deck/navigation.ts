@@ -20,7 +20,7 @@ import {
 } from "../../../motion/composer.ts";
 import { applyOverlayQueryKey } from "../overlay-chrome.ts";
 import { filterDeckRoutes } from "./render.ts";
-import { deckRouteIndex } from "./routes.ts";
+import { DECK_ROUTE_DEFS, deckRouteIndex } from "./routes.ts";
 import { locateBeat, type CinemaBuffer } from "../../../session/cinema.ts";
 import type { DeckNavState, DeckRoute } from "./types.ts";
 
@@ -136,6 +136,32 @@ export function handleCinema(store: NavStore, data: string, cinema: CinemaBuffer
   if (data !== "t") return false;
   store.set({ ...state, ...cinemaLiveEdge(cinema), navMode: false });
   return true;
+}
+
+
+/** Route-column navigation shared by the component's input loop. */
+export function handleDeckNavigation(
+  store: NavStore,
+  data: string,
+  setRoute: (route: DeckRoute) => void,
+): void {
+  const state = store.get();
+  if (matchesKey(data, "up")) {
+    const next = Math.max(0, state.selectedNav - 1);
+    setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+    store.set({ ...store.get(), navMode: true });
+    return;
+  }
+  if (matchesKey(data, "down")) {
+    const next = Math.min(DECK_ROUTE_DEFS.length - 1, state.selectedNav + 1);
+    setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+    store.set({ ...store.get(), navMode: true });
+    return;
+  }
+
+  if (data === "?") {
+    setRoute("shortcuts");
+  }
 }
 
 /**

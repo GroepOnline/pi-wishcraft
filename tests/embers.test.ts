@@ -27,10 +27,11 @@ test("embers rise, and they die", () => {
     field = stepEmbers(field, { ...region, dtMs: 40, rate: 10, drive: 0.4 });
   }
   assert.ok(field.embers.length > 0, "spawn produced particles");
-  const startY = field.embers[0]!.y;
-  field = stepEmbers(field, { ...region, dtMs: 400, rate: 0, drive: 0.4 });
-  const same = field.embers.find((ember) => ember.seed === 3);
-  if (same) assert.ok(same.y < startY, "the spark climbs");
+  const first = field.embers[0]!;
+  field = stepEmbers(field, { ...region, dtMs: 40, rate: 0, drive: 0.4 });
+  const same = field.embers.find((ember) => ember.seed === first.seed);
+  assert.ok(same, "the tracked spark is still alive");
+  assert.ok(same.y < first.y, "the spark climbs");
   // With no spawning, a long step leaves the field empty.
   let quiet = field;
   for (let i = 0; i < 8; i++) {
@@ -97,4 +98,11 @@ test("a non-finite timestep leaves the field unchanged instead of hanging", () =
   const field = createEmberField(3);
   assert.equal(stepEmbers(field, { dtMs: Number.POSITIVE_INFINITY, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
   assert.equal(stepEmbers(field, { dtMs: Number.NaN, dotWidth: 8, dotHeight: 12, drive: 1 }), field);
+});
+
+test("very long finite gaps only simulate the live ember window", () => {
+  const field = createEmberField(3);
+  const options = { ...region, rate: 10, drive: 0.4 };
+  const after = stepEmbers(field, { ...options, dtMs: Number.MAX_VALUE });
+  assert.deepEqual(after, stepEmbers(field, { ...options, dtMs: 2700 }));
 });

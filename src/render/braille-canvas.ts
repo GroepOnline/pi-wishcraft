@@ -46,6 +46,37 @@ export interface BrailleCanvas {
 /** Deepest level a dot needs before it is considered lit. */
 const LIT_THRESHOLD = 0.12;
 
+function rasterSegment(
+  dot: BrailleCanvas["dot"], level: number,
+  xa: number, ya: number, xb: number, yb: number, maxX: number, maxY: number,
+): void {
+  // Bresenham in dot space: the matrix is dense enough that a simple line
+  // rasteriser reads as a smooth edge, and it keeps the projection pure.
+  if (![xa, ya, xb, yb].every(Number.isFinite)) return;
+  let cx = Math.min(maxX, Math.max(0, Math.round(xa)));
+  let cy = Math.min(maxY, Math.max(0, Math.round(ya)));
+  const tx = Math.min(maxX, Math.max(0, Math.round(xb)));
+  const ty = Math.min(maxY, Math.max(0, Math.round(yb)));
+  const dx = Math.abs(tx - cx);
+  const dy = Math.abs(ty - cy);
+  const sx = cx < tx ? 1 : -1;
+  const sy = cy < ty ? 1 : -1;
+  let error = dx - dy;
+  for (let steps = Math.max(dx, dy); steps >= 0; steps--) {
+    dot(cx, cy, level);
+    if (cx === tx && cy === ty) return;
+    const doubled = error * 2;
+    if (doubled > -dy) {
+      error -= dy;
+      cx += sx;
+    }
+    if (doubled < dx) {
+      error += dx;
+      cy += sy;
+    }
+  }
+}
+
 export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
   const width = Math.max(0, Math.floor(cols));
   const height = Math.max(0, Math.floor(rows));
@@ -135,30 +166,7 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       xa = (xa + dxLine * enter) / scale;
       ya = (ya + dyLine * enter) / scale;
 
-      // Bresenham in dot space: the matrix is dense enough that a simple line
-      // rasteriser reads as a smooth edge, and it keeps the projection pure.
-      let cx = Math.round(xa);
-      let cy = Math.round(ya);
-      const tx = Math.round(xb);
-      const ty = Math.round(yb);
-      const dx = Math.abs(tx - cx);
-      const dy = Math.abs(ty - cy);
-      const sx = cx < tx ? 1 : -1;
-      const sy = cy < ty ? 1 : -1;
-      let error = dx - dy;
-      for (;;) {
-        dot(cx, cy, level);
-        if (cx === tx && cy === ty) return;
-        const doubled = error * 2;
-        if (doubled > -dy) {
-          error -= dy;
-          cx += sx;
-        }
-        if (doubled < dx) {
-          error += dx;
-          cy += sy;
-        }
-      }
+      rasterSegment(dot, level, xa, ya, xb, yb, maxX, maxY);
     },
     heatAt(col: number, row: number) {
       if (col < 0 || row < 0 || col >= width || row >= height) return 0;
