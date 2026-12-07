@@ -61,6 +61,11 @@ test("the animated meteor traverses every visible row in each pass", () => {
   }
 });
 
+test("the meteor sky caps oversized terminal widths", () => {
+  const frame = renderWelcomeArt("meteor", 5000, { now: 0, animate: true }).map(stripAnsi);
+  assert.ok(frame.every((line) => line.length === 1024));
+});
+
 test("NO_COLOR preserves a static, readable silhouette for every art choice", () => {
   const previous = process.env.NO_COLOR;
   process.env.NO_COLOR = "1";

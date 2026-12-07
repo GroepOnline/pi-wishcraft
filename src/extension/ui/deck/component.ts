@@ -312,8 +312,8 @@ export function createDeckComponent(
     if (state.skillWizard) {
       state = reduceSkillWizard(state, "escape", {
         refresh: refreshStaticSnapshot,
-        info: () => {},
-        warn: () => {},
+        info: (message) => ctx.ui.notify(message, "info"),
+        warn: (message) => ctx.ui.notify(message, "warning"),
       });
       return;
     }

@@ -29,10 +29,6 @@ export const NL: Record<string, string> = {
   "setting.motion.keywords.label": "Trefwoorden",
   "setting.motion.keywords.hint": "Woorden die de werkboodschap sturen",
   "setting.status.preset.label": "Preset",
-  "setting.deck.sky.label": "Nachtlucht in de Deck",
-  "setting.deck.sky.hint": "Toon vallende sterren in lege paneelruimte",
-  "setting.welcome.art.label": "Welkomstscène",
-  "welcome.studio": "skills bekijken en gebruiken",
   "setting.signal.indicator.label": "Activiteitsindicator",
   "setting.signal.indicator.hint": "Tijdens werk: balk, draaiende maan, puntspinner of alleen tekst",
   "setting.appearance.palette.label": "Kleurenpalet",
@@ -86,6 +82,9 @@ export const NL: Record<string, string> = {
   "setting.status.ports.host.hint": "SSH-host om te verkennen (fleet) · leeg = deze machine",
 
   // ── Welcome & vibes ─────────────────────────────────────────────────────
+  "setting.deck.sky.label": "Nachtlucht in de Deck",
+  "setting.deck.sky.hint": "Toon vallende sterren in lege paneelruimte",
+  "setting.welcome.art.label": "Welkomstscène",
   "setting.welcome.enabled.label": "Welkom-overlay",
   "setting.welcome.enabled.hint": "aan = overlay bij start, uit = geen welkom",
   "setting.welcome.lanternMotion.label": "Lantaarn animeren",
@@ -390,6 +389,7 @@ export const NL: Record<string, string> = {
 
   // ── Welcome ─────────────────────────────────────────────────────────────
   "welcome.signals": "Signalen & wensen",
+  "welcome.studio": "skills bekijken en gebruiken",
   "welcome.tagline": "Tab om te bladeren · typ om te starten",
   "welcome.title": " pi-wishcraft ",
   "welcome.countdown": "Druk op een toets om verder te gaan ({n}s)",

@@ -222,7 +222,7 @@ function navLines(
 function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width: number): string[] {
   const body: string[] = [];
   body.push(sectionRule(theme, tr("deck.keys.powerline", "POWERLINE"), width));
-  const keys: Array<[string, string]> = [
+  const keys: [string, string][] = [
     [shortcuts.menu ?? "alt+p", tr("deck.home.keyDeck", "deck")],
     [shortcuts.info ?? "alt+i", tr("deck.home.keyInfo", "info")],
     [shortcuts.queueOpen ?? "ctrl+alt+q", tr("deck.keys.queue", "queue")],
@@ -237,7 +237,7 @@ function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width: numbe
   for (const [key, label] of keys) body.push(field(theme, key, label, width, 18));
   body.push("");
   body.push(sectionRule(theme, tr("deck.keys.operator", "OPERATOR"), width));
-  const operator: Array<[string, string]> = [
+  const operator: [string, string][] = [
     [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
     ["!", tr("deck.home.keyBash", "bash command")],
     ["g h · g s · g i · g f", tr("deck.keys.jumps", "jump to Home · Signal · Ideas · Hearth")],

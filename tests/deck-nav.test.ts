@@ -41,7 +41,7 @@ function caption(body: string): string {
 }
 
 function makeHarness(
-  initialRoute: any,
+  initialRoute: DeckNavState["route"],
   motionPolicy = DEFAULT_MOTION_POLICY,
   motionScheduler?: MotionScheduler,
 ) {

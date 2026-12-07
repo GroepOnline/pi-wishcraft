@@ -25,13 +25,13 @@ export function applyOverlayFilter(
 }
 
 export function isOverlayPrintable(data: string): boolean {
-  return data.length === 1 && !/[\p{Cc}\p{Cf}]/u.test(data);
+  return [...data].length === 1 && !/[\p{Cc}\p{Cf}]/u.test(data);
 }
 
 export function applyOverlayQueryKey(query: string, data: string): string | null {
   if (data === "\x15") return "";
   if (data === "\x7f" || data === "\b" || matchesKey(data, "backspace")) {
-    return query.slice(0, -1);
+    return [...query].slice(0, -1).join("");
   }
   if (isOverlayPrintable(data)) return query + data;
   return null;
