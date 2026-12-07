@@ -77,7 +77,7 @@ function makeHarness(
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, rt, closed: () => closed };
+  return { component, frame, rt, notifications, closed: () => closed };
 }
 
 test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
@@ -256,4 +256,41 @@ test("a beat inserted before the cursor keeps the selected beat selected", () =>
     intensity: 0.55,
   });
   assert.match(caption(h.frame()), /turn 1/);
+});
+
+
+test("an empty cinema keeps ↑↓ in the center and follows the first live beats", () => {
+  const h = makeHarness("cinema");
+  h.rt.cinema = createCinemaBuffer();
+  h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: CINEMA/, "↓ does not fall through to route navigation");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  assert.match(caption(h.frame()), /tool read_file/, "the unscrubbed playhead follows the live edge");
+});
+
+test("reduced motion leases the live Hearth at the reduced cadence", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const h = makeHarness("hearth", { ...DEFAULT_MOTION_POLICY, level: "reduced" }, scheduler);
+  try {
+    h.frame();
+    const live = subscribe.mock.calls.find((call) => call.arguments[0]?.id === "deck-live");
+    assert.ok(live, "Hearth still gets a live lease");
+    assert.equal(live.arguments[0].frameMs, 333);
+  } finally {
+    h.component.dispose();
+  }
+});
+
+test("skill-name backspace removes a whole astral code point", () => {
+  const h = makeHarness("skills");
+  h.component.handleInput("n");
+  h.component.handleInput("a");
+  h.component.handleInput("😀");
+  h.component.handleInput("\x7f");
+  h.component.handleInput("b");
+  const body = stripAnsi(h.frame());
+  assert.match(body, /ab/);
+  assert.doesNotMatch(body, /a\ud83d/i);
 });

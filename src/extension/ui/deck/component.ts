@@ -39,7 +39,7 @@ import {
 } from "./navigation.ts";
 import { searchAppearanceConfig } from "./appearance-search.ts";
 import { applyDeckAppearanceHit, reduceSkillWizard } from "./deck-actions.ts";
-import { isOverlayPrintable } from "../overlay-chrome.ts";
+import { applyOverlayQueryKey, isOverlayPrintable } from "../overlay-chrome.ts";
 import type { RuntimeState } from "../../core/types.ts";
 import { tr } from "../../../i18n/index.ts";
 import { filteredIdeas, selectedGalleryMotion } from "./route-bodies.ts";
@@ -76,6 +76,7 @@ export function createDeckComponent(
     state = { ...state, ...cinemaLiveEdge(liveSnapshot().cinema) };
   }
   let composer: ComposerDraft | null = null;
+  const hearthOwner = {};
   const frames = createDeckFrames(rt);
   let anim = createDeckAnim(Date.now(), initialRoute);
   // The initial route never goes through setRoute, so acquire its live lease
@@ -202,13 +203,8 @@ export function createDeckComponent(
       }
       return;
     }
-    if (matchesKey(data, "backspace")) {
-      state = { ...state, skillCreateName: state.skillCreateName.slice(0, -1) };
-      return;
-    }
-    if (isOverlayPrintable(data)) {
-      state = { ...state, skillCreateName: state.skillCreateName + data };
-    }
+    const next = applyOverlayQueryKey(state.skillCreateName, data);
+    if (next !== null) state = { ...state, skillCreateName: next };
   }
 
   function handleSkills(data: string): boolean {
@@ -427,6 +423,7 @@ export function createDeckComponent(
         now,
         canAnimate ? deckAnimFrame(anim, now) : deckAnimFrame(null, 0),
         canAnimate,
+        hearthOwner,
       );
     },
     handleInput(data: string) {

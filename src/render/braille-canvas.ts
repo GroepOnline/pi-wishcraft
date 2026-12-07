@@ -153,34 +153,37 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
         dxLine = xb - xa;
         dyLine = yb - ya;
       }
-      const minX = 0;
-      const minY = 0;
       const clipMaxX = maxX * scale;
       const clipMaxY = maxY * scale;
-      let enter = 0;
-      let exit = 1;
-      const clip = (p: number, q: number): boolean => {
-        if (p === 0) return q >= 0;
-        const ratio = q / p;
-        if (p < 0) {
-          if (ratio > exit) return false;
-          if (ratio > enter) enter = ratio;
-        } else {
-          if (ratio < enter) return false;
-          if (ratio < exit) exit = ratio;
-        }
-        return true;
+      const toward = (a: number, b: number, t: number) => a * (1 - t) + b * t;
+      const unit = (value: number) => Math.min(1, Math.max(0, value));
+      const intersectX = (boundary: number): [number, number] => {
+        const t = xb === xa ? 0 : unit((boundary - xa) / (xb - xa));
+        return [boundary, toward(ya, yb, t)];
       };
-      const visible =
-        clip(-dxLine, xa - minX) &&
-        clip(dxLine, clipMaxX - xa) &&
-        clip(-dyLine, ya - minY) &&
-        clip(dyLine, clipMaxY - ya);
-      if (!visible) return;
-      xb = (xa + dxLine * exit) / scale;
-      yb = (ya + dyLine * exit) / scale;
-      xa = (xa + dxLine * enter) / scale;
-      ya = (ya + dyLine * enter) / scale;
+      const intersectY = (boundary: number): [number, number] => {
+        const t = yb === ya ? 0 : unit((boundary - ya) / (yb - ya));
+        return [toward(xa, xb, t), boundary];
+      };
+
+      // Clip half-plane by half-plane and write the boundary coordinate
+      // directly. Ratio-only reconstruction loses the whole visible segment
+      // when opposite endpoints are so large that enter/exit both round to 0.5.
+      if ((xa < 0 && xb < 0) || (xa > clipMaxX && xb > clipMaxX) || (ya < 0 && yb < 0) || (ya > clipMaxY && yb > clipMaxY)) return;
+      if (xa < 0) [xa, ya] = intersectX(0);
+      if (xb < 0) [xb, yb] = intersectX(0);
+      if (xa > clipMaxX) [xa, ya] = intersectX(clipMaxX);
+      if (xb > clipMaxX) [xb, yb] = intersectX(clipMaxX);
+      if (ya < 0) [xa, ya] = intersectY(0);
+      if (yb < 0) [xb, yb] = intersectY(0);
+      if (ya > clipMaxY) [xa, ya] = intersectY(clipMaxY);
+      if (yb > clipMaxY) [xb, yb] = intersectY(clipMaxY);
+      if ((xa < 0 && xb < 0) || (xa > clipMaxX && xb > clipMaxX) || (ya < 0 && yb < 0) || (ya > clipMaxY && yb > clipMaxY)) return;
+
+      xa /= scale;
+      ya /= scale;
+      xb /= scale;
+      yb /= scale;
 
       rasterSegment({ dot, level, xa, ya, xb, yb, maxX, maxY });
     },

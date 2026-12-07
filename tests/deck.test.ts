@@ -352,12 +352,24 @@ const cinemaSnapshot: DeckSessionSnapshot = {
   cinema: cinemaBeats.reduce(recordBeat, createCinemaBuffer()),
 };
 
+function cinemaState(selectedCinema: number): DeckNavState {
+  const beat = cinemaSnapshot.cinema.beats[selectedCinema] ?? null;
+  return {
+    ...navState,
+    route: "cinema",
+    selectedNav: DECK_ROUTES.indexOf("cinema"),
+    selectedCinema,
+    cinemaAnchorAt: beat?.at ?? null,
+    cinemaAnchorBeat: beat,
+  };
+}
+
 test("the cinema route replays the reel as a scrubbable band", () => {
   const lines = renderDeckFrame(
     theme as never,
     100,
     cinemaSnapshot,
-    { ...navState, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema"), selectedCinema: 2 },
+    cinemaState(2),
     DEFAULT_SHORTCUTS,
     null,
     5_000,
@@ -379,7 +391,7 @@ test("the cinema band is exact width at every deck size", () => {
       theme as never,
       width,
       cinemaSnapshot,
-      { ...navState, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema"), selectedCinema: 0 },
+      cinemaState(0),
       DEFAULT_SHORTCUTS,
       null,
       5_000,
@@ -396,7 +408,7 @@ test("scrubbing moves the playhead without touching the reel", () => {
       theme as never,
       100,
       cinemaSnapshot,
-      { ...navState, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema"), selectedCinema },
+      cinemaState(selectedCinema),
       DEFAULT_SHORTCUTS,
       null,
       5_000,
@@ -438,7 +450,13 @@ test("the cinema caption describes the selected beat when timestamps tie", () =>
     theme as never,
     100,
     { ...snapshot, cinema: { beats, turnBase: 0 } },
-    { ...navState, route: "cinema", selectedCinema: 0 },
+    {
+      ...navState,
+      route: "cinema",
+      selectedCinema: 0,
+      cinemaAnchorAt: beats[0]!.at,
+      cinemaAnchorBeat: beats[0]!,
+    },
     DEFAULT_SHORTCUTS,
     null,
     5_000,
@@ -461,6 +479,52 @@ test("an empty cinema says so instead of drawing a lie", () => {
   );
   assert.match(body, /No beats yet/);
   assert.doesNotMatch(body, /LAST BEATS/);
+});
+
+
+test("home keeps every quick key inside the center row budget with live throughput", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    96,
+    {
+      ...snapshot,
+      tps: { outRate: 42, inRate: 12, spark: [1, 2, 3], ttftMs: 400 },
+    },
+    navState,
+    DEFAULT_SHORTCUTS,
+    null,
+    5000,
+  );
+  const body = stripAnsi(lines.join("\n"));
+  assert.match(body, /idea in editor/);
+  assert.doesNotMatch(body, /more — ↑↓ to scroll/);
+});
+
+test("hearth physics are independent of repaint history for the same deck clock", () => {
+  const live = {
+    ...snapshot,
+    tps: { outRate: 80, inRate: 20, spark: [1, 2, 3], ttftMs: 400 },
+  };
+  const state = { ...navState, route: "hearth" as const };
+  const renderAt = (owner: object, now: number) => renderDeckFrame(
+    theme as never,
+    96,
+    live,
+    state,
+    DEFAULT_SHORTCUTS,
+    null,
+    now,
+    null,
+    true,
+    owner,
+  ).join("\n");
+  const ownerA = {};
+  const ownerB = {};
+  renderAt(ownerA, 1000);
+  renderAt(ownerB, 1000);
+  renderAt(ownerA, 1731);
+  renderAt(ownerA, 2893);
+  assert.equal(renderAt(ownerA, 3000), renderAt(ownerB, 3000));
 });
 
 test("the hearth route burns inside the frame at every width", () => {

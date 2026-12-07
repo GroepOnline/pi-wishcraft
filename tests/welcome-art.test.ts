@@ -52,12 +52,19 @@ test("the balloon theme draws a wish balloon (heart motif)", () => {
 });
 
 test("the animated meteor traverses every visible row in each pass", () => {
-  const width = 26;
-  const height = renderWelcomeArt("meteor", width).length;
-  for (let phase = 0; phase < height * 2; phase++) {
-    const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);
-    assert.equal(frame.findIndex((line) => line.includes("✦")), phase % height, `phase ${phase}`);
-    assert.ok(frame.every((line) => line.length === width));
+  const previous = process.env.NO_COLOR;
+  delete process.env.NO_COLOR;
+  try {
+    const width = 26;
+    const height = renderWelcomeArt("meteor", width).length;
+    for (let phase = 0; phase < height * 2; phase++) {
+      const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);
+      assert.equal(frame.findIndex((line) => line.includes("✦")), phase % height, `phase ${phase}`);
+      assert.ok(frame.every((line) => line.length === width));
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
   }
 });
 

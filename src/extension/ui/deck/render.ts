@@ -73,6 +73,7 @@ export function renderDeckFrame(
   tick = Date.now(),
   anim: DeckAnimFrame | null = null,
   motionAllowed = true,
+  hearthOwner?: object,
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const inner = Math.max(40, width - 2);
@@ -117,7 +118,7 @@ export function renderDeckFrame(
 
   const nav = navLines(snapshot, state, theme, leftW, state.navMode, pulse);
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, hearthOwner),
     MAX_CENTER_ROWS,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -238,7 +239,7 @@ function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width: numbe
   body.push("");
   body.push(sectionRule(theme, tr("deck.keys.operator", "OPERATOR"), width));
   const operator: [string, string][] = [
-    [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
+    [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea in editor")],
     ["!", tr("deck.home.keyBash", "bash command")],
     ["g h · g s · g i · g f", tr("deck.keys.jumps", "jump to Home · Signal · Ideas · Hearth")],
     ["/ · ? · esc", tr("deck.keys.deck", "search · help · close")],
@@ -337,6 +338,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
+  hearthOwner?: object,
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -349,7 +351,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, shortcuts, theme, width));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed, owner: hearthOwner }));
       break;
     case "cinema":
       body.push(...cinemaLines(snapshot, state, width, theme));

@@ -37,14 +37,16 @@ export function appearanceAudition(
       const name = mix.palette ?? mix.base ?? config.preset;
       return `${name}   ${paint("model", "Pi")}  ${paint("path", scene.path)}  ${paint(scene.role, `ctx ${scene.context}`)}${plain ? `  (${colors.model})` : ""}`;
     }
-    const { signal } = resolveAppearanceMix(mix);
+    const resolved = resolveAppearanceMix(mix);
+    const { signal } = resolved;
+    const eventMotion = resolved.motion[scene.event] ?? signal.animation;
     const name = indicator ? choice : signal.layout;
-    if (plain) return `${name} · ${signal.animation} · ${scene.label}`;
+    if (plain) return `${name} · ${eventMotion} · ${scene.label}`;
     const runtime = createSignalRuntime(0);
     runtime.active = true;
     runtime.event = scene.event;
     runtime.activity = scene.label;
-    runtime.motionId = signal.animation;
+    runtime.motionId = eventMotion;
     runtime.tick = 6;
     return `${name}   ${renderActivity(runtime, { ...signal, indicator: choice }, prefersAsciiGlyphs(policy, hasNerdFonts()), width, 0)}`;
   };

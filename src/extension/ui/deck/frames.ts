@@ -11,7 +11,8 @@
  * ---------------------------------------------------------------------------
  */
 
-import { channelAllowed } from "../../../motion/policy.ts";
+import { channelAllowed, effectiveLevel } from "../../../motion/policy.ts";
+import { FRAME_MS } from "../../../motion/design.ts";
 import { DECK_LIVE_FRAME_MS, deckFrameMs, routeIsLive } from "./anim.ts";
 import type { DeckRoute } from "./types.ts";
 import type { RuntimeState } from "../../core/types.ts";
@@ -62,7 +63,11 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
           liveRelease = scheduler.subscribe({
             id: "deck-live",
             channel: "panelIndicator",
-            frameMs: deckFrameMs(DECK_LIVE_FRAME_MS),
+            frameMs: deckFrameMs(
+              effectiveLevel(rt.motionPolicy) === "reduced"
+                ? FRAME_MS.reduced
+                : DECK_LIVE_FRAME_MS,
+            ),
             onTick() {
               // Live previews advance from the wall clock in render().
             },

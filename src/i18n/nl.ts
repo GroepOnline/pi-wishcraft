@@ -164,7 +164,7 @@ export const NL: Record<string, string> = {
   "deck.home.quickKeys": "SNELTOETSEN",
   "deck.home.throughput": "doorvoer",
   "deck.home.keyDeck": "deck",
-  "deck.home.keyIdea": "idee",
+  "deck.home.keyIdea": "idee in editor",
   "deck.home.keyBash": "bash-opdracht",
   "deck.home.keyInfo": "info",
   "deck.header.context": "context",

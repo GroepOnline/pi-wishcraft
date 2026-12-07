@@ -59,19 +59,43 @@ export function hearthDrive(snapshot: DeckSessionSnapshot): number {
 
 interface HearthRuntime {
   field: EmberField;
-  lastAt: number;
+  lastStep: number;
   dotWidth: number;
   dotHeight: number;
 }
 
-let runtime: HearthRuntime | null = null;
+const runtimes = new WeakMap<object, HearthRuntime>();
+const fallbackOwner = {};
+const EMBER_WARMUP_STEPS = Math.ceil(EMBER_WARMUP_MS / EMBER_STEP_MS);
 
-/** Step the field to `now`, from wherever it was. Pure in the visible output. */
+function stepIndexAt(now: number): number {
+  return Math.floor(now / EMBER_STEP_MS);
+}
+
+function coldRuntime(
+  targetStep: number,
+  options: Omit<Parameters<typeof stepEmbers>[1], "dtMs">,
+  dotWidth: number,
+  dotHeight: number,
+): HearthRuntime {
+  let field = createEmberField(EMBER_SEED);
+  for (let step = targetStep - EMBER_WARMUP_STEPS; step < targetStep; step++) {
+    field = stepEmbers(field, { ...options, dtMs: EMBER_STEP_MS });
+  }
+  return { field, lastStep: targetStep, dotWidth, dotHeight };
+}
+
+/**
+ * Step the field to `now`, from wherever this Deck instance was. Integration
+ * happens only on the fixed ember-step grid: an extra repaint cannot split a
+ * wall-clock interval into a different physics sequence.
+ */
 function fieldAt(
   now: number,
   dotWidth: number,
   dotHeight: number,
   drive: number,
+  owner: object,
 ): EmberField {
   const rate = EMBER_RATE_IDLE + (EMBER_RATE_FULL - EMBER_RATE_IDLE) * drive;
   const options = {
@@ -84,33 +108,25 @@ function fieldAt(
     // across the object.
     origin: { x: dotWidth / 2, y: dotHeight * 0.62 },
   };
-  const current = runtime;
+  const targetStep = stepIndexAt(now);
+  const current = runtimes.get(owner);
   const rewind =
-    current === null ||
-    now < current.lastAt ||
+    current === undefined ||
+    targetStep < current.lastStep ||
+    targetStep - current.lastStep > EMBER_WARMUP_STEPS ||
     current.dotWidth !== dotWidth ||
     current.dotHeight !== dotHeight;
   if (rewind) {
-    // Cold start (or a reel playing backwards): simulate the warm-up window so
-    // the first frame is a fire that has been burning, not an empty box.
-    let field = createEmberField(EMBER_SEED);
-    let at = now - EMBER_WARMUP_MS;
-    for (let guard = 0; guard < 240 && at < now; guard++) {
-      field = stepEmbers(field, { ...options, dtMs: Math.min(EMBER_STEP_MS, now - at) });
-      at += EMBER_STEP_MS;
-    }
-    runtime = { field, lastAt: now, dotWidth, dotHeight };
-    return field;
+    const next = coldRuntime(targetStep, options, dotWidth, dotHeight);
+    runtimes.set(owner, next);
+    return next.field;
   }
+
   let field = current.field;
-  // Cap the catch-up to the warm-up window: after a long pause the fire is
-  // rebuilt from the recent past instead of integrating every missed step.
-  let at = Math.max(current.lastAt, now - EMBER_WARMUP_MS);
-  for (let guard = 0; guard < 240 && at < now; guard++) {
-    field = stepEmbers(field, { ...options, dtMs: Math.min(EMBER_STEP_MS, now - at) });
-    at += EMBER_STEP_MS;
+  for (let step = current.lastStep; step < targetStep; step++) {
+    field = stepEmbers(field, { ...options, dtMs: EMBER_STEP_MS });
   }
-  runtime = { field, lastAt: now, dotWidth, dotHeight };
+  runtimes.set(owner, { field, lastStep: targetStep, dotWidth, dotHeight });
   return field;
 }
 
@@ -140,6 +156,8 @@ export interface HearthRenderOptions {
   now?: number;
   /** Force the monochrome lantern (ASCII hosts, or motion level off). */
   ascii?: boolean;
+  /** Stable identity of the owning Deck instance; omit only for a singleton preview. */
+  owner?: object;
 }
 
 /**
@@ -177,7 +195,7 @@ export function hearthLines(
       now,
     });
     const embers = renderEmberCells(
-      fieldAt(now, cols * 2, LANTERN_ROWS * 4, drive),
+      fieldAt(now, cols * 2, LANTERN_ROWS * 4, drive, options.owner ?? fallbackOwner),
       cols,
       LANTERN_ROWS,
     );
