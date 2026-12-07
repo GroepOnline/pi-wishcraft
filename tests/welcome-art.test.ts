@@ -46,13 +46,25 @@ test("the lantern falls back to the pi mark when the column is too narrow", () =
 });
 
 test("the animated meteor traverses every visible row in each pass", () => {
-  const width = 26;
-  const height = renderWelcomeArt("meteor", width).length;
-  for (let phase = 0; phase < height * 2; phase++) {
-    const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);
-    assert.equal(frame.findIndex((line) => line.includes("✦")), phase % height, `phase ${phase}`);
-    assert.ok(frame.every((line) => line.length === width));
+  const previous = process.env.NO_COLOR;
+  delete process.env.NO_COLOR;
+  try {
+    const width = 26;
+    const height = renderWelcomeArt("meteor", width).length;
+    for (let phase = 0; phase < height * 2; phase++) {
+      const frame = renderWelcomeArt("meteor", width, { now: phase * 160, animate: true }).map(stripAnsi);
+      assert.equal(frame.findIndex((line) => line.includes("✦")), phase % height, `phase ${phase}`);
+      assert.ok(frame.every((line) => line.length === width));
+    }
+  } finally {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
   }
+});
+
+test("the meteor sky caps oversized terminal widths", () => {
+  const frame = renderWelcomeArt("meteor", 5000, { now: 0, animate: true }).map(stripAnsi);
+  assert.ok(frame.every((line) => line.length === 1024));
 });
 
 test("NO_COLOR preserves a static, readable silhouette for every art choice", () => {

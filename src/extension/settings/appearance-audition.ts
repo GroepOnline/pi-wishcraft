@@ -113,7 +113,7 @@ function railProof(
   runtime.active = options.static !== true;
   runtime.event = scene.event;
   runtime.activity = scene.label;
-  runtime.motionId = resolved.signal.animation;
+  runtime.motionId = resolved.motion[scene.event] ?? resolved.signal.animation;
   runtime.tick = options.static === true ? 0 : 6;
   const ascii = options.forceAscii ?? (resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()));
   const rail = renderActivity(

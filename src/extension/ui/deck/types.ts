@@ -5,7 +5,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import type { CinemaBuffer } from "../../../session/cinema.ts";
+import type { CinemaBeat, CinemaBuffer } from "../../../session/cinema.ts";
 import type { SkillWizardState } from "../../skills/workbench.ts";
 
 export const DECK_ROUTES = [
@@ -132,6 +132,8 @@ export interface DeckNavState {
   selectedCinema: number;
   /** Timestamp of the selected beat, so ring inserts cannot re-point the cursor. */
   cinemaAnchorAt: number | null;
+  /** Object identity of the selected beat; distinguishes equal timestamps. */
+  cinemaAnchorBeat?: CinemaBeat | null;
   composerOpen: boolean;
   composerField: number;
   assignEvent: import("../../../motion/types.ts").MotionEvent;

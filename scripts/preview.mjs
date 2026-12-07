@@ -164,32 +164,62 @@ function ansi256(code) {
 function ansiToHtml(text) {
   const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   let html = "";
-  let open = 0;
+  let activeStyle = "";
+  let fg = null;
+  let bg = null;
+  let bold = false;
+  let inverse = false;
+  const syncStyle = () => {
+    const next = [
+      fg ? `color:rgb(${fg[0]},${fg[1]},${fg[2]})` : "",
+      bg ? `background:rgb(${bg[0]},${bg[1]},${bg[2]})` : "",
+      bold ? "font-weight:600" : "",
+      inverse ? "filter:invert(1)" : "",
+    ].filter(Boolean).join(";");
+    if (next === activeStyle) return;
+    if (activeStyle) html += "</span>";
+    if (next) html += `<span style="${next}">`;
+    activeStyle = next;
+  };
   for (const part of text.split(/(\x1b\[[0-9;]*m)/)) {
     if (!part) continue;
-    if (part.startsWith("\x1b[")) {
-      const codes = part.slice(2, -1).split(";").filter(Boolean).map(Number);
-      if (codes.includes(0) || codes.includes(22) || codes.includes(27) || codes.includes(39)) {
-        html += "</span>".repeat(open);
-        open = 0;
-      } else {
-        const triple =
-          codes[0] === 38 && codes[1] === 2
-            ? [codes[2], codes[3], codes[4]]
-            : codes[0] === 38 && codes[1] === 5
-              ? ansi256(codes[2])
-              : null;
-        const rgb = triple ? `color:rgb(${triple[0]},${triple[1]},${triple[2]})` : "";
-        const weight = codes[0] === 1 ? "font-weight:600" : "";
-        const inverse = codes[0] === 7 ? "background:currentColor;filter:invert(1)" : "";
-        html += `<span style="${rgb};${weight};${inverse}">`;
-        open += 1;
-      }
-    } else {
+    if (!part.startsWith("\x1b[")) {
       html += escape(part);
+      continue;
     }
+    const raw = part.slice(2, -1);
+    const codes = raw === "" ? [0] : raw.split(";").map((value) => value === "" ? 0 : Number(value));
+    for (let index = 0; index < codes.length; index++) {
+      const code = codes[index];
+      if (code === 0) {
+        fg = null;
+        bg = null;
+        bold = false;
+        inverse = false;
+      } else if (code === 1) bold = true;
+      else if (code === 22) bold = false;
+      else if (code === 7) inverse = true;
+      else if (code === 27) inverse = false;
+      else if (code === 39) fg = null;
+      else if (code === 49) bg = null;
+      else if ((code === 38 || code === 48) && codes[index + 1] === 2) {
+        if (index + 4 >= codes.length) break;
+        const rgb = [codes[index + 2], codes[index + 3], codes[index + 4]];
+        if (code === 38) fg = rgb;
+        else bg = rgb;
+        index += 4;
+      } else if ((code === 38 || code === 48) && codes[index + 1] === 5) {
+        if (index + 2 >= codes.length) break;
+        const rgb = ansi256(codes[index + 2]);
+        if (code === 38) fg = rgb;
+        else bg = rgb;
+        index += 2;
+      }
+    }
+    syncStyle();
   }
-  return html + "</span>".repeat(open);
+  if (activeStyle) html += "</span>";
+  return html;
 }
 
 function segmentContext(preset, theme) {
@@ -314,12 +344,12 @@ const CINEMA_BEATS = [
   { at: 5900, kind: "motion", label: "compacting", intensity: 0.75 },
 ];
 
-function cinemaFrame(t, theme, durationMs) {
-  // Map the reel's whole runtime onto the ten beats, so the last frame reaches
-  // the live edge instead of stopping mid-tape at a shorter 620ms stride.
+function cinemaFrame(t, theme, spanMs, deckWidth = DECK_WIDTH) {
+  // Map the generated frame span onto the beats; the final generated frame is
+  // the live edge rather than an unreachable one-frame remainder.
   const index = Math.min(
     CINEMA_BEATS.length - 1,
-    Math.floor((t / durationMs) * CINEMA_BEATS.length),
+    spanMs <= 0 ? 0 : Math.floor((t / spanMs) * CINEMA_BEATS.length),
   );
   const beats = CINEMA_BEATS.map((beat) => ({ ...beat, at: CINEMA_EPOCH + beat.at }));
   const state = {
@@ -330,7 +360,7 @@ function cinemaFrame(t, theme, durationMs) {
     cinemaAnchorAt: beats[index].at,
   };
   const live = { ...snapshot, cinema: { beats, turnBase: 0 } };
-  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+  return renderDeckFrame(theme, deckWidth, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
 }
 
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
@@ -407,7 +437,7 @@ function buildReels({ fps, seconds, baseName, width = DECK_WIDTH }) {
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme, deckWidth)));
   const cinema = [];
-  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000, deckWidth)));
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, (count - 1) * step, deckWidth)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme, deckWidth)) }));
   return {
     fps,

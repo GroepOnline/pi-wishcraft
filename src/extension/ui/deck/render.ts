@@ -73,6 +73,7 @@ export function renderDeckFrame(
   tick = Date.now(),
   anim: DeckAnimFrame | null = null,
   motionAllowed = true,
+  hearthOwner?: object,
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const inner = Math.max(40, width - 2);
@@ -132,7 +133,7 @@ export function renderDeckFrame(
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, hearthOwner),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -253,6 +254,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
+  hearthOwner?: object,
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -268,7 +270,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, shortcuts, theme, width));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed, owner: hearthOwner }));
       break;
     case "cinema":
       body.push(...cinemaLines(snapshot, state, width, theme));
