@@ -8,7 +8,7 @@ import { effectiveLevel, framesOf, getMotion, prefersAsciiGlyphs } from "../moti
 import type { MotionPolicy } from "../motion/index.ts";
 import { hasNerdFonts } from "../theme/icons.ts";
 import { nativeWorkingIndicator } from "./frames.ts";
-import type { NativeIndicatorSpec } from "./frames.ts";
+import type { NativeIndicatorSpec, WorkingIndicatorStyle } from "./frames.ts";
 import { vibeState } from "./storage.ts";
 import { debugLog } from "../extension/core/debug-log.ts";
 
@@ -31,24 +31,26 @@ function motionSpec(motionId: string | undefined): NativeIndicatorSpec | undefin
   return { frames: [...frames], intervalMs: def.generator?.intervalMs ?? 100 };
 }
 
+export function resolveNativeWorkingIndicator(
+  style: WorkingIndicatorStyle,
+  policy: MotionPolicy,
+  activeMotionId?: string,
+  forceAscii = false,
+): NativeIndicatorSpec {
+  const level = effectiveLevel(policy);
+  const ascii = forceAscii || prefersAsciiGlyphs(policy, hasNerdFonts());
+  return nativeWorkingIndicator(style, level, ascii, style === "motion" && !ascii ? motionSpec(activeMotionId) : undefined);
+}
+
 export function applyNativeWorkingIndicator(
   ui: NativeIndicatorUi | undefined,
   policy: MotionPolicy,
   activeMotionId?: string,
+  forceAscii = false,
 ): void {
   if (!ui?.setWorkingIndicator) return;
   try {
-    const level = effectiveLevel(policy);
-    const ascii = prefersAsciiGlyphs(policy, hasNerdFonts());
-    const style = vibeState.config.workingIndicatorStyle;
-    const spec = nativeWorkingIndicator(
-      style,
-      level,
-      ascii,
-      style === "motion" && !ascii && level === "full"
-        ? motionSpec(activeMotionId)
-        : undefined,
-    );
+    const spec = resolveNativeWorkingIndicator(vibeState.config.workingIndicatorStyle, policy, activeMotionId, forceAscii);
     // Custom frames render verbatim, so colour them like Pi's default spinner.
     const paint = (frame: string): string => {
       try {

@@ -21,6 +21,8 @@ import { SIGNAL_INDICATORS, type SignalIndicator } from "../../config/indicator-
 import { createSignalRuntime } from "../../signal/controller.ts";
 import { renderWelcomeArt, normalizeWelcomeArt } from "../../welcome/welcome-art.ts";
 import { getMotion } from "../../motion/catalog.ts";
+import { workingIndicatorStyles, type WorkingIndicatorStyle } from "../../working-vibes/frames.ts";
+import { resolveNativeWorkingIndicator } from "../../working-vibes/native-indicator.ts";
 
 const SCENES = [
   { path: "src/", label: "edit", event: "streaming" },
@@ -200,6 +202,19 @@ export function appearanceAudition(
 ): string[] {
   const proofWidth = Math.max(20, Math.min(width, 48));
 
+  if (setting === "vibes.indicatorStyle") {
+    const styles = workingIndicatorStyles();
+    const next = styles.find(style => style === candidate);
+    if (!next) return [];
+    const current = styles.find(style => style === currentValue) ?? "dots";
+    const appearance = resolvedFor(config.appearance, config);
+    const sample = (style: WorkingIndicatorStyle): string => {
+      const { frames } = resolveNativeWorkingIndicator(style, policy, appearance.motion.thinking ?? appearance.signal.animation, appearance.glyphs.mode === "ascii");
+      return `${style}  ${frames.slice(0, 6).join("  ")}`;
+    };
+    return labelNowTry([sample(current)], [sample(next)]);
+  }
+
   if (setting === "signal.indicator") {
     if (!isSignalIndicator(candidate)) return [];
     const sample = (indicator: SignalIndicator) => railProof(config.appearance, { ...config, indicator }, sceneIndex, policy, proofWidth);
@@ -258,6 +273,17 @@ export function appearanceAudition(
   const next = railProof(candidateMix, config, sceneIndex, policy, proofWidth, {
     forceAscii: asciiCandidate === true ? true : undefined,
   });
+  if (setting === "appearance.signalLayout" && (policy.noColor || policy.lowColor || policy.screenReader)) {
+    const scene = SCENES[sceneIndex % SCENES.length]!;
+    const sample = (mix: AppearanceMixConfig) => {
+      const resolved = resolvedFor(mix, config);
+      return `${resolved.signal.layout} · ${resolved.motion[scene.event] ?? resolved.signal.animation} · ${scene.label}`;
+    };
+    return [
+      `${tr("config.audition.now", "Now")}  ${sample(config.appearance)}`,
+      `${tr("config.audition.try", "Try")}  ${sample(candidateMix)}`,
+    ];
+  }
   const named = setting === "appearance.palette" || setting === "appearance.signalLayout";
   const name = setting === "appearance.palette" ? paletteAuditionName : signalAuditionName;
   const nowName = named ? `${name(config.appearance, config)}  ` : "";

@@ -73,8 +73,8 @@ function render(nowAsciiPos: number): string {
 
 const GOLDEN: Record<string, string> = {
   // Single primary lane joined by the styled separator; the enterprise rail
-  // is typography first (state word, then directional beam) with no capsule.
-  "minimal ready": "!path / !git / ready ==>......... !context_pct",
+  // is typography first (state word, then a fixed track) with no capsule.
+  "minimal ready": "!path / !git / ready ------------ !context_pct",
 };
 
 test("U12 golden: v2 render entry pins the post-cutover baseline", () => {

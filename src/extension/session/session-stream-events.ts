@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-import { defaultMotionFor } from "../../motion/catalog.ts";
+import { effectiveAppearanceMix, resolveAppearanceMix } from "../../config/appearance.ts";
 import { dispatchSignalEvent } from "../../signal/integration.ts";
 import { recordMotionBeat } from "../../signal/cinema.ts";
 import { getUsageTokenTotal, isSessionAssistantMessage } from "../../usage/ledger.ts";
@@ -36,7 +36,8 @@ export function registerSessionStreamEvents(
     rt.lastUserPrompt = prompt;
     if (ctx.hasUI) {
       onVibeBeforeAgentStart(prompt, ctx.ui.setWorkingMessage);
-      applyNativeWorkingIndicator(ctx.ui, rt.motionPolicy, defaultMotionFor("thinking"));
+      const appearance = resolveAppearanceMix(effectiveAppearanceMix(config.appearance, config.preset));
+      applyNativeWorkingIndicator(ctx.ui, rt.motionPolicy, appearance.motion.thinking ?? appearance.signal.animation, appearance.glyphs.mode === "ascii");
     }
   });
 

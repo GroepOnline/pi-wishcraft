@@ -94,9 +94,9 @@ export const NL: Record<string, string> = {
   "setting.welcome.enabled.hint": "aan = overlay bij start, uit = geen welkom",
   "setting.welcome.lanternMotion.label": "Lantaarn animeren",
   "setting.welcome.lanternMotion.hint": "flakeren op de lantaarn",
-  "setting.vibes.indicatorStyle.label": "Werk-indicator",
+  "setting.vibes.indicatorStyle.label": "Pi-werkspinner",
   "setting.vibes.indicatorStyle.hint":
-    "framestijl zolang de agent aan het werk is",
+    "los van de footer · orbit is compact; still beweegt niet",
   "setting.vibes.color.label": "Vibe-tekstkleur",
   "setting.vibes.color.hint":
     "pi-themakleur, #hex of rainbow · leeg = standaard",

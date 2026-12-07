@@ -7,7 +7,7 @@ import {
 } from "../src/working-vibes/frames.ts";
 
 test("working indicator exposes the supported styles", () => {
-  assert.deepEqual(workingIndicatorStyles(), ["dots", "pulse", "bar", "ascii", "lantern", "braille", "motion"]);
+  assert.deepEqual(workingIndicatorStyles(), ["dots", "pulse", "bar", "ascii", "lantern", "braille", "orbit", "still", "motion"]);
 });
 
 test("working indicator cycles deterministically", () => {
@@ -33,6 +33,16 @@ test("native indicator animates under full motion and holds under reduced/off", 
 test("native indicator falls back to ASCII glyphs and tolerates unknown styles", () => {
   assert.deepEqual(nativeWorkingIndicator("braille", "full", true).frames, ["-", "\\", "|", "/"]);
   assert.equal(nativeWorkingIndicator("nope" as never, "full").frames[0], "·  ");
+});
+
+test("native orbit travels in one terminal cell and still never animates", () => {
+  const orbit = nativeWorkingIndicator("orbit", "full");
+  assert.equal(orbit.intervalMs, 65);
+  assert.equal(new Set(orbit.frames).size, 12);
+  assert.ok(orbit.frames.every(frame => /^\p{Script=Braille}$/u.test(frame)));
+  assert.deepEqual(nativeWorkingIndicator("orbit", "reduced").frames, [orbit.frames[0]]);
+  assert.deepEqual(nativeWorkingIndicator("still", "full").frames, ["·"]);
+  assert.deepEqual(nativeWorkingIndicator("still", "full", true).frames, ["."]);
 });
 
 test("motion style borrows the catalog frames and cadence", () => {

@@ -22,6 +22,8 @@ export interface SignalRuntime {
   motionId: string;
   tick: number;
   startedAt: number;
+  /** The operator glow carries its phase across consecutive busy events. */
+  busySince?: number;
   /** Clock reading of the last scheduler heartbeat; lets renderers
    * interpolate between ticks. Unset while ticks are driven by hand. */
   lastTickAt?: number;
@@ -71,6 +73,7 @@ export interface SetSignalEventOptions {
   maxTicks?: number;
   /** Terminal one-shots return to semantic idle when their final frame completes. */
   settleOnDone?: boolean;
+  animateIdle?: boolean;
 }
 
 /**
@@ -91,6 +94,11 @@ export function setSignalEvent(
   runtime.motionId = options.motionId ?? defaultMotionFor(event);
   runtime.tick = 0;
   runtime.startedAt = Date.now();
+  if (event === "idle" || event === "success" || event === "error" || event === "warning" || event === "policy.deny") {
+    runtime.busySince = undefined;
+  } else {
+    runtime.busySince ??= runtime.startedAt;
+  }
   runtime.lastTickAt = undefined;
   runtime.lastFrameAt = undefined;
   runtime.activity = options.activity ?? activityForEvent(event);
@@ -113,6 +121,7 @@ export function setSignalEvent(
     const ambientDef = getMotion(defaultMotionFor("idle"));
     if (
       event === "idle" &&
+      options.animateIdle !== false &&
       ambientDef !== undefined &&
       channelsForMotion(ambientDef, policy).includes("ambient")
     ) {

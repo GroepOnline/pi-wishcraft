@@ -88,7 +88,25 @@ test("operator idle is quiet, readable, and independent of the ambient tick", ()
   assert.equal(stripAnsi(renderActivity(signal, spec, true, 80)), "ready  .....");
 });
 
-test("operator blocked state uses one semantic bang head", () => {
+test("operator rail interpolates between authored ticks without moving the text or track glyphs", () => {
+  const signal = createSignalRuntime(0);
+  Object.assign(signal, { active: true, event: "streaming", activity: "streaming", motionId: "ember-relay", tick: 5, lastTickAt: 1000 });
+  const preset = getStructuralPreset("lanternwake");
+  const frames = [1000, 1016, 1033].map(now => renderActivity(signal, preset.signal, false, 80, now, preset.tokens));
+  assert.equal(new Set(frames).size, frames.length, "each paint advances, even within one authored tick");
+  assert.deepEqual(frames.map(stripAnsi), ["streaming  ──────────", "streaming  ──────────", "streaming  ──────────"]);
+});
+
+test("operator layout honors each explicit activity indicator", () => {
+  const signal = createSignalRuntime(0);
+  Object.assign(signal, { active: true, event: "streaming", activity: "streaming", tick: 2 });
+  const { signal: spec, tokens } = getStructuralPreset("lanternwake");
+  assert.equal(stripAnsi(renderActivity(signal, { ...spec, indicator: "orbit" }, false, 80, 0, tokens)), "◑ streaming");
+  assert.equal(stripAnsi(renderActivity(signal, { ...spec, indicator: "braille" }, false, 80, 0, tokens)), "⠹ streaming");
+  assert.equal(stripAnsi(renderActivity(signal, { ...spec, indicator: "text" }, false, 80, 0, tokens)), "streaming");
+});
+
+test("operator blocked state uses one static semantic bang", () => {
   const signal = createSignalRuntime(0);
   Object.assign(signal, {
     active: true,
@@ -98,8 +116,9 @@ test("operator blocked state uses one semantic bang head", () => {
     tick: 2,
   });
   const rail = stripAnsi(renderActivity(signal, getStructuralPreset("lanternwake").signal, false, 80));
-  assert.match(rail, /^blocked\s+[-━=]+![·─]+$/);
-  assert.equal((rail.match(/!/g) ?? []).length, 1);
+  assert.equal(rail, "blocked  !");
+  signal.tick++;
+  assert.equal(stripAnsi(renderActivity(signal, getStructuralPreset("lanternwake").signal, false, 80)), rail);
 });
 
 test("operator beam consumes exact structural hot, trail, and dim colors", () => {
@@ -109,7 +128,7 @@ test("operator beam consumes exact structural hot, trail, and dim colors", () =>
     event: "streaming",
     motionId: "ember-relay",
     activity: "streaming",
-    tick: 2,
+    tick: 0,
   });
   const rendered = renderActivity(
     signal,
@@ -125,9 +144,9 @@ test("operator beam consumes exact structural hot, trail, and dim colors", () =>
       motionDim: "#78350f",
     },
   );
-  assert.match(rendered, /\x1b\[38;2;251;191;36m╸/);
-  assert.match(rendered, /\x1b\[38;2;146;64;14m[━─]/);
-  assert.match(rendered, /\x1b\[38;2;120;53;15m·/);
+  assert.match(rendered, /\x1b\[38;2;251;191;36m─/);
+  assert.match(rendered, /\x1b\[38;2;146;64;14m─/);
+  assert.match(rendered, /\x1b\[38;2;120;53;15m─/);
 });
 
 test("cinema timeline is proportional, causal, ASCII-legible, and static", () => {
