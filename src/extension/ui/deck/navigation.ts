@@ -45,8 +45,7 @@ export function cinemaLiveEdge(cinema: CinemaBuffer): {
   cinemaAnchorBeat: CinemaBuffer["beats"][number] | null;
 } {
   const index = Math.max(0, cinema.beats.length - 1);
-  const beat = cinema.beats[index] ?? null;
-  return { selectedCinema: index, cinemaAnchorAt: beat?.at ?? null, cinemaAnchorBeat: beat };
+  return { selectedCinema: index, cinemaAnchorAt: null, cinemaAnchorBeat: null };
 }
 
 export function appearanceIndex(base: string): number {

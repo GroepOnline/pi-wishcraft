@@ -12,8 +12,8 @@
  */
 
 import { channelAllowed, effectiveLevel } from "../../../motion/policy.ts";
-import { FRAME_MS } from "../../../motion/design.ts";
-import { DECK_LIVE_FRAME_MS, deckFrameMs, routeIsLive } from "./anim.ts";
+import { channelFrameMs } from "../../../motion/scheduler.ts";
+import { deckFrameMs, routeIsLive } from "./anim.ts";
 import type { DeckRoute } from "./types.ts";
 import type { RuntimeState } from "../../core/types.ts";
 
@@ -35,6 +35,7 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
     channelAllowed("panelIndicator", rt.motionPolicy);
   let gestureRelease: (() => void) | null = null;
   let liveRelease: (() => void) | null = null;
+  let liveFrameMs: number | null = null;
 
   return {
     get canAnimate() {
@@ -59,33 +60,36 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
     },
     syncLive(route: DeckRoute): void {
       if (canAnimate() && routeIsLive(route)) {
-        if (liveRelease === null) {
-          liveRelease = scheduler.subscribe({
-            id: "deck-live",
-            channel: "panelIndicator",
-            frameMs: deckFrameMs(
-              effectiveLevel(rt.motionPolicy) === "reduced"
-                ? FRAME_MS.reduced
-                : DECK_LIVE_FRAME_MS,
-            ),
-            onTick() {
-              // Live previews advance from the wall clock in render().
-            },
-            onDone() {
-              liveRelease = null;
-            },
-          });
-        }
+        const frameMs = deckFrameMs(
+          channelFrameMs("panelIndicator", effectiveLevel(rt.motionPolicy)),
+        );
+        if (liveRelease !== null && liveFrameMs === frameMs) return;
+        liveRelease?.();
+        liveRelease = scheduler.subscribe({
+          id: "deck-live",
+          channel: "panelIndicator",
+          frameMs,
+          onTick() {
+            // Live previews advance from the wall clock in render().
+          },
+          onDone() {
+            liveRelease = null;
+            liveFrameMs = null;
+          },
+        });
+        liveFrameMs = frameMs;
         return;
       }
       liveRelease?.();
       liveRelease = null;
+      liveFrameMs = null;
     },
     release(): void {
       gestureRelease?.();
       gestureRelease = null;
       liveRelease?.();
       liveRelease = null;
+      liveFrameMs = null;
     },
   };
 }

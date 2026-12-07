@@ -169,16 +169,25 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       // Clip half-plane by half-plane and write the boundary coordinate
       // directly. Ratio-only reconstruction loses the whole visible segment
       // when opposite endpoints are so large that enter/exit both round to 0.5.
-      if ((xa < 0 && xb < 0) || (xa > clipMaxX && xb > clipMaxX) || (ya < 0 && yb < 0) || (ya > clipMaxY && yb > clipMaxY)) return;
+      const outside = () =>
+        (xa < 0 && xb < 0) ||
+        (xa > clipMaxX && xb > clipMaxX) ||
+        (ya < 0 && yb < 0) ||
+        (ya > clipMaxY && yb > clipMaxY);
+      if (outside()) return;
       if (xa < 0) [xa, ya] = intersectX(0);
       if (xb < 0) [xb, yb] = intersectX(0);
       if (xa > clipMaxX) [xa, ya] = intersectX(clipMaxX);
       if (xb > clipMaxX) [xb, yb] = intersectX(clipMaxX);
+      if (outside()) return;
       if (ya < 0) [xa, ya] = intersectY(0);
+      if (outside()) return;
       if (yb < 0) [xb, yb] = intersectY(0);
+      if (outside()) return;
       if (ya > clipMaxY) [xa, ya] = intersectY(clipMaxY);
+      if (outside()) return;
       if (yb > clipMaxY) [xb, yb] = intersectY(clipMaxY);
-      if ((xa < 0 && xb < 0) || (xa > clipMaxX && xb > clipMaxX) || (ya < 0 && yb < 0) || (ya > clipMaxY && yb > clipMaxY)) return;
+      if (outside()) return;
 
       xa /= scale;
       ya /= scale;

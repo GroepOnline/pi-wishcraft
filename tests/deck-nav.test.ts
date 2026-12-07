@@ -294,3 +294,37 @@ test("skill-name backspace removes a whole astral code point", () => {
   assert.match(body, /ab/);
   assert.doesNotMatch(body, /a\ud83d/i);
 });
+
+
+test("cinema live edge follows new beats until an explicit scrub anchors it", () => {
+  const h = makeHarness("cinema");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "tool", label: "tool edit", intensity: 0.8 });
+  assert.match(caption(h.frame()), /tool edit/, "opening live follows the newest beat");
+
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /tool read_file/, "explicit scrub anchors the previous beat");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 4_000, kind: "motion", label: "turn complete", intensity: 0.5 });
+  assert.match(caption(h.frame()), /tool read_file/, "the scrubbed beat stays anchored");
+
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /turn complete/, "t returns to the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 5_000, kind: "stream", label: "streaming burst", intensity: 0.6 });
+  assert.match(caption(h.frame()), /streaming burst/, "after t the live edge follows again");
+});
+
+test("functional cadence resubscribes a live lease when policy changes", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    h.frame();
+    policy.level = "functional";
+    h.frame();
+    const liveCalls = subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-live");
+    assert.deepEqual(liveCalls.map((call) => call.arguments[0].frameMs), [50, 333]);
+    assert.equal(scheduler.activeCount, 2, "the stale live lease was released before the replacement");
+  } finally {
+    h.component.dispose();
+  }
+});

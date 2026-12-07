@@ -77,6 +77,10 @@ test("extreme finite endpoints are clipped without overflowing the rasteriser", 
   symmetric.segment({ x0: 2 ** 60, y0: 0, x1: -(2 ** 60), y1: 0 });
   assert.deepEqual(symmetric.lines(), ["⠉⠉⠉⠉", "⠀⠀⠀⠀"], "the full horizontal slice survives clipping");
 
+  const outside = createBrailleCanvas(4, 2);
+  outside.segment({ x0: -100, y0: 10, x1: 100, y1: -100 });
+  assert.equal(outside.isEmpty(), true, "a segment passing outside the corner stays empty");
+
   const vertical = createBrailleCanvas(4, 2);
   vertical.segment({ x0: 0, y0: Number.MAX_VALUE, x1: 0, y1: -Number.MAX_VALUE });
   assert.equal(vertical.isEmpty(), false, "the vertical visible slice is still drawn");
