@@ -32,7 +32,7 @@ export interface BrailleCanvas {
   /** Light one dot at a sub-cell coordinate. Out-of-range writes are ignored. */
   dot(x: number, y: number, level?: number): void;
   /** Light a straight run of dots (Bresenham) at a constant level. */
-  segment(x0: number, y0: number, x1: number, y1: number, level?: number): void;
+  segment(segment: BrailleSegment): void;
   /** Hottest dot level in a cell, 0 when the cell is empty. */
   heatAt(col: number, row: number): number;
   /** The braille glyph for a cell. */
@@ -43,13 +43,28 @@ export interface BrailleCanvas {
   isEmpty(): boolean;
 }
 
+export interface BrailleSegment {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  level?: number;
+}
+
 /** Deepest level a dot needs before it is considered lit. */
 const LIT_THRESHOLD = 0.12;
 
-function rasterSegment(
-  dot: BrailleCanvas["dot"], level: number,
-  xa: number, ya: number, xb: number, yb: number, maxX: number, maxY: number,
-): void {
+function rasterSegment(options: {
+  dot: BrailleCanvas["dot"];
+  level: number;
+  xa: number;
+  ya: number;
+  xb: number;
+  yb: number;
+  maxX: number;
+  maxY: number;
+}): void {
+  const { dot, level, xa, ya, xb, yb, maxX, maxY } = options;
   // Bresenham in dot space: the matrix is dense enough that a simple line
   // rasteriser reads as a smooth edge, and it keeps the projection pure.
   if (![xa, ya, xb, yb].every(Number.isFinite)) return;
@@ -108,7 +123,8 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
     dotWidth: width * 2,
     dotHeight: height * 4,
     dot,
-    segment(x0, y0, x1, y1, level = 1) {
+    segment(segment) {
+      const { x0, y0, x1, y1, level = 1 } = segment;
       // Validate before rounding: NaN neither addresses the origin nor spins
       // the rasteriser forever, and clipping keeps even a very long line to
       // the part this canvas can actually show.
@@ -166,7 +182,7 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       xa = (xa + dxLine * enter) / scale;
       ya = (ya + dyLine * enter) / scale;
 
-      rasterSegment(dot, level, xa, ya, xb, yb, maxX, maxY);
+      rasterSegment({ dot, level, xa, ya, xb, yb, maxX, maxY });
     },
     heatAt(col: number, row: number) {
       if (col < 0 || row < 0 || col >= width || row >= height) return 0;

@@ -44,7 +44,7 @@ test("writes outside the matrix are ignored, not wrapped", () => {
 
 test("a segment lights a connected run of dots", () => {
   const canvas = createBrailleCanvas(4, 1);
-  canvas.segment(0, 0, 7, 0);
+  canvas.segment({ x0: 0, y0: 0, x1: 7, y1: 0 });
   const row = canvas.lines()[0]!;
   assert.equal(row.length, 4, "one glyph per column");
   // A horizontal run across the top touches both sub-columns of every cell.
@@ -70,14 +70,14 @@ test("lines are exactly the requested width", () => {
 
 test("extreme finite endpoints are clipped without overflowing the rasteriser", () => {
   const horizontal = createBrailleCanvas(4, 2);
-  horizontal.segment(Number.MAX_VALUE, 0, -Number.MAX_VALUE, 0);
+  horizontal.segment({ x0: Number.MAX_VALUE, y0: 0, x1: -Number.MAX_VALUE, y1: 0 });
   assert.equal(horizontal.isEmpty(), false, "the horizontal visible slice is still drawn");
 
   const vertical = createBrailleCanvas(4, 2);
-  vertical.segment(0, Number.MAX_VALUE, 0, -Number.MAX_VALUE);
+  vertical.segment({ x0: 0, y0: Number.MAX_VALUE, x1: 0, y1: -Number.MAX_VALUE });
   assert.equal(vertical.isEmpty(), false, "the vertical visible slice is still drawn");
 
   const diagonal = createBrailleCanvas(4, 2);
-  diagonal.segment(0, 0, Number.MAX_VALUE, Number.MAX_VALUE);
+  diagonal.segment({ x0: 0, y0: 0, x1: Number.MAX_VALUE, y1: Number.MAX_VALUE });
   assert.deepEqual(diagonal.lines(), ["⠑⢄⠀⠀", "⠀⠀⠑⢄"]);
 });

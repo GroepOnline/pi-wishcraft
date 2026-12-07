@@ -1,6 +1,6 @@
-/** Sparse sky sampled by the host's existing paint clock. No terminal cursor or timers. */
 const MAX_METEOR_WIDTH = 1024;
 
+/** Sparse sky sampled by the host's existing paint clock. No terminal cursor or timers. */
 export function meteorRow(width: number, row: number, phase: number, sceneHeight = 16): string {
   const columns = Math.min(MAX_METEOR_WIDTH, Math.max(0, Math.floor(width)));
   if (columns === 0) return "";
