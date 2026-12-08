@@ -23,7 +23,7 @@ export const MAX_CENTER_ROWS = 16;
 export const MAX_RAIL_ROWS = 16;
 
 /** Below this inner width the Deck drops the rail instead of colliding. */
-export const RAIL_MIN_INNER = 88;
+export const RAIL_MIN_INNER = 76;
 
 /**
  * Horizontal reveal used by the entrance and route transitions. Colour codes

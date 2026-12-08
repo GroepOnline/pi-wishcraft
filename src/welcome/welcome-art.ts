@@ -37,6 +37,8 @@ export interface WelcomeArtOptions {
   now?: number;
   /** Animate the lantern flame or shooting star. */
   animate?: boolean;
+  /** ASCII glyph capability: art switches to the ASCII alphabet. */
+  ascii?: boolean;
   tokens?: Partial<WishcraftTokens>;
   /** Animation cadence in milliseconds; defaults to the authored 160ms step. */
   frameMs?: number;
@@ -101,15 +103,15 @@ export function renderWelcomeArt(
     const meteorGradient = color ? gradient(METEOR_HEIGHT) : null;
     const phase = color && opts.animate ? Math.floor(motionNow / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
-      const line = meteorRow(width, row, phase, METEOR_HEIGHT);
+      const line = meteorRow(width, row, phase, METEOR_HEIGHT, opts.ascii === true);
       return meteorGradient ? rowColor(line, row, meteorGradient) : line;
     });
   }
 
-  const mark = composeHeroArt(width, false).lines;
+  const mark = composeHeroArt(width, opts.ascii === true).lines;
   if (!colorEnabled()) return mark;
 
-  if (theme === "lantern") {
+  if (theme === "lantern" && opts.ascii !== true) {
     const lantern = renderLantern(
       { now: motionNow, still: !opts.animate },
       width,

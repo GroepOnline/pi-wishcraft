@@ -427,3 +427,36 @@ test("narrow Welcome keeps the selected scene and all rendered rows inside the f
   assert.match(renderWelcomeBox(data, 56, "").join("\n"), /✦/u);
   assert.match(renderWelcomeBox(data, 56, "", ["custom reveal"]).join("\n"), /custom reveal/);
 });
+
+test("ascii welcome frame is complete: ASCII box glyphs, no unicode frame leaks, uniform widths", async () => {
+  const { renderWelcomeBox } = await import("../src/welcome/renderer.ts");
+  const { visibleWidth } = await import("@earendil-works/pi-tui");
+  const data = {
+    modelName: "Model",
+    providerName: "Provider",
+    recentSessions: [],
+    loadedCounts: { contextFiles: 1, extensions: 1, skills: 2, promptTemplates: 0 },
+    initialContextTokens: null,
+    art: "normal" as const,
+    animateArt: false,
+    ascii: true,
+  };
+  for (const width of [44, 56, 75, 76, 96, 120]) {
+    const rows = renderWelcomeBox(data, width, " hint ");
+    assert.ok(rows.length > 2);
+    assert.ok(rows.every((row) => visibleWidth(row) === Math.min(width, 96)), `ragged ascii box at ${width}`);
+    const plain = rows.join("\n").replace(/\x1b\[[0-9;]*m/g, "");
+    assert.doesNotMatch(plain, /[╭╮╰╯│─┴┬┼╱✦✧⣿⢸⡇▀▄]/u, `unicode frame or art leak at ${width}`);
+    assert.match(plain.split("\n")[0]!, /^\++---|\+\+-/u, "ascii top frame uses + and -");
+  }
+});
+
+test("ascii welcome art never emits braille or half-block cells", async () => {
+  const { renderWelcomeArt } = await import("../src/welcome/welcome-art.ts");
+  for (const theme of ["lantern", "normal", "meteor"] as const) {
+    const rows = renderWelcomeArt(theme, 56, { animate: false, ascii: true });
+    const plain = rows.join("\n").replace(/\x1b\[[0-9;]*m/g, "");
+    assert.doesNotMatch(plain, /[⣿⢸⡇▀▄⠀-⣿]/u, `${theme} leaks pixel glyphs in ascii mode`);
+    assert.doesNotMatch(plain, /[✦✧╱·]/u, `${theme} leaks unicode scene glyphs in ascii mode`);
+  }
+});

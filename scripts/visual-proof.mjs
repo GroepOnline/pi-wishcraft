@@ -59,7 +59,7 @@ const theme = {
 // A causal cinema: beats chain turn → stream → tool evidence → completion,
 // so the proof reads as cause and effect, not an equalizer.
 let cinema = createCinemaBuffer();
-const base = new Date(2026, 0, 1, 9).getTime() - 90_000;
+const base = Date.UTC(2026, 0, 1, 9) - 90_000;
 for (const [offset, kind, label, intensity] of [
   [0, "turn", "turn 1", 0.3],
   [8_000, "stream", "streaming burst", 0.55],
@@ -102,7 +102,7 @@ const segmentContext = {
   contextTokens: 94000, contextPercent: 47, contextApproximate: false, contextWindow: 200000,
   autoCompactEnabled: true, customCompactionEnabled: false, usingSubscription: false,
   queueSummary: { queueCount: 3, ideaCount: 4, blockedCount: 0, compacting: false, leadingText: null, leadingIntent: null, leadingStatus: null },
-  sessionStartTime: Date.now() - 3_720_000,
+  sessionStartTime: Date.UTC(2026, 0, 1, 9) - 3_720_000,
   shellModeActive: false, shellRunning: false, shellName: null, shellCwd: null,
   git: { branch: "devin/enterprise-visual-surfaces", dirty: false },
   extensionStatuses: new Map(), hiddenExtensionStatusKeys: new Set(),

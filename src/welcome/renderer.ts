@@ -2,6 +2,7 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { ansi, colorEnabled, fgOnly, getFgAnsiCode, ansiForColorValue } from "../theme/colors.ts";
 import type { TokenRole, WishcraftTokens } from "../config/types.ts";
 import { tr } from "../i18n/index.ts";
+import { resolveGlyphSet } from "../render/glyph-contract.ts";
 import { fitToWidth, getBoxLayout } from "./layout.ts";
 import type { WelcomeData, WelcomeWidget, WidgetRenderContext } from "./types.ts";
 import { DEFAULT_WELCOME_ART, renderWelcomeArt } from "./welcome-art.ts";
@@ -69,13 +70,15 @@ function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): stri
     animate: ctx.data.animateArt,
     tokens: ctx.data.visualTokens,
     frameMs: ctx.data.artFrameMs,
+    ascii: ctx.data.ascii,
   });
 
   return ["", ...art, "", ...SystemWidget.render(ctx)];
 }
 
 function separatorLine(ctx: WidgetRenderContext): string {
-  return ` ${ctx.dim("─".repeat(Math.max(1, ctx.width - 2)))}`;
+  const horizontal = resolveGlyphSet(ctx.data.ascii === true).frame.horizontal;
+  return ` ${ctx.dim(horizontal.repeat(Math.max(1, ctx.width - 2)))}`;
 }
 
 function buildRightColumn(
@@ -128,12 +131,13 @@ export function renderWelcomeBox(
 
   const paintDim = (text: string) => tokenDim(data.visualTokens, text);
   const paintColor = (semantic: string, text: string) => tokenColor(data.visualTokens, semantic, text);
-  const hChar = "─";
-  const v = paintDim("│");
-  const tl = paintDim("╭");
-  const trCorner = paintDim("╮");
-  const bl = paintDim("╰");
-  const br = paintDim("╯");
+  const frame = resolveGlyphSet(data.ascii === true).frame;
+  const hChar = frame.horizontal;
+  const v = paintDim(frame.vertical);
+  const tl = paintDim(frame.topLeft);
+  const trCorner = paintDim(frame.topRight);
+  const bl = paintDim(frame.bottomLeft);
+  const br = paintDim(frame.bottomRight);
 
   const rightWidgets = [
     WhatsNewWidget,
@@ -167,6 +171,8 @@ export function renderWelcomeBox(
         now: Date.now(),
         animate: data.animateArt,
         tokens: data.visualTokens,
+        frameMs: data.artFrameMs,
+        ascii: data.ascii,
       });
   const rightLines = layout.twoColumn
     ? composedRight

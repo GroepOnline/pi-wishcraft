@@ -50,6 +50,8 @@ export interface WelcomeData {
   visualTokens?: Partial<WishcraftTokens>;
   /** Animation cadence chosen by the structural welcome motion. */
   artFrameMs?: number;
+  /** ASCII glyph capability: frames, rules and art switch to the ASCII alphabet. */
+  ascii?: boolean;
 }
 
 export interface WelcomeWidget {
