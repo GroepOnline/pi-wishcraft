@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { createSignalRuntime } from "../src/signal/controller.ts";
 import { renderActivity } from "../src/render/motion-rail.ts";
@@ -195,4 +196,41 @@ test("Deck joins match its rendered columns with a gutter on narrow terminals", 
   assert.ok(ascii.every((row) => visibleWidth(row) === width));
   assert.match(ascii[2]!, /^\+[+-]+\+$/);
   assert.doesNotMatch(ascii.join("\n"), /[─-╿]/u);
+});
+
+test("visual proof is reproducible and prints complete frames at every width", () => {
+  const script = new URL("../scripts/visual-proof.mjs", import.meta.url).pathname;
+  const cwd = new URL("..", import.meta.url).pathname;
+  const run = () =>
+    execFileSync(process.execPath, [script], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  const first = run();
+  const second = run();
+  assert.equal(first, second, "proof output must be byte-identical across runs: no wall-clock or random seeding");
+  for (const width of [56, 72, 80, 100, 120]) {
+    const deckSection = first.split(`## ${width} cols deck renderer`)[1] ?? "";
+    assert.ok(deckSection.length > 0, `deck section at ${width} cols missing`);
+    const deckLines = deckSection.split("\n").filter((line) => line.length > 0);
+    const plain = deckLines.map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""));
+    assert.ok(
+      plain.some((line) => line.startsWith("╰") && line.endsWith("╯")),
+      `deck frame at ${width} cols is not closed: rows were dropped`,
+    );
+    assert.ok(
+      plain.some((line) => line.includes("Esc Close") || line.includes("esc close")),
+      `deck footer legend at ${width} cols missing`,
+    );
+    const cinemaSection = first.split(`## ${width} cols cinema renderer`)[1] ?? "";
+    // The causal chain must end on the newest completion at every width; the
+    // legend is the component's own width-aware degradation (dropped when it
+    // cannot fit), so it is only claimed where it fits.
+    assert.match(cinemaSection, /turn complete · intensity 50%/, `cinema caption at ${width} cols missing`);
+    assert.equal(cinemaSection.split("turn complete").length - 1 >= 2, true, `cinema beats list at ${width} cols misses the final beat`);
+    if (width >= 100) {
+      assert.match(cinemaSection, /T turn · s stream · t tool/, `cinema legend at ${width} cols missing`);
+    }
+  }
 });

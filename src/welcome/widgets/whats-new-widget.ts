@@ -23,7 +23,7 @@ export const WhatsNewWidget: WelcomeWidget = {
         : (data.whatsNewSelected ?? null);
     entries.forEach((entry, index) => {
       if (selected !== index) {
-        lines.push(` ${dim("• ")}${entry}`);
+        lines.push(` ${dim(ctx.data.ascii === true ? "- " : "• ")}${entry}`);
         return;
       }
       // Expanded: wrap instead of letting the column truncate the bullet.

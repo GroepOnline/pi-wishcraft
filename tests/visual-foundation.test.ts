@@ -14,14 +14,17 @@ test("visual migration is non-destructive for unknown legacy config", () => {
   const migrated = migratePowerlineVisualConfig(legacy);
   const unknownKnob = migrated.value.unknownFutureKnob as Record<string, unknown>;
   assert.equal(unknownKnob.nested, true);
-  assert.equal(migrated.value.motionLevel, "off");
-  assert.ok(migrated.notes.length >= 2);
+  // `motionEnabled` never shipped in any release, so it is an unknown key:
+  // it passes through untouched and must not silently disable motion.
+  assert.equal(migrated.value.motionEnabled, false);
+  assert.equal(migrated.value.motionLevel, undefined);
+  assert.equal(migrated.notes.filter(({ path }) => path !== "schemaVersion").length, 0);
 });
 
-test("parsePowerlineConfig accepts migrated and unversioned config without breaking", () => {
+test("parsePowerlineConfig accepts unversioned config without breaking", () => {
   const parsed = parsePowerlineConfig({ motionEnabled: false, visual: {} }, ["default"]);
-  assert.equal(parsed.motionLevel, "off");
-  assert.equal(parsed.appearance !== undefined, true);
+  // Never-shipped keys are inert: they pass through without changing behavior.
+  assert.equal(parsed.motionLevel, "full");
   assert.ok(parsed.migrations && parsed.migrations.length > 0);
 });
 
@@ -30,9 +33,11 @@ test("retired balloon welcome art migrates to lantern in settings", () => {
   const wishcraft = migrated.value.wishcraft as Record<string, unknown>;
   const welcome = wishcraft.welcome as Record<string, unknown>;
   assert.equal(welcome.art, "lantern");
-  assert.equal(welcome.animateLantern, true);
-  assert.equal(welcome.motion, undefined);
-  assert.equal(migrated.notes.find(({ path }) => path === "wishcraft.welcome.motion")?.to, "wishcraft.welcome.animateLantern");
+  // `wishcraft.welcome.motion` never shipped, so it is an unknown key and
+  // passes through untouched rather than being rewritten.
+  assert.equal(welcome.motion, true);
+  assert.equal(welcome.animateLantern, undefined);
+  assert.equal(migrated.notes.find(({ path }) => path === "wishcraft.welcome.art")?.to, "lantern");
 });
 
 test("glyph contract has full ascii fallback and no emoji structure", () => {
@@ -83,10 +88,11 @@ test("migration preserves current schema and welcome settings without notes for 
   assert.equal(modern.value.schemaVersion, 2);
   assert.equal(migrateVisualSettings({ wishcraft: {} }).notes.length, 0);
   const aliased = migratePowerlineVisualConfig({ visual: { base: "vellum" }, motionEnabled: true });
-  const appearance = aliased.value.appearance as Record<string, unknown>;
-  assert.equal(appearance.base, "vellum");
-  assert.equal(aliased.value.visual, undefined);
-  assert.equal(aliased.value.motionLevel, "full");
+  // `visual` and `motionEnabled` never shipped: preserved verbatim, never rewritten.
+  assert.deepEqual(aliased.value.visual, { base: "vellum" });
+  assert.equal(aliased.value.motionEnabled, true);
+  assert.equal(aliased.value.appearance, undefined);
+  assert.equal(aliased.value.motionLevel, undefined);
 });
 
 test("welcome renderer produces real output within every proof width", () => {

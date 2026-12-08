@@ -17,8 +17,9 @@ export function rightRail(
   width: number,
   route: DeckRoute,
   rule?: string,
+  ascii = false,
 ): string[] {
-  const fit = (text: string) => truncateToWidth(text, width, "…", true);
+  const fit = (text: string) => truncateToWidth(text, width, ascii ? "..." : "…", true);
   const lines: string[] = [sectionRule(theme, tr("deck.rail.activity", "Activity"), width, rule)];
 
   // Lead with what is happening *now* instead of an undifferentiated list.

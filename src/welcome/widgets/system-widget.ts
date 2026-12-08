@@ -8,7 +8,7 @@ export const SystemWidget: WelcomeWidget = {
     const { data, dim, bold, color } = ctx;
     const lines: string[] = [];
 
-    const prefix = dim("• ");
+    const prefix = dim(ctx.data.ascii === true ? "- " : "• ");
     lines.push(` ${bold(tr("welcome.system", "This session"))}`);
 
     lines.push(` ${color("model", data.modelName)}`);

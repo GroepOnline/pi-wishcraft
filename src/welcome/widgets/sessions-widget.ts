@@ -17,7 +17,9 @@ export const SessionsWidget: WelcomeWidget = {
     }
 
     data.recentSessions.slice(0, 3).forEach((session, index) => {
-      const marker = focused === index ? color("accent", "▸ ") : dim("• ");
+      const marker = focused === index
+        ? color("accent", ctx.data.ascii === true ? "> " : "▸ ")
+        : dim(ctx.data.ascii === true ? "- " : "• ");
       lines.push(
         ` ${marker}${color("path", session.name)}${dim(` (${session.timeAgo})`)}`
       );

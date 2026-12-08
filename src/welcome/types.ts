@@ -50,8 +50,8 @@ export interface WelcomeData {
   visualTokens?: Partial<WishcraftTokens>;
   /** Animation cadence chosen by the structural welcome motion. */
   artFrameMs?: number;
-  /** Render hero art through the ASCII accessibility fallback. */
-  artAscii?: boolean;
+  /** ASCII glyph capability: frames, rules and art switch to the ASCII alphabet. */
+  ascii?: boolean;
   /** Deterministic art clock for non-interactive proofs; live renders use Date.now(). */
   artNow?: number;
 }

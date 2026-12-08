@@ -1,5 +1,6 @@
 import type { Component } from "@earendil-works/pi-tui";
 import { ansi, emberFlicker, fgOnly } from "../theme/colors.ts";
+import { resolveGlyphSet } from "../render/glyph-contract.ts";
 import { FRAME_MS } from "../motion/design.ts";
 import { centerText, getBoxLayout } from "./layout.ts";
 import { dim } from "./renderer.ts";
@@ -148,8 +149,8 @@ export class WelcomeHeader implements Component {
     this.data.visualTokens = tokens;
   }
 
-  setArtAscii(ascii: boolean): void {
-    this.data.artAscii = ascii;
+  setAscii(ascii: boolean): void {
+    this.data.ascii = ascii;
   }
 
   /** Arm the boot reveal; the welcome integration calls this at mount. */
@@ -168,8 +169,9 @@ export class WelcomeHeader implements Component {
     const layout = getBoxLayout(termWidth);
     if (!layout) return [];
     const { leftCol, rightCol, twoColumn } = layout;
-    const hChar = this.data.artAscii ? "-" : "─";
-    const join = this.data.artAscii ? "+" : "┴";
+    const frame = resolveGlyphSet(this.data.ascii === true).frame;
+    const hChar = frame.horizontal;
+    const join = frame.teeUp;
     const bottomLine = twoColumn
       ? dim(hChar.repeat(leftCol)) + dim(join) + dim(hChar.repeat(rightCol))
       : dim(hChar.repeat(rightCol));
@@ -200,7 +202,7 @@ export class WelcomeHeader implements Component {
       now,
       this.data.visualTokens,
       this.data.artFrameMs,
-      this.data.artAscii,
+      this.data.ascii,
     );
     const boxLayout = getBoxLayout(termWidth);
     if (!boxLayout) return undefined;

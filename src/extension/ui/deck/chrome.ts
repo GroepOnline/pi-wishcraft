@@ -98,9 +98,9 @@ export function headerLine(
   return ` ${padCol(parts, Math.max(0, inner - 2))} `;
 }
 
-export function padCol(text: string, width: number): string {
+export function padCol(text: string, width: number, ellipsis = "…"): string {
   const plain = stripAnsi(text);
-  if (plain.length >= width) return truncateToWidth(text, width, "…", true);
+  if (plain.length >= width) return truncateToWidth(text, width, ellipsis, true);
   return text + " ".repeat(width - plain.length);
 }
 
