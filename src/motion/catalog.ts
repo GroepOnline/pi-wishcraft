@@ -10,6 +10,7 @@
 import type { MotionChannel, MotionDef, MotionEvent } from "./types.ts";
 import { EXTRA_MOTIONS } from "./catalog-extra.ts";
 import { RECOVERED_MOTIONS } from "./catalog-recovered.ts";
+import { getContributedMotion, getContributedMotions } from "../contrib/registry.ts";
 
 const CORE_MOTIONS: readonly MotionDef[] = [
   {
@@ -297,7 +298,14 @@ export const CADENCE_MS: Record<MotionChannel, { min: number; max: number }> = {
 export const PREVIEW_INTERVAL_MS = 50;
 
 export function getMotion(id: string): MotionDef | undefined {
-  return MOTION_CATALOG.find((motion) => motion.id === id);
+  return MOTION_CATALOG.find((motion) => motion.id === id) ?? getContributedMotion(id);
+}
+
+/** Core catalog motions followed by any plugin-contributed motions. */
+export function getAllMotions(): readonly MotionDef[] {
+  const contributed = getContributedMotions();
+  if (contributed.length === 0) return MOTION_CATALOG;
+  return [...MOTION_CATALOG, ...contributed];
 }
 
 export function channelsForEvent(event: MotionEvent): readonly MotionChannel[] {
