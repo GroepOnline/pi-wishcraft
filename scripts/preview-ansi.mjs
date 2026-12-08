@@ -1,3 +1,23 @@
+// xterm 16-color palette: indices 0-7 normal, 8-15 bright.
+const ANSI16 = [
+  [0, 0, 0],
+  [205, 0, 0],
+  [0, 205, 0],
+  [205, 205, 0],
+  [0, 0, 238],
+  [205, 0, 205],
+  [0, 205, 205],
+  [229, 229, 229],
+  [127, 127, 127],
+  [255, 0, 0],
+  [0, 255, 0],
+  [255, 255, 0],
+  [92, 92, 255],
+  [255, 0, 255],
+  [0, 255, 255],
+  [255, 255, 255],
+];
+
 function ansi256(code) {
   if (code >= 232) {
     const v = 8 + (code - 232) * 10;
@@ -55,6 +75,10 @@ export function ansiToHtml(text) {
       else if (code === 27) inverse = false;
       else if (code === 39) fg = null;
       else if (code === 49) bg = null;
+      else if (code >= 30 && code <= 37) fg = ANSI16[code - 30];
+      else if (code >= 40 && code <= 47) bg = ANSI16[code - 40];
+      else if (code >= 90 && code <= 97) fg = ANSI16[code - 90 + 8];
+      else if (code >= 100 && code <= 107) bg = ANSI16[code - 100 + 8];
       else if ((code === 38 || code === 48) && codes[index + 1] === 2) {
         if (index + 4 >= codes.length) break;
         const rgb = [codes[index + 2], codes[index + 3], codes[index + 4]];

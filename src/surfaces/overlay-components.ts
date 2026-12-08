@@ -3,9 +3,14 @@ import { matchesKey, truncateToWidth, type SelectItem } from "@earendil-works/pi
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
+function sanitizeOverlayInput(data: string): string | null {
+  if (/[\p{Cc}]/u.test(data)) return null;
+  const stripped = data.replace(/\p{Cf}/gu, (ch) => (ch === "\u200c" || ch === "\u200d" ? ch : ""));
+  return /[^\u200c\u200d]/u.test(stripped) ? stripped : null;
+}
+
 function isTextInput(data: string): boolean {
-  const withoutJoiners = data.replace(/[\u200c\u200d]/gu, "");
-  return withoutJoiners.length > 0 && !/[\p{Cc}\p{Cf}]/u.test(withoutJoiners);
+  return sanitizeOverlayInput(data) !== null;
 }
 
 export function overlaySelectListTheme(theme: Theme) {
@@ -40,7 +45,8 @@ export function applyOverlayQueryKey(query: string, data: string): string | null
   if (data === "\x7f" || data === "\b" || matchesKey(data, "backspace")) {
     return query.slice(0, graphemes.segment(query).containing(query.length - 1)?.index ?? 0);
   }
-  if (isTextInput(data)) return query + data;
+  const sanitized = sanitizeOverlayInput(data);
+  if (sanitized !== null) return query + sanitized;
   return null;
 }
 
