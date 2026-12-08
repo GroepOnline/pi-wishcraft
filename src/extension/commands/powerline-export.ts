@@ -39,6 +39,7 @@ export interface PowerlineExportSnippet {
   /** User presets are exported with the snippet so a custom active preset remains paste-ready. */
   presets?: PowerlineConfig["presets"];
   customItems?: PowerlineConfig["customItems"];
+  customItemsAuto?: boolean;
   segments?: PowerlineConfig["segments"];
 }
 
@@ -105,6 +106,7 @@ export function buildPowerlineExportSnippet(
   const customItems = cfg.customItems.filter((item) => referenced.has(`custom:${item.id}`));
   const segments = Object.fromEntries(Object.entries(cfg.segments).filter(([id]) => referenced.has(`custom:${id}`)));
   if (customItems.length > 0) snippet.customItems = customItems;
+  if (cfg.customItemsAuto) snippet.customItemsAuto = true;
   if (Object.keys(segments).length > 0) snippet.segments = segments;
   if (Object.keys(cfg.segmentOptions).length > 0) snippet.segmentOptions = cfg.segmentOptions;
   return snippet;

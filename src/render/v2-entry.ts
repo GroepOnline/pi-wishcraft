@@ -255,7 +255,7 @@ export function renderStatusLineV2(
   width: number,
   options: StatusLineV2Options,
 ): { topContent: string; secondaryContent: string } {
-  const parts = buildStatusLineParts(ctx, preset, options);
+  const parts = buildStatusLineParts(ctx, preset, options.width === undefined ? { ...options, width } : options);
   const rail = renderActivity(runtime, options.signal, options.ascii, width, options.now, options.motionTokens);
   return composeStatusLine(parts, rail, width, options);
 }

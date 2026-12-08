@@ -290,7 +290,7 @@ export function appearanceAudition(
     const sample = (mix: AppearanceMixConfig) => {
       const value: ColorValue = resolvedFor(mix, config).tokens[role];
       const text = `${role} · ${value}`;
-      if (policy.noColor) return text;
+      if (policy.noColor || policy.screenReader || policy.lowColor) return text;
       if (value === "rainbow") return rainbow(text);
       const name = THEME_COLOR_NAMES.find((color) => color === value);
       if (name) return theme.fg(name, text);
