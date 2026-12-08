@@ -56,7 +56,6 @@ export function homeLines(
     );
   }
   body.push(
-    "",
     sectionRule(theme, tr("deck.home.quickKeys", "Quick keys"), width, rule),
     field(theme, "w", tr("deck.home.studio", "Open Skill Studio"), width),
     field(theme, ",", tr("deck.home.settings", "Change settings"), width),
