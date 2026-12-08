@@ -129,7 +129,7 @@ function railProof(
   runtime.event = scene.event;
   runtime.activity = scene.label;
   runtime.motionId = resolved.motion[scene.event] ?? resolved.signal.animation;
-  if (policy.noColor || policy.lowColor || policy.screenReader) return `${runtime.motionId} · ${scene.label}`;
+  if (policy.noColor || policy.lowColor || policy.screenReader) return `${runtime.motionId} · ${scene.label} · ${scene.path}`;
   runtime.tick = runtime.active ? 6 : 0;
   const ascii = options.forceAscii ?? (resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()));
   const rail = renderActivity(
