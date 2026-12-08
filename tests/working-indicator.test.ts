@@ -12,7 +12,7 @@ import {
 } from "../src/working-vibes/frames.ts";
 
 test("working indicator exposes the supported styles", () => {
-  assert.deepEqual(workingIndicatorStyles(), ["dots", "pulse", "bar", "ascii", "lantern", "braille", "orbit", "spark", "comet", "aurora", "still", "weave", "motion"]);
+  assert.deepEqual(workingIndicatorStyles(), ["dots", "pulse", "bar", "ascii", "lantern", "braille", "orbit", "scanner", "comet", "aurora", "still", "weave", "motion"]);
 });
 
 test("working indicator cycles deterministically", () => {
@@ -80,22 +80,24 @@ test("Weave runs on Pi's timer with two anchored cells and no abrupt color steps
 test("generative patterns paint their own colour, hold a calm frame below full motion, and fall back to ASCII", () => {
   const appearance = resolveAppearanceMix({ base: "lanternwake" });
   const policy = { ...DEFAULT_MOTION_POLICY, lowColor: false, noColor: false, level: "full" } as const;
-  const expectations = { spark: 4, comet: 4, aurora: 6 } as const;
+  const expectations = { scanner: 14, comet: 4, aurora: 6 } as const;
   for (const [style, count] of Object.entries(expectations)) {
-    const full = resolveNativeWorkingIndicator(style as "spark", policy, appearance);
+    const full = resolveNativeWorkingIndicator(style as "scanner", policy, appearance);
     assert.equal(full.frames.length, count, style);
     assert.ok(full.frames.every(frame => frame.startsWith("\x1b[38;2;")), `${style} paints its own colour`);
-    const still = resolveNativeWorkingIndicator(style as "spark", { ...policy, reducedMotion: true }, appearance);
+    const still = resolveNativeWorkingIndicator(style as "scanner", { ...policy, reducedMotion: true }, appearance);
     assert.equal(still.frames.length, 1, `${style} holds one calm frame`);
-    const ascii = resolveNativeWorkingIndicator(style as "spark", policy, resolveAppearanceMix({ base: "lanternwake", accessibility: { ascii: true } }));
+    const ascii = resolveNativeWorkingIndicator(style as "scanner", policy, resolveAppearanceMix({ base: "lanternwake", accessibility: { ascii: true } }));
     assert.ok(ascii.frames.every(frame => !frame.startsWith("\x1b[")), `${style} stays plain in ASCII`);
   }
   const comet = resolveNativeWorkingIndicator("comet", policy, appearance).frames.map(stripAnsi);
   assert.equal(new Set(comet).size, 4, "the light visits every corner of the cell");
   assert.ok(comet.every(glyph => visibleWidth(glyph) === 1));
-  const spark = resolveNativeWorkingIndicator("spark", policy, appearance).frames.map(stripAnsi);
-  assert.equal(new Set(spark).size, 3, "the gem turns through its three shapes");
-  assert.ok(spark.every(glyph => visibleWidth(glyph) === 1));
+  const scanner = resolveNativeWorkingIndicator("scanner", policy, appearance).frames.map(stripAnsi);
+  assert.equal(scanner[0], "▏", "the fill starts empty");
+  assert.equal(scanner[7], "█", "and reaches a full cell at the halfway point");
+  assert.equal(scanner.at(-1), "▎", "before draining to the seam");
+  assert.ok(scanner.every(glyph => visibleWidth(glyph) === 1));
 });
 
 test("motion style borrows the catalog frames and cadence", () => {

@@ -16,14 +16,14 @@ import { fgRgbCode, mixOklab } from "../theme/colors.ts";
 import { tokenRgb } from "../theme/token-palette.ts";
 
 type Rgb = [number, number, number];
-type PatternStyle = "spark" | "comet" | "aurora";
+type PatternStyle = "scanner" | "comet" | "aurora";
 
 /** Indicators whose frames are generated here rather than read from a table. */
-export const PATTERN_STYLES: readonly SignalIndicator[] = ["spark", "comet", "aurora"];
+export const PATTERN_STYLES: readonly SignalIndicator[] = ["scanner", "comet", "aurora"];
 
 /** Portable stand-ins, used on ASCII terminals and in plain capture. */
 const PATTERN_ASCII: Record<PatternStyle, readonly string[]> = {
-  spark: ["*", "+", "x", "+"],
+  scanner: ["[ ]", "[=]", "[=]", "[ ]"],
   comet: ["-", "\\", "|", "/"],
   aurora: [".", "o", "O", "o"],
 };
@@ -32,7 +32,7 @@ const PATTERN_ASCII: Record<PatternStyle, readonly string[]> = {
 const COMET_GLYPHS = ["▘", "▝", "▗", "▖"] as const;
 
 const INTERVAL_MS: Record<PatternStyle, number> = {
-  spark: 60,
+  scanner: 55,
   comet: 70,
   aurora: 90,
 };
@@ -64,12 +64,14 @@ export function patternFrames(
   if (ascii) return { frames: full ? plain : [plain[0]!], intervalMs: INTERVAL_MS[style] };
   const hot = tokenRgb("motionHot", tokens);
   const trail = tokenRgb("motionTrail", tokens);
-  if (style === "spark") {
-    // A gem that turns a quarter per beat while its core cools back down.
-    const glyphs = ["◇", "◈", "◆", "◈"];
-    const colors: Rgb[] = [mixOklab(trail, hot, 0.45), mixOklab(trail, hot, 0.8), hot, mixOklab(trail, hot, 0.8)];
-    const frames = glyphs.map((glyph, index) => ink(colors[index]!, glyph));
-    return { frames: full ? frames : [frames[2]!], intervalMs: INTERVAL_MS.spark };
+  if (style === "scanner") {
+    // One cell fills from the left and drains again: a fill level, not a spinner.
+    const glyphs = ["▏", "▎", "▍", "▌", "▋", "▊", "▉", "█", "▉", "▊", "▋", "▌", "▍", "▎"];
+    const frames = glyphs.map((glyph, index) => {
+      const level = index <= 7 ? index / 7 : (14 - index) / 7;
+      return ink(mixOklab(trail, hot, 0.35 + 0.65 * level), glyph);
+    });
+    return { frames: full ? frames : [frames[7]!], intervalMs: INTERVAL_MS.scanner };
   }
   if (style === "comet") {
     // The point keeps its heat; the cell brightens as it swings past the top,

@@ -126,7 +126,7 @@ export const SETTINGS_REGISTRY = [
   { id: "accessibility.contrast", path: "powerline.accessibility.contrast", group: "interface", label: "Contrast", kind: "select", choices: ["standard", "high"], hint: "high increases separation across visual surfaces" },
   { id: "accessibility.ascii", path: "powerline.accessibility.ascii", group: "interface", label: "ASCII glyphs", kind: "toggle", hint: "on = force ASCII; off = automatic glyph detection" },
   { id: "accessibility.reducedMotion", path: "powerline.accessibility.reducedMotion", group: "interface", label: "Reduce motion", kind: "toggle", hint: "on = continuous loops become static state changes" },
-  { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: SIGNAL_INDICATORS, defaultValue: "rail", hint: "Active work: rail, orbit, braille, spark, comet, aurora or text" },
+  { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: SIGNAL_INDICATORS, defaultValue: "rail", hint: "Active work: rail, orbit, braille, scanner, comet, aurora or text" },
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
   { id: "status.separator", path: "powerline.separator", group: "status", label: "Separator", kind: "select", choices: SEPARATORS },

@@ -20,6 +20,10 @@ import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { config, setConfig } from "../src/extension/core/state.ts";
+import { SIGNAL_INDICATORS } from "../src/config/indicator-values.ts";
+import { workingIndicatorStyles } from "../src/working-vibes/frames.ts";
+import { resolveNativeWorkingIndicator } from "../src/working-vibes/native-indicator.ts";
+import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 
 // Complete semantic theme contract: every role the renderers may reference,
 // painted as truecolor so the proof shows the real palette rather than
@@ -137,6 +141,42 @@ function signalLine(width, appearance = lanternwake, options = {}) {
     density: options.density,
     width,
   }).topContent;
+}
+
+const fullMotionPolicy = { ...DEFAULT_MOTION_POLICY, level: "full", noColor: false, lowColor: false };
+
+console.log("\n# Activity indicator gallery — every choice the settings list offers");
+for (const indicator of SIGNAL_INDICATORS) {
+  console.log(`\n## indicator ${indicator}`);
+  for (const width of [56, 120]) {
+    const signal = createSignalRuntime(0);
+    signal.event = "assistant.message";
+    signal.motionId = lanternwake.signal.animation;
+    signal.activity = "streaming";
+    signal.active = true;
+    signal.tick = 4;
+    signal.lastTickAt = 1200 - 4 * 62;
+    signal.startedAt = 0;
+    console.log(renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
+      separatorStyle: "slash",
+      signal: { ...lanternwake.signal, indicator },
+      motionTokens: lanternwake.tokens,
+      ascii: false,
+      now: 1200,
+      width,
+    }).topContent);
+  }
+  if (workingIndicatorStyles().includes(indicator)) {
+    const spec = resolveNativeWorkingIndicator(indicator, fullMotionPolicy, lanternwake);
+    console.log(`spinner frames: ${spec.frames.length} at ${spec.intervalMs}ms · first ${spec.frames[0]}`);
+  }
+}
+
+console.log("\n# Working spinner gallery — the inline style list");
+for (const style of workingIndicatorStyles()) {
+  const spec = resolveNativeWorkingIndicator(style, fullMotionPolicy, lanternwake);
+  const reduced = resolveNativeWorkingIndicator(style, { ...fullMotionPolicy, reducedMotion: true }, lanternwake);
+  console.log(`${style.padEnd(8)} ${String(spec.frames.length).padStart(2)} frames · ${spec.intervalMs}ms · still ${reduced.frames.length} · ${spec.frames.slice(0, 4).join(" ")}`);
 }
 
 const data = {
