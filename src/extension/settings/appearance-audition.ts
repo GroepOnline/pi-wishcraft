@@ -1,4 +1,4 @@
-import { effectiveAppearanceMix, resolveAppearanceMix } from "../../config/appearance.ts";
+import { effectiveAppearanceMix, effectiveAsciiGlyphs, resolveAppearanceMix } from "../../config/appearance.ts";
 import type { PowerlineConfig } from "../../config/parse.ts";
 import { isStructuralPresetName } from "../../config/structural-presets.ts";
 import {
@@ -14,7 +14,7 @@ import {
 import { DEFAULT_TOKENS } from "../../config/tokens.ts";
 import { tr } from "../../i18n/index.ts";
 import type { MotionLevel, MotionPolicy } from "../../motion/types.ts";
-import { channelAllowed, prefersAsciiGlyphs } from "../../motion/policy.ts";
+import { channelAllowed } from "../../motion/policy.ts";
 import { ansiForColorValue } from "../../theme/colors.ts";
 import { rainbow } from "../../theme/theme.ts";
 import { isValidColorValue, THEME_COLOR_NAMES } from "../../config/primitives.ts";
@@ -131,7 +131,7 @@ function railProof(
   runtime.motionId = resolved.motion[scene.event] ?? resolved.signal.animation;
   if (policy.noColor || policy.lowColor || policy.screenReader) return `${runtime.motionId} · ${scene.label} · ${scene.path}`;
   runtime.tick = runtime.active ? 6 : 0;
-  const ascii = options.forceAscii ?? (resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()));
+  const ascii = options.forceAscii ?? effectiveAsciiGlyphs(mix, config.preset, policy, hasNerdFonts());
   const rail = renderActivity(
     runtime,
     { ...resolved.signal, indicator: config.indicator ?? "rail" },
@@ -164,7 +164,7 @@ function welcomeProof(mix: AppearanceMixConfig, config: AuditionConfig, width: n
   const resolved = resolvedFor(mix, config);
   const art = artOverride ? normalizeWelcomeArt(artOverride) : resolved.welcome.lantern ? "lantern" : "normal";
   return renderWelcomeArt(art, Math.min(width, 34), {
-    ascii: resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()),
+    ascii: effectiveAsciiGlyphs(mix, config.preset, policy, hasNerdFonts()),
     animate: !artOverride && resolved.welcome.ambient && channelAllowed("ambient", policy) && !mix.accessibility?.reducedMotion,
     tokens: resolved.tokens,
     frameMs: resolved.welcome.motionId ? getMotion(resolved.welcome.motionId)?.generator?.intervalMs : undefined,

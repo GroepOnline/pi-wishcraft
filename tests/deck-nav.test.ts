@@ -1,3 +1,7 @@
+// These tests exercise the unicode-capable host path: the deck ascii fallback
+// is covered separately, and cursor assertions need one deterministic alphabet.
+process.env.POWERLINE_NERD_FONTS = "1";
+
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

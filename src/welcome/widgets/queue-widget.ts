@@ -8,7 +8,7 @@ export const QueueWidget: WelcomeWidget = {
     const { data, dim, color } = ctx;
     const lines: string[] = [];
 
-    const prefix = dim("• ");
+    const prefix = dim(data.ascii === true ? "- " : "• ");
     const idea = data.nextIdeaText?.trim();
     if (idea) {
       const singleLine = idea.replace(/\s+/g, " ");
@@ -16,7 +16,7 @@ export const QueueWidget: WelcomeWidget = {
       const budget = Math.max(1, ctx.width - visibleWidth(prefix) - 3 - nextLabel.length - 2);
       const preview = truncateToWidth(singleLine, budget, "…");
       lines.push(
-        ` ${prefix}${color("gitClean", preview)} · ${color("model", nextLabel)}`,
+        ` ${prefix}${color("gitClean", preview)} ${data.ascii === true ? "." : "·"} ${color("model", nextLabel)}`,
       );
     } else if (data.queueCount && data.queueCount > 0) {
       lines.push(

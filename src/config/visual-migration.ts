@@ -47,26 +47,6 @@ export function migrateVisualSettings(input: unknown): VisualMigrationResult {
     });
     welcome.art = "lantern";
   }
-  if (welcome.art === "balloon-legacy") {
-    notes.push({
-      path: "wishcraft.welcome.art",
-      from: "balloon-legacy",
-      to: "lantern",
-      reason: "legacy motif removed from the glyph contract",
-    });
-    welcome.art = "lantern";
-  }
-  if (typeof welcome.motion === "boolean" && welcome.animateLantern === undefined) {
-    notes.push({
-      path: "wishcraft.welcome.motion",
-      from: welcome.motion,
-      to: "wishcraft.welcome.animateLantern",
-      reason: "legacy motion boolean now maps to the named lantern animation flag",
-    });
-    welcome.animateLantern = welcome.motion;
-    delete welcome.motion;
-  }
-
   wishcraft.welcome = welcome;
   root.wishcraft = wishcraft;
   return { value: root, notes };
@@ -88,29 +68,6 @@ export function migratePowerlineVisualConfig(input: unknown): VisualMigrationRes
       reason: "unversioned powerline config is interpreted as schema v1 and upgraded in memory",
     });
     value.schemaVersion = VISUAL_CONFIG_SCHEMA_VERSION;
-  }
-
-  if (isRecord(value.visual) && value.appearance === undefined) {
-    notes.push({
-      path: "visual",
-      from: value.visual,
-      to: "appearance",
-      reason: "pre-vNext visual layer renamed to appearance",
-    });
-    value.appearance = value.visual;
-    delete value.visual;
-  }
-
-  if (typeof value.motionEnabled === "boolean" && value.motionLevel === undefined) {
-    const to = value.motionEnabled ? "full" : "off";
-    notes.push({
-      path: "motionEnabled",
-      from: value.motionEnabled,
-      to,
-      reason: "boolean motion flag migrated to the accessibility motion level",
-    });
-    value.motionLevel = to;
-    delete value.motionEnabled;
   }
 
   return { value, notes };

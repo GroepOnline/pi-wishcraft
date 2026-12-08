@@ -197,9 +197,12 @@ export function cinemaLines(
   const legends = [
     tr("deck.cinema.timelineLegend", "T turn · s stream · t tool · i idle · e event · ! blocked · * complete · ^ scrub · | live"),
     tr("deck.cinema.timelineLegendCompact", "T turn · s stream · t tool · i idle · e event · ! block · * done"),
+    tr("deck.cinema.timelineLegendMinimal", "T turn · s stream · t tool · ! blocked"),
   ];
   const legend = legends.find((text) => visibleWidth(text) <= inner);
-  if (legend) lines.push(paint("muted", legend));
+  if (legend) {
+    lines.push(paint("muted", ascii ? legend.replaceAll("·", ".") : legend));
+  }
   lines.push("");
   lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
 
