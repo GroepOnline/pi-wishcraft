@@ -32,15 +32,18 @@ test("retired balloon welcome art migrates to lantern in settings", () => {
   assert.equal(welcome.art, "lantern");
   assert.equal(welcome.animateLantern, true);
   assert.equal(welcome.motion, undefined);
+  assert.equal(migrated.notes.find(({ path }) => path === "wishcraft.welcome.motion")?.to, "wishcraft.welcome.animateLantern");
 });
 
 test("glyph contract has full ascii fallback and no emoji structure", () => {
   const ascii = resolveGlyphSet(true);
   assert.equal(ascii.alphabet, "ascii");
-  for (const glyph of [...Object.values(ascii.frame), ...Object.values(ascii.marks)]) {
-    assert.ok(isStructuralGlyph(glyph), `${glyph} should be structural`);
-    assert.doesNotMatch(glyph, /[\u{1f300}-\u{1faff}]/u);
+  for (const { frame, marks, braille } of [ascii, resolveGlyphSet()]) {
+    for (const glyph of [...Object.values(frame), ...Object.values(marks), ...Object.values(braille)]) {
+      assert.ok(isStructuralGlyph(glyph), `${glyph} should be structural`);
+    }
   }
+  assert.equal(isStructuralGlyph("🪄"), false);
 });
 
 test("hero art composes at every canonical proof width", () => {
@@ -57,8 +60,9 @@ test("hero art composes at every canonical proof width", () => {
 });
 
 test("width budgets stay inside the terminal at proof widths and edge cases", () => {
-  for (const width of [...WIDTH_PROOF_COLUMNS, 1, 55, 71, 99, 119, Number.NaN]) {
+  for (const width of [...WIDTH_PROOF_COLUMNS, 1, 55, 56.5, 71, 72.5, 99, 119, Number.NaN]) {
     const budget = widthBudget(width);
+    assert.equal(widthTier(width), budget.tier);
     assert.ok(budget.content <= budget.width);
     assert.ok(budget.hero >= 1);
     assert.ok(budget.hero <= budget.content);
@@ -101,7 +105,13 @@ test("ascii hero composition uses the complete ascii fallback", () => {
   assert.ok(!art.lines.join("\n").includes("╭"));
 });
 
-test("welcome art gradients honor caller-supplied semantic tokens", () => {
+test("welcome art gradients honor caller-supplied semantic tokens", (t) => {
+  const original = process.env.NO_COLOR;
+  delete process.env.NO_COLOR;
+  t.after(() => {
+    if (original === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = original;
+  });
   const tokens = { primary: "#ff0000", secondary: "#0000ff" } as const;
   const mark = renderWelcomeArt("normal", 80, { tokens }).join("");
   const meteor = renderWelcomeArt("meteor", 80, { tokens }).join("");

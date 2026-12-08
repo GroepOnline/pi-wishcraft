@@ -59,7 +59,7 @@ const theme = {
 // A causal cinema: beats chain turn → stream → tool evidence → completion,
 // so the proof reads as cause and effect, not an equalizer.
 let cinema = createCinemaBuffer();
-const base = Date.now() - 90_000;
+const base = new Date(2026, 0, 1, 9).getTime() - 90_000;
 for (const [offset, kind, label, intensity] of [
   [0, "turn", "turn 1", 0.3],
   [8_000, "stream", "streaming burst", 0.55],
@@ -114,7 +114,7 @@ const segmentContext = {
 
 function signalLine(width, appearance = lanternwake, options = {}) {
   const signal = createSignalRuntime(0);
-  signal.event = "assistant.message";
+  signal.event = "streaming";
   signal.motionId = appearance.signal.animation;
   signal.activity = options.reducedMotion ? "state changed" : "streaming";
   signal.active = true;
@@ -158,9 +158,9 @@ for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols signal renderer`);
   console.log(signalLine(width));
   console.log(`\n## ${width} cols cinema renderer`);
-  console.log(cinemaLines(deckSnapshot, navState, Math.max(30, width - 24), theme).slice(0, 12).join("\n"));
+  console.log(cinemaLines(deckSnapshot, navState, Math.max(30, width - 24), theme).join("\n"));
   console.log(`\n## ${width} cols deck renderer`);
-  console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).slice(0, 18).join("\n"));
+  console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).join("\n"));
 }
 
 

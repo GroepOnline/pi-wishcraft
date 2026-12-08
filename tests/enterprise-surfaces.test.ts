@@ -139,13 +139,19 @@ test("cinema timeline is proportional, causal, ASCII-legible, and static", () =>
   for (const glyph of ["T", "s", "t", "!", "*"]) {
     assert.notEqual(timeline.indexOf(glyph), -1, `${glyph} marker missing from ${timeline}`);
   }
-  assert.ok(timeline.indexOf("T") < timeline.indexOf("s"));
-  assert.ok(timeline.indexOf("s") < timeline.indexOf("t"));
-  assert.ok(timeline.indexOf("t") < timeline.indexOf("!"));
-  assert.ok(timeline.indexOf("!") < timeline.indexOf("*"));
+  assert.deepEqual(["T", "s", "t", "!", "*"].map((glyph) => timeline.indexOf(glyph)), [0, 12, 25, 37, 49]);
   assert.equal(timeline.at(-1), "*", "the newest completion sits on the live edge");
   assert.doesNotMatch(timeline, /[\u2800-\u28ff▁▂▃▄▅▆▇█]/, "not a braille amplitude equalizer");
   assert.match(lines[3] ?? "", /\^/);
   assert.match(lines[4] ?? "", /tool read_file · intensity 90%/);
   assert.deepEqual(render(), lines, "reduced-motion/static output is deterministic");
+});
+
+test("Cinema retains the semantic marker when a tool lands in a blocked column", () => {
+  const { snapshot, state } = cinemaFixture();
+  snapshot.cinema = recordBeat(snapshot.cinema, { at: 1500, kind: "tool", label: "read_file", intensity: 1 });
+  const lines = cinemaLines(snapshot, state, 50, theme as never, true).map(stripAnsi);
+  assert.equal(lines[2]?.at(37), "!");
+  assert.match(lines[2]!, /\./);
+  assert.doesNotMatch(lines[2]!, /·/);
 });

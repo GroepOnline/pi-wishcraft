@@ -406,3 +406,24 @@ test("renderWelcomeBox closes the frame whatever the bottom line is", async () =
     }
   }
 });
+
+test("narrow Welcome keeps the selected scene and all rendered rows inside the frame", async () => {
+  const { renderWelcomeBox } = await import("../src/welcome/renderer.ts");
+  const { visibleWidth } = await import("@earendil-works/pi-tui");
+  const data = {
+    modelName: "Model",
+    providerName: "Provider",
+    recentSessions: [],
+    loadedCounts: { contextFiles: 1, extensions: 1, skills: 2, promptTemplates: 0 },
+    initialContextTokens: null,
+    art: "meteor" as const,
+    animateArt: false,
+  };
+  for (const width of [44, 56, 75, 76, 95, 96, 120]) {
+    const rows = renderWelcomeBox(data, width, "");
+    assert.ok(rows.length > 2);
+    assert.ok(rows.every((row) => visibleWidth(row) === Math.min(width, 96)));
+  }
+  assert.match(renderWelcomeBox(data, 56, "").join("\n"), /✦/u);
+  assert.match(renderWelcomeBox(data, 56, "", ["custom reveal"]).join("\n"), /custom reveal/);
+});

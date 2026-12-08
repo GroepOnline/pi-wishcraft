@@ -184,26 +184,15 @@ export class WelcomeComponent implements Component {
   invalidate(): void {}
 
   render(termWidth: number): string[] {
-    // Minimum width for two-column layout (must match renderWelcomeBox)
-    const minLayoutWidth = 44;
-    if (termWidth < minLayoutWidth) {
-      return [];
-    }
-
-    const minWidth = 76;
-    const maxWidth = 96;
-    // Clamp to termWidth to prevent crash on narrow terminals
-    const boxWidth = Math.min(
-      termWidth,
-      Math.max(minWidth, Math.min(termWidth - 2, maxWidth)),
-    );
+    const layout = getBoxLayout(termWidth);
+    if (!layout) return [];
 
     // Bottom line with countdown
     const countdownText = this.timerPaused
       ? ` ${this.pausedHint()} `
       : ` ${tr("welcome.countdown", "Press any key to continue ({n}s)", { n: this.countdown })} `;
     const countdownStyled = dim(countdownText);
-    const bottomContentWidth = boxWidth - 2;
+    const bottomContentWidth = layout.boxWidth - 2;
     const countdownVisLen = visibleWidth(countdownText);
     const leftPad = Math.floor((bottomContentWidth - countdownVisLen) / 2);
     const rightPad = bottomContentWidth - countdownVisLen - leftPad;
