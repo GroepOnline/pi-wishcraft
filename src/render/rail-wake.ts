@@ -88,16 +88,6 @@ export function wakeGlyphAt(column: number, geometry: WakeGeometry): string {
   return brailleGlyph(left, right);
 }
 
-/** True when a cell carries any visible wake at all. */
-export function hasWakeAt(column: number, geometry: WakeGeometry): boolean {
-  const level = subCellLevel(
-    subCellDistance(column, geometry.pos, geometry.movingRight),
-    geometry.trailDepth,
-    geometry.timePhase,
-  );
-  return level > 0.06;
-}
-
 /**
  * A one-row braille activity trace. The series is normalized against its own
  * peak, so the row shows the shape of the last N samples rather than an

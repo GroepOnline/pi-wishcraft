@@ -14,7 +14,7 @@ import {
   type MotionScheduler,
 } from "../motion/index.ts";
 import type { TpsDrive } from "../motion/drive.ts";
-import { DURATION_MS, FRAME_MS, fpsOverride, frameMsForFps } from "../motion/design.ts";
+import { DURATION_MS, FRAME_MS, activeFrameMs } from "../motion/design.ts";
 import { stripControlChars } from "../tools/text.ts";
 
 export interface SignalRuntime {
@@ -25,9 +25,6 @@ export interface SignalRuntime {
   /** Clock reading of the last scheduler heartbeat; lets renderers
    * interpolate between ticks. Unset while ticks are driven by hand. */
   lastTickAt?: number;
-  /** Clock reading of the most recent painted frame (may be newer than the
-   * last tick). Renderers use it for time-based gestures. */
-  lastFrameAt?: number;
   activity: string;
   active: boolean;
   /** Idle leases an ambient consumer so the breathing rail has a real clock. */
@@ -40,12 +37,6 @@ export interface SignalRuntime {
   /** When the current impulse was recorded, for its decay. */
   driveImpulseAt?: number;
   release: (() => void) | null;
-}
-
-/** Paint cadence for the live rail, honouring the environment override. */
-function signalFrameMs(): number {
-  const fps = fpsOverride();
-  return fps === null ? FRAME_MS.active : frameMsForFps(fps);
 }
 
 /** Create an idle Signal runtime with no active scheduler lease. */
@@ -92,7 +83,6 @@ export function setSignalEvent(
   runtime.tick = 0;
   runtime.startedAt = Date.now();
   runtime.lastTickAt = undefined;
-  runtime.lastFrameAt = undefined;
   runtime.activity = options.activity ?? activityForEvent(event);
 
   const def = getMotion(runtime.motionId);
@@ -131,7 +121,6 @@ export function setSignalEvent(
           onTick(tick, now, frame) {
             runtime.tick = tick;
             runtime.lastTickAt = frame.lastTickAt;
-            runtime.lastFrameAt = now;
           },
           onDone() {
             runtime.release = null;
@@ -157,12 +146,11 @@ export function setSignalEvent(
       // Paint at 30 FPS while the authored tick keeps its own tempo; the rail
       // interpolates the phase between ticks. `WISHCRAFT_MOTION_FPS` lets an
       // operator trade smoothness for CPU without touching the design.
-      frameMs: signalFrameMs(),
+      frameMs: activeFrameMs(),
       maxTicks: options.maxTicks,
       onTick(tick, now, frame) {
         runtime.tick = tick;
         runtime.lastTickAt = frame.lastTickAt;
-        runtime.lastFrameAt = now;
       },
       onDone() {
         runtime.release = null;
