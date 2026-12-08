@@ -40,7 +40,6 @@ export interface PowerlineExportSnippet {
   presets?: PowerlineConfig["presets"];
   customItems?: PowerlineConfig["customItems"];
   segments?: PowerlineConfig["segments"];
-  segmentOptions?: PowerlineConfig["segmentOptions"];
 }
 
 function cleanAppearance(appearance: AppearanceMixConfig, preset: string): AppearanceMixConfig | undefined {
