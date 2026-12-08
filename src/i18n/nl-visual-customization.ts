@@ -44,7 +44,7 @@ export const NL_VISUAL_CUSTOMIZATION: Record<string, string> = {
   "setting.appearance.token.error.label": "Fout",
   "setting.appearance.token.focus.label": "Focus",
   "setting.appearance.token.selection.label": "Selectie",
-  "setting.appearance.token.motionDim.label": "Rustige beweging",
+  "setting.appearance.token.motionDim.label": "Gedempte beweging",
   "setting.appearance.token.motionHot.label": "Bewegingspunt",
   "setting.appearance.token.motionTrail.label": "Bewegingsspoor",
   "setting.appearance.token.surface.hint": "themakleur, #hex of rainbow · leeg = paletstandaard",

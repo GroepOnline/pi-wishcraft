@@ -14,6 +14,7 @@ import { edgeJoin, edgeLine } from "../src/render/edge-line.ts";
 import { tokenBackgroundCode, paintSurfaceLine } from "../src/render/surface-paint.ts";
 import { knownKeysFor } from "../src/extension/settings/config-diagnostics-keys.ts";
 import { applyWelcomeSpec } from "../src/extension/welcome/welcome-integration.ts";
+import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 
 const presetNames = Object.keys(PRESETS).filter((name): name is keyof typeof PRESETS => Object.prototype.hasOwnProperty.call(PRESETS, name));
@@ -91,7 +92,7 @@ test("invalid token colors and motion ids explain the accepted domain", () => {
   assert.equal(explainSettingValue(motion, "ember-relay").ok, true);
 });
 
-test("appearanceAudition returns distinct real rail proofs for token changes", () => {
+test("appearanceAudition describes the exact token change", () => {
   const cfg = parsePowerlineConfig({ preset: "minimal" }, presetNames);
   const lines = appearanceAudition(cfg, "appearance.token.primary", "#ff0000", {
     sceneIndex: 0,
@@ -102,7 +103,9 @@ test("appearanceAudition returns distinct real rail proofs for token changes", (
   assert.equal(lines.length, 2);
   assert.match(lines[0]!, /Now/);
   assert.match(lines[1]!, /Try/);
-  assert.ok(stripAnsi(lines[0]!).length > 10);
+  assert.match(stripAnsi(lines[0]!), /primary · /);
+  assert.match(stripAnsi(lines[1]!), /primary · #ff0000/);
+  assert.doesNotMatch(stripAnsi(lines[0]!), /#ff0000/);
 });
 
 test("appearanceAudition renders chrome geometry rather than a swatch", () => {
@@ -224,6 +227,37 @@ test("welcome audition shows the existing value and the candidate", () => {
   assert.ok(lines.some((line) => line.includes("Now")));
   assert.ok(lines.some((line) => line.includes("Try")));
   assert.ok(lines.length > 8);
+});
+
+test("auditions preview density, structural changes and the selected color role", (t) => {
+  const saved = process.env.NO_COLOR;
+  delete process.env.NO_COLOR;
+  t.after(() => {
+    if (saved === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = saved;
+  });
+  const cfg = parsePowerlineConfig({ preset: "minimal" }, presetNames);
+  const options = { sceneIndex: 0, policy: DEFAULT_MOTION_POLICY, theme: { fg: (_color: string, value: string) => value }, width: 48 };
+  const density = appearanceAudition(cfg, "appearance.chromeDensity", "spacious", options);
+  const cutoff = density.indexOf("Try");
+  assert.equal(density.slice(cutoff + 1).length, density.slice(1, cutoff).length + 1);
+  const structural = appearanceAudition(cfg, "appearance.base", "wisp", options);
+  const next = structural.indexOf("Try");
+  assert.ok(next > 1);
+  assert.notDeepEqual(structural.slice(1, next), structural.slice(next + 1));
+  const token = appearanceAudition(cfg, "appearance.token.primary", "#123456", options);
+  assert.match(token.at(-1)!, /primary · #123456/);
+  assert.match(token.at(-1)!, /38;2;18;52;86/);
+});
+
+test("a quiet terminal keeps auditions static even when trying full motion", () => {
+  const cfg = parsePowerlineConfig({ appearance: { base: "lanternwake", welcomeLantern: true } }, presetNames);
+  const options = { sceneIndex: 0, policy: { ...DEFAULT_MOTION_POLICY, level: "off" as const }, theme: { fg: (_color: string, text: string) => text }, width: 48 };
+  const motion = appearanceAudition(cfg, "motion.level", "full", options);
+  assert.equal(motion[0]!.replace("Now", ""), motion[1]!.replace("Try", ""));
+  const ambient = appearanceAudition(cfg, "appearance.welcomeAmbient", "on", options);
+  const next = ambient.indexOf("Try");
+  assert.deepEqual(ambient.slice(1, next), ambient.slice(next + 1));
 });
 
 test("plain auditions do not append the candidate twice", () => {
