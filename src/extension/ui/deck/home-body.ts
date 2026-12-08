@@ -55,11 +55,10 @@ export function homeLines(
     );
   }
   body.push(
-    "",
     sectionRule(theme, tr("deck.home.quickKeys", "QUICK KEYS"), width),
     field(theme, "w", tr("deck.home.studio", "Open Skill Studio"), width),
     field(theme, ",", tr("deck.home.settings", "Change settings"), width),
-    field(theme, shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea"), width),
+    field(theme, shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea in editor"), width),
   );
   return body;
 }

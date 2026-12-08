@@ -1,6 +1,13 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, truncateToWidth, type SelectItem } from "@earendil-works/pi-tui";
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function isTextInput(data: string): boolean {
+  const withoutJoiners = data.replace(/[\u200c\u200d]/gu, "");
+  return withoutJoiners.length > 0 && !/[\p{Cc}\p{Cf}]/u.test(withoutJoiners);
+}
+
 export function overlaySelectListTheme(theme: Theme) {
   return {
     selectedPrefix: (text: string) => theme.fg("accent", text),
@@ -16,24 +23,24 @@ export function applyOverlayFilter(
   items: readonly SelectItem[],
   query: string,
 ): SelectItem[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().normalize().toLowerCase();
   if (!q) return [...items];
   return items.filter((item) => {
     const hay = `${item.value}\n${item.label}\n${item.description ?? ""}`;
-    return hay.toLowerCase().includes(q);
+    return hay.normalize().toLowerCase().includes(q);
   });
 }
 
 export function isOverlayPrintable(data: string): boolean {
-  return data.length === 1 && !/[\p{Cc}\p{Cf}]/u.test(data);
+  return isTextInput(data) && graphemes.segment(data).containing(0)?.segment === data;
 }
 
 export function applyOverlayQueryKey(query: string, data: string): string | null {
   if (data === "\x15") return "";
   if (data === "\x7f" || data === "\b" || matchesKey(data, "backspace")) {
-    return query.slice(0, -1);
+    return query.slice(0, graphemes.segment(query).containing(query.length - 1)?.index ?? 0);
   }
-  if (isOverlayPrintable(data)) return query + data;
+  if (isTextInput(data)) return query + data;
   return null;
 }
 

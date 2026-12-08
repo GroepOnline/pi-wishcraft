@@ -91,7 +91,12 @@ export function cinemaLines(
     return lines;
   }
 
-  const cursor = locateBeat(snapshot.cinema, state.selectedCinema, state.cinemaAnchorAt);
+  const cursor = locateBeat(
+    snapshot.cinema,
+    state.selectedCinema,
+    state.cinemaAnchorAt,
+    state.cinemaAnchorBeat ?? null,
+  );
   const first = beats[0]!;
   const last = beats[beats.length - 1]!;
   // A one-beat session has no span: give the band a one-millisecond window so

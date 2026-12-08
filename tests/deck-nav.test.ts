@@ -41,9 +41,10 @@ function caption(body: string): string {
 }
 
 function makeHarness(
-  initialRoute: any,
+  initialRoute: DeckNavState["route"],
   motionPolicy = DEFAULT_MOTION_POLICY,
   motionScheduler?: MotionScheduler,
+  cinema = cinemaFixture(),
 ) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
   mkdirSync(join(cwd, ".pi", "skills", "demo"), { recursive: true });
@@ -64,7 +65,7 @@ function makeHarness(
       list: () => [],
     },
     signal: { activity: "ready", motionId: "ember-relay" },
-    cinema: cinemaFixture(),
+    cinema,
     powerlineCompacting: false,
     shellSession: null,
     bashModeActive: false,
@@ -77,7 +78,7 @@ function makeHarness(
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, rt, closed: () => closed };
+  return { component, frame, rt, notifications, closed: () => closed };
 }
 
 test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
@@ -256,4 +257,76 @@ test("a beat inserted before the cursor keeps the selected beat selected", () =>
     intensity: 0.55,
   });
   assert.match(caption(h.frame()), /turn 1/);
+});
+
+
+test("an empty cinema keeps ↑↓ in the center and follows the first live beats", () => {
+  const h = makeHarness("cinema", DEFAULT_MOTION_POLICY, undefined, createCinemaBuffer());
+  h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: CINEMA/, "↓ does not fall through to route navigation");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  assert.match(caption(h.frame()), /tool read_file/, "the unscrubbed playhead follows the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "stream", label: "next live beat", intensity: 0.5 });
+  assert.match(caption(h.frame()), /next live beat/);
+});
+
+test("reduced motion leases the live Hearth at the reduced cadence", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const h = makeHarness("hearth", { ...DEFAULT_MOTION_POLICY, level: "reduced" }, scheduler);
+  try {
+    h.frame();
+    const live = subscribe.mock.calls.find((call) => call.arguments[0]?.id === "deck-live");
+    assert.ok(live, "Hearth still gets a live lease");
+    assert.equal(live.arguments[0].frameMs, 333);
+  } finally {
+    h.component.dispose();
+  }
+});
+
+test("skill-name backspace removes a whole astral code point", () => {
+  const h = makeHarness("skills");
+  h.component.handleInput("n");
+  h.component.handleInput("a");
+  h.component.handleInput("😀");
+  h.component.handleInput("\x7f");
+  h.component.handleInput("b");
+  const body = stripAnsi(h.frame());
+  assert.match(body, /ab/);
+  assert.doesNotMatch(body, /a\ud83d/i);
+});
+
+
+test("cinema live edge follows new beats until an explicit scrub anchors it", () => {
+  const h = makeHarness("cinema");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "tool", label: "tool edit", intensity: 0.8 });
+  assert.match(caption(h.frame()), /tool edit/, "opening live follows the newest beat");
+
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /tool read_file/, "explicit scrub anchors the previous beat");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 4_000, kind: "motion", label: "turn complete", intensity: 0.5 });
+  assert.match(caption(h.frame()), /tool read_file/, "the scrubbed beat stays anchored");
+
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /turn complete/, "t returns to the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 5_000, kind: "stream", label: "streaming burst", intensity: 0.6 });
+  assert.match(caption(h.frame()), /streaming burst/, "after t the live edge follows again");
+});
+
+test("functional cadence resubscribes a live lease when policy changes", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    h.frame();
+    policy.level = "functional";
+    h.frame();
+    const liveCalls = subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-live");
+    assert.deepEqual(liveCalls.map((call) => call.arguments[0].frameMs), [50, 333]);
+    assert.equal(scheduler.activeCount, 2, "the stale live lease was released before the replacement");
+  } finally {
+    h.component.dispose();
+  }
 });

@@ -69,10 +69,6 @@ export function selectedEntry(
   return f[state.selected] ?? f[0] ?? null;
 }
 
-export function isPrintable(data: string): boolean {
-  return data.length === 1 && data >= " " && data <= "~";
-}
-
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
