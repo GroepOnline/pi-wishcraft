@@ -181,7 +181,7 @@ export const NL: Record<string, string> = {
   "deck.keys.jumps": "spring naar Start · Signaal · Ideeën · Haard",
   "deck.keys.deck": "zoeken · help · sluiten",
   "deck.rail.context": "Context",
-  "deck.rail.ideas": "Ideas",
+  "deck.rail.ideas": "Ideeën",
   "deck.rail.ports": "Poorten",
   "deck.rail.rules": "regels",
   "deck.rail.warning": "waarschuwing",
