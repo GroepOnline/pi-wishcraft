@@ -7,6 +7,11 @@ import { resolveAppearanceMix } from "../src/config/appearance.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { config, setConfig } from "../src/extension/core/state.ts";
+import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { deckColumns } from "../src/extension/ui/deck/frame.ts";
+import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
 const theme = {
@@ -169,4 +174,28 @@ test("Cinema labels elapsed time and keeps a block visible when beats share a co
   assert.equal(lines[2]?.at(0), "!");
   assert.match(lines[2] ?? "", /\./);
   assert.doesNotMatch(lines[2] ?? "", /·/);
+});
+
+test("Deck joins match its rendered columns with a gutter on narrow terminals", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "rounded" } });
+  const { snapshot, state } = cinemaFixture();
+  const render = (width: number) =>
+    renderDeckFrame(theme as Parameters<typeof renderDeckFrame>[0], width, snapshot, state, DEFAULT_SHORTCUTS, null, 0, null, false).map(stripAnsi);
+  const width = 120;
+  const { leftW, centerW } = deckColumns(width);
+  const full = render(width);
+  assert.ok(full.every((row) => visibleWidth(row) === width));
+  for (const column of [leftW + 2, leftW + centerW + 4]) {
+    assert.equal(full[2]![column], "┬");
+    assert.equal(full.at(-3)![column], "┴");
+  }
+  assert.match(render(56)[3]!, /^│ Active route/);
+
+  setConfig({ ...config, appearance: { ...config.appearance, accessibility: { ascii: true } } });
+  const ascii = render(width);
+  assert.ok(ascii.every((row) => visibleWidth(row) === width));
+  assert.match(ascii[2]!, /^\+[+-]+\+$/);
+  assert.doesNotMatch(ascii.join("\n"), /[─-╿]/u);
 });
