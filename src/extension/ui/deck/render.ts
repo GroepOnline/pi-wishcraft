@@ -158,7 +158,7 @@ export function renderDeckFrame(
       ? paintSelectionCell(navCell, selectionBackground, surfaceBackground)
       : navCell;
     const sky = snapshot.skyPhase !== undefined && !center[i]
-      ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase))
+      ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase, 16, ascii))
       : "";
     const mid = reveal(padCol(center[i] || sky, centerW), centerReveal, centerW);
     const railCell = reveal(padCol(right[i] ?? "", rightW), railReveal, rightW);
