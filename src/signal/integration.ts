@@ -12,7 +12,9 @@ export function dispatchSignalEvent(
   event: MotionEvent,
   activity?: string,
 ): void {
-  rt.cinema = recordMotionBeat(rt.cinema, event, activity, Date.now());
+  if (event !== "idle" || rt.cinema.beats.length > 0) {
+    rt.cinema = recordMotionBeat(rt.cinema, event, activity, Date.now());
+  }
   const resolved = resolveAppearanceMix(
     effectiveAppearanceMix(appearance, config.preset),
   );

@@ -64,7 +64,7 @@ const theme = {
 // A causal cinema: beats chain turn → stream → tool evidence → completion,
 // so the proof reads as cause and effect, not an equalizer.
 let cinema = createCinemaBuffer();
-const base = Date.UTC(2026, 0, 1, 9) - 90_000;
+const base = new Date(2026, 0, 1, 9, 0, 0).getTime() - 90_000;
 for (const [offset, kind, label, intensity] of [
   [0, "turn", "turn 1", 0.3],
   [8_000, "stream", "streaming burst", 0.55],

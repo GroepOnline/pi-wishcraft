@@ -14,7 +14,7 @@ import {
   type MotionScheduler,
 } from "../motion/index.ts";
 import type { TpsDrive } from "../motion/drive.ts";
-import { DURATION_MS, FRAME_MS, fpsOverride, frameMsForFps } from "../motion/design.ts";
+import { DURATION_MS, FRAME_MS, activeFrameMs } from "../motion/design.ts";
 import { stripControlChars } from "../tools/text.ts";
 
 export interface SignalRuntime {
@@ -46,8 +46,7 @@ export interface SignalRuntime {
 
 /** Paint cadence for the live rail, honouring the environment override. */
 function signalFrameMs(): number {
-  const fps = fpsOverride();
-  return fps === null ? FRAME_MS.active : frameMsForFps(fps);
+  return activeFrameMs();
 }
 
 /** Create an idle Signal runtime with no active scheduler lease. */

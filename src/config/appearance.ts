@@ -22,10 +22,9 @@ import type {
   WelcomeSpec,
   WishcraftTokens,
 } from "./types.ts";
-import type { MotionEvent } from "../motion/types.ts";
+import type { MotionEvent, MotionPolicy } from "../motion/types.ts";
 import { getMotion } from "../motion/catalog.ts";
 import { prefersAsciiGlyphs } from "../motion/policy.ts";
-import type { MotionPolicy } from "../motion/types.ts";
 import { colorOverridesFromTokens, colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
 import {
   STRUCTURAL_PRESETS,

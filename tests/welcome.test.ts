@@ -446,8 +446,8 @@ test("ascii welcome frame is complete: ASCII box glyphs, no unicode frame leaks,
     assert.ok(rows.length > 2);
     assert.ok(rows.every((row) => visibleWidth(row) === Math.min(width, 96)), `ragged ascii box at ${width}`);
     const plain = rows.join("\n").replace(/\x1b\[[0-9;]*m/g, "");
-    assert.doesNotMatch(plain, /[╭╮╰╯│─┴┬┼╱✦✧⣿⢸⡇▀▄]/u, `unicode frame or art leak at ${width}`);
-    assert.match(plain.split("\n")[0]!, /^\++---|\+\+-/u, "ascii top frame uses + and -");
+    assert.doesNotMatch(plain, /[\u2500-\u259f\u2800-\u28ff✦✧]/u, `unicode frame or art leak at ${width}`);
+    assert.match(plain.split("\n")[0]!, /^\+-/u, "ascii top frame uses + and -");
   }
 });
 
