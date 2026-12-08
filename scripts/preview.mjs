@@ -407,7 +407,7 @@ function buildReels({ fps, seconds, baseName, width = DECK_WIDTH }) {
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme, deckWidth)));
   const cinema = [];
-  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000, deckWidth)));
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme, deckWidth)) }));
   return {
     fps,
