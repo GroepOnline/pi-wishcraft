@@ -9,6 +9,7 @@ const FRAMES = {
   braille: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
   orbit: ["⠁", "⠉", "⠈", "⠘", "⠐", "⠰", "⠠", "⠤", "⠄", "⠆", "⠂", "⠃"],
   still: ["·"],
+  weave: ["⠁⠠"],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Styles with a fixed frame table of their own. */
@@ -33,6 +34,7 @@ const NATIVE_INTERVAL_MS: Record<BuiltinIndicatorStyle, number> = {
   braille: 80,
   orbit: 65,
   still: 1000,
+  weave: 1000,
 };
 
 /** Fixed frames for a style; `motion` resolves to the lantern ramp. */
@@ -91,7 +93,9 @@ export function nativeWorkingIndicator(
   /** Frames + cadence of the active MotionDef, used by the `motion` style. */
   catalog?: NativeIndicatorSpec,
 ): NativeIndicatorSpec {
-  if (style === "still") return { frames: [ascii ? "." : "·"], intervalMs: NATIVE_INTERVAL_MS.still };
+  if (style === "still" || style === "weave") {
+    return { frames: [ascii ? (style === "weave" ? ".." : ".") : FRAMES[style][0]], intervalMs: NATIVE_INTERVAL_MS[style] };
+  }
   const key: WorkingIndicatorStyle = ascii ? "ascii" : style;
   const source =
     key === "motion" && catalog?.frames.length ? catalog.frames : framesForStyle(key);

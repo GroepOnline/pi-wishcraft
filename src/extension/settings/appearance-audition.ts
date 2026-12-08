@@ -209,8 +209,11 @@ export function appearanceAudition(
     const current = styles.find(style => style === currentValue) ?? "dots";
     const appearance = resolvedFor(config.appearance, config);
     const sample = (style: WorkingIndicatorStyle): string => {
-      const { frames } = resolveNativeWorkingIndicator(style, policy, appearance.motion.thinking ?? appearance.signal.animation, appearance.glyphs.mode === "ascii");
-      return `${style}  ${frames.slice(0, 6).join("  ")}`;
+      const { frames } = resolveNativeWorkingIndicator(style, policy, appearance);
+      const samples = style === "weave" && frames.length > 1
+        ? [0, 1, 2, 3].map(quarter => frames[Math.floor(quarter * frames.length / 4)])
+        : frames.slice(0, 6);
+      return `${style}  ${samples.join("  ")}`;
     };
     return labelNowTry([sample(current)], [sample(next)]);
   }

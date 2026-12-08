@@ -54,8 +54,8 @@ import { drivePhase } from "../motion/drive.ts";
 import type { MotionDef } from "../motion/types.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
 import type { SignalSpec, WishcraftTokens } from "../config/types.ts";
-import { ansiForColorValue, colorEnabled, fgRgbCode, getFgAnsiCode, mixOklab } from "../theme/colors.ts";
-import { tokenRgb } from "../theme/token-palette.ts";
+import { ansiForColorValue, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
+import { weaveInk } from "../theme/weave-ink.ts";
 
 /** Undulation period of the wake ripple, in milliseconds. */
 const WAKE_RIPPLE_MS = 1250;
@@ -208,7 +208,7 @@ function renderRailBody(
   return rail;
 }
 
-/** Keep the terminal cells fixed; only light moves along the busy track. */
+/** Cross the two light threads without repainting the geometry of the track. */
 function renderOperatorSignal(
   runtime: SignalRuntime,
   ascii: boolean,
@@ -227,7 +227,7 @@ function renderOperatorSignal(
     return `${paint(label, muted)}  ${paint(ascii ? "....." : "·····", muted)}`;
   }
 
-  const beamWidth = Math.max(10, Math.min(18, Math.round(width * 0.12)));
+  const beamWidth = Math.max(14, Math.min(26, Math.round(width * 0.16)));
   const track = ascii ? "-" : "─";
   if (!colorEnabled()) return `${label}  ${track.repeat(beamWidth)}`;
   const intervalMs = effectiveIntervalMs({
@@ -238,17 +238,11 @@ function renderOperatorSignal(
   const span = beamWidth - 1;
   const cycle = runtime.busySince === undefined
     ? railPhase(runtime, intervalMs, now) / (2 * span)
-    : phaseAt(now - runtime.busySince, 2200);
-  const head = span * (1 - Math.cos(2 * Math.PI * cycle)) / 2;
-  const dim = tokenRgb("motionDim", motionTokens);
-  const trail = tokenRgb("motionTrail", motionTokens);
-  const hot = tokenRgb("motionHot", motionTokens);
+    : phaseAt(now - runtime.busySince, 2400);
+  const inkAt = weaveInk(cycle, motionTokens);
   let rail = "";
   for (let column = 0; column < beamWidth; column++) {
-    const distance = Math.min(4, Math.abs(column - head));
-    const blend = 1 + Math.cos(Math.PI * distance / 4);
-    const rgb = blend < 1 ? mixOklab(dim, trail, blend) : mixOklab(trail, hot, blend - 1);
-    rail += paint(track, fgRgbCode(rgb));
+    rail += paint(track, inkAt(column / span));
   }
   return `${paint(label, motionTokens.text ? ansiForColorValue(motionTokens.text) : "")}  ${rail}`;
 }

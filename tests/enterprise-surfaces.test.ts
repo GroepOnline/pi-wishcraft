@@ -94,7 +94,7 @@ test("operator rail interpolates between authored ticks without moving the text 
   const preset = getStructuralPreset("lanternwake");
   const frames = [1000, 1016, 1033].map(now => renderActivity(signal, preset.signal, false, 80, now, preset.tokens));
   assert.equal(new Set(frames).size, frames.length, "each paint advances, even within one authored tick");
-  assert.deepEqual(frames.map(stripAnsi), ["streaming  ──────────", "streaming  ──────────", "streaming  ──────────"]);
+  assert.deepEqual(frames.map(stripAnsi), ["streaming  ──────────────", "streaming  ──────────────", "streaming  ──────────────"]);
 });
 
 test("operator layout honors each explicit activity indicator", () => {
@@ -121,7 +121,7 @@ test("operator blocked state uses one static semantic bang", () => {
   assert.equal(stripAnsi(renderActivity(signal, getStructuralPreset("lanternwake").signal, false, 80)), rail);
 });
 
-test("operator beam consumes exact structural hot, trail, and dim colors", () => {
+test("operator threads keep the three structural motion colors independently adjustable", () => {
   const signal = createSignalRuntime(0);
   Object.assign(signal, {
     active: true,
@@ -144,9 +144,23 @@ test("operator beam consumes exact structural hot, trail, and dim colors", () =>
       motionDim: "#78350f",
     },
   );
-  assert.match(rendered, /\x1b\[38;2;251;191;36m─/);
-  assert.match(rendered, /\x1b\[38;2;146;64;14m─/);
-  assert.match(rendered, /\x1b\[38;2;120;53;15m─/);
+  const colors = (value: string) => [...value.matchAll(/\x1b\[38;2;(\d+);(\d+);(\d+)m/g)].map(match => match.slice(1).map(Number) as [number, number, number]);
+  const cells = colors(rendered).slice(1);
+  const luminance = ([r, g, b]: [number, number, number]) => r + g + b;
+  assert.ok(Math.max(...cells.map(luminance)) >= 450, "a lit thread reaches the hot token");
+  const levels = new Set(cells.map(luminance));
+  assert.ok(levels.size >= 5, "the track carries a continuous gradient, not tiers");
+  assert.ok(Math.min(...levels) * 3 < Math.max(...levels), "the unlit track sits far below the lit thread");
+  const cooler = renderActivity(
+    signal, getStructuralPreset("lanternwake").signal, false, 80, 0,
+    { text: "#f8fafc", motionHot: "#fbbf24", motionTrail: "#0000ff", motionDim: "#78350f" },
+  );
+  assert.notDeepEqual(colors(cooler), colors(rendered), "the trail token recolors the second thread");
+  const darker = renderActivity(
+    signal, getStructuralPreset("lanternwake").signal, false, 80, 0,
+    { text: "#f8fafc", motionHot: "#fbbf24", motionTrail: "#92400e", motionDim: "#00ff00" },
+  );
+  assert.notDeepEqual(colors(darker), colors(rendered), "the dim token recolors the unlit track");
 });
 
 test("cinema timeline is proportional, causal, ASCII-legible, and static", () => {

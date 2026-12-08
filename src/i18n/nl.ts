@@ -96,7 +96,7 @@ export const NL: Record<string, string> = {
   "setting.welcome.lanternMotion.hint": "flakeren op de lantaarn",
   "setting.vibes.indicatorStyle.label": "Pi-werkspinner",
   "setting.vibes.indicatorStyle.hint":
-    "los van de footer · orbit is compact; still beweegt niet",
+    "los van de footer · weave laat twee lichtdraden kruisen; still beweegt niet",
   "setting.vibes.color.label": "Vibe-tekstkleur",
   "setting.vibes.color.hint":
     "pi-themakleur, #hex of rainbow · leeg = standaard",

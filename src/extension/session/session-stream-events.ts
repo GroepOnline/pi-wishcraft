@@ -37,7 +37,7 @@ export function registerSessionStreamEvents(
     if (ctx.hasUI) {
       onVibeBeforeAgentStart(prompt, ctx.ui.setWorkingMessage);
       const appearance = resolveAppearanceMix(effectiveAppearanceMix(config.appearance, config.preset));
-      applyNativeWorkingIndicator(ctx.ui, rt.motionPolicy, appearance.motion.thinking ?? appearance.signal.animation, appearance.glyphs.mode === "ascii");
+      applyNativeWorkingIndicator(ctx.ui, rt.motionPolicy, appearance);
     }
   });
 
