@@ -145,10 +145,7 @@ test("cinema timeline is proportional, causal, ASCII-legible, and static", () =>
   for (const glyph of ["T", "s", "t", "!", "*"]) {
     assert.notEqual(timeline.indexOf(glyph), -1, `${glyph} marker missing from ${timeline}`);
   }
-  assert.ok(timeline.indexOf("T") < timeline.indexOf("s"));
-  assert.ok(timeline.indexOf("s") < timeline.indexOf("t"));
-  assert.ok(timeline.indexOf("t") < timeline.indexOf("!"));
-  assert.ok(timeline.indexOf("!") < timeline.indexOf("*"));
+  assert.deepEqual(["T", "s", "t", "!", "*"].map((glyph) => timeline.indexOf(glyph)), [0, 12, 25, 37, 49]);
   assert.equal(timeline.at(-1), "*", "the newest completion sits on the live edge");
   assert.doesNotMatch(timeline, /[\u2800-\u28ff▁▂▃▄▅▆▇█]/, "not a braille amplitude equalizer");
   assert.match(lines[3] ?? "", /\^/);

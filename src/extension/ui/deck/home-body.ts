@@ -60,7 +60,7 @@ export function homeLines(
     sectionRule(theme, tr("deck.home.quickKeys", "Quick keys"), width, rule),
     field(theme, "w", tr("deck.home.studio", "Open Skill Studio"), width),
     field(theme, ",", tr("deck.home.settings", "Change settings"), width),
-    field(theme, shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea"), width),
+    field(theme, shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea in editor"), width),
   );
   return body;
 }

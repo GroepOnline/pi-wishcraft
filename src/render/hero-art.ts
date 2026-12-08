@@ -49,7 +49,7 @@ function drawPiMark(cols: number): string[] {
   const sx = (x: number) => Math.round((x / 39) * (cols * 2 - 1));
   const sy = (y: number) => Math.round((y / 23) * ((cols >= 18 ? 6 : 5) * 4 - 1));
   const seg = (x0: number, y0: number, x1: number, y1: number) =>
-    canvas.segment(sx(x0), sy(y0), sx(x1), sy(y1));
+    canvas.segment({ x0: sx(x0), y0: sy(y0), x1: sx(x1), y1: sy(y1) });
 
   // Beam: two rows, with small serif turns at both ends.
   seg(5, 3, 33, 3);

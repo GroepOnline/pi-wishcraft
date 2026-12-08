@@ -157,7 +157,12 @@ export function cinemaLines(
     return lines;
   }
 
-  const cursor = locateBeat(snapshot.cinema, state.selectedCinema, state.cinemaAnchorAt);
+  const cursor = locateBeat(
+    snapshot.cinema,
+    state.selectedCinema,
+    state.cinemaAnchorAt,
+    state.cinemaAnchorBeat ?? null,
+  );
   const first = beats[0]!;
   const last = beats[beats.length - 1]!;
   const from = first.at;
@@ -189,17 +194,12 @@ export function cinemaLines(
       }),
     ),
   );
-  if (inner >= 64) {
-    lines.push(paint("muted", tr(
-      "deck.cinema.timelineLegend",
-      "T turn · s stream · t tool · i idle · ! blocked · * complete · ^ scrub · | live",
-    )));
-  } else if (inner >= 42) {
-    lines.push(paint("muted", tr(
-      "deck.cinema.timelineLegendCompact",
-      "T turn · s stream · t tool · i idle · ! block · * done",
-    )));
-  }
+  const legends = [
+    tr("deck.cinema.timelineLegend", "T turn · s stream · t tool · i idle · e event · ! blocked · * complete · ^ scrub · | live"),
+    tr("deck.cinema.timelineLegendCompact", "T turn · s stream · t tool · i idle · e event · ! block · * done"),
+  ];
+  const legend = legends.find((text) => visibleWidth(text) <= inner);
+  if (legend) lines.push(paint("muted", legend));
   lines.push("");
   lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
 

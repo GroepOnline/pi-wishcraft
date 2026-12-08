@@ -73,6 +73,7 @@ export function renderDeckFrame(
   tick = Date.now(),
   anim: DeckAnimFrame | null = null,
   motionAllowed = true,
+  hearthOwner?: object,
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const { inner, showRail, showNav, leftW, rightW, centerW } = deckColumns(width);
@@ -131,7 +132,7 @@ export function renderDeckFrame(
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal }),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal, hearthOwner }),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -178,7 +179,7 @@ export function renderDeckFrame(
   const rows = lines.length;
   const sideBorder = border(vertical);
   const sideCell = (edge: "left" | "right", position: number): string => {
-    if (!auroraActive(frameDrive, pulse)) return sideBorder;
+    if (pulse <= 0 || !auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
       position,
       now: visualTick,
@@ -253,7 +254,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  { ascii = false, rule }: { ascii?: boolean; rule?: string } = {},
+  { ascii = false, rule, hearthOwner }: { ascii?: boolean; rule?: string; hearthOwner?: object | undefined } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -269,7 +270,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, shortcuts, theme, width, rule));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner }));
       break;
     case "cinema":
       body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule }));

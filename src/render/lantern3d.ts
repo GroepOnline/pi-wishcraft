@@ -120,7 +120,7 @@ function drawFrame(canvas: BrailleCanvas, options: LanternOptions): void {
   const finial = toScreen({ x: 0, y: halfHeight + radius * 1.05, z: 0 });
 
   const connect = (a: { x: number; y: number; level: number }, b: { x: number; y: number; level: number }) => {
-    canvas.segment(a.x, a.y, b.x, b.y, (a.level + b.level) / 2);
+    canvas.segment({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, level: (a.level + b.level) / 2 });
   };
 
   for (let i = 0; i < RIBS; i++) {
@@ -173,7 +173,7 @@ function drawFlame(canvas: BrailleCanvas, options: LanternOptions): void {
     const drift = sway * t * t;
     const y = baseY - height * t;
     const level = clamp01(1 - t * 0.55) * (0.75 + 0.25 * flicker);
-    canvas.segment(cx + drift - spread, y, cx + drift + spread, y, level);
+    canvas.segment({ x0: cx + drift - spread, y0: y, x1: cx + drift + spread, y1: y, level });
   }
   // Wick glow: a short bar under the flame, so the fire has a source.
   for (let i = -2; i <= 2; i++) {

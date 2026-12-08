@@ -46,18 +46,18 @@ The Deck has exactly the fourteen routes in `DECK_ROUTES`
 | :--- | :--- | :--- | :--- |
 | **`Home`** | `h` | `/wishcraft` / `Alt+P` | Session, context bar, right-now state, next intent, quick keys. |
 | **`Hearth`** | `f` | `/wishcraft hearth` | Braille lantern burning with the session's throughput, sparks and edge aurora. |
-| **`Signal`** | `s` | `/signal` | Lane identity, active layout, base + motion, where to change them. |
-| **`Skills`** | `k` | `/skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
-| **`Ideas`** | `i` | `/ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |
-| **`Guardrails`** | `r` | `/guardrails` | Policy state, summary, and the declarative rules by verdict. |
-| **`Shell`** | `l` | `/shell` | Sticky-bash state: running, shell, cwd, and the two entry keys. |
-| **`Ports`** | `p` | `/ports` | Listening sockets from the shared probe cache; `r` re-probes. |
-| **`Usage`** | `u` | `/usage` | Context pressure plus in / out / cache / cost for the session. |
-| **`Appearance`** | `a` | `/appearance` | Structural bases with a live Signal preview before applying. |
-| **`Motion`** | `m` | `/motion` | Motion gallery, event assignment, composer, live strip. |
-| **`Cinema`** | `v` | `/cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
-| **`Shortcuts`** | `c` | `/shortcuts` | Every powerline binding plus the operator keys. |
-| **`Diagnostics`** | `d` | `/diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
+| **`Signal`** | `s` | `/wishcraft signal` | Lane identity, active layout, base + motion, where to change them. |
+| **`Skills`** | `k` | `/wishcraft skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
+| **`Ideas`** | `i` | `/wishcraft ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |
+| **`Guardrails`** | `r` | `/wishcraft guardrails` | Policy state, summary, and the declarative rules by verdict. |
+| **`Shell`** | `l` | `/wishcraft shell` | Sticky-bash state: running, shell, cwd, and the two entry keys. |
+| **`Ports`** | `p` | `/wishcraft ports` | Listening sockets from the shared probe cache; `r` re-probes. |
+| **`Usage`** | `u` | `/wishcraft usage` | Context pressure plus in / out / cache / cost for the session. |
+| **`Appearance`** | `a` | `/wishcraft appearance` | Structural bases with a live Signal preview before applying. |
+| **`Motion`** | `m` | `/wishcraft motion` | Motion gallery, event assignment, composer, live strip. |
+| **`Cinema`** | `v` | `/wishcraft cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
+| **`Shortcuts`** | `c` | `/wishcraft shortcuts` | Every powerline binding plus the operator keys. |
+| **`Diagnostics`** | `d` | `/wishcraft diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
 
 `/skills doctor` is a command, not a route: it prints the deep skill validation
 that the Skills route summarises as health. Terminal capability and encoding
@@ -99,7 +99,7 @@ so a new route inherits the frame's rhythm instead of inventing its own:
 - **Rail reserved, not racy.** The right rail is a fixed stack: ACTIVITY, ATTENTION
   (only when earned), SKILLS, GUARDRAILS, then one route-specific CONTEXT block.
   Facts already in the center (queue counts, bash state, context %) are not repeated.
-- **Narrow terminals drop the rail.** Below 76 inner columns the Deck renders
+- **Narrow terminals drop the rail.** Below 88 inner columns the Deck renders
   nav + body only instead of letting three columns collide.
 - **Windowed lists.** Appearance, Motion, Skills and Ideas window around the cursor
   and print `… n above/below`, so the frame height never depends on data size.
