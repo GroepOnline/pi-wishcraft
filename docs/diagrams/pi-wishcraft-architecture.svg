@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="pi-wishcraft-title pi-wishcraft-desc">
+  <title id="pi-wishcraft-title">pi-wishcraft — Terminal-Native Operator Cockpit Architecture</title>
+  <desc id="pi-wishcraft-desc">@groeponline/pi-wishcraft · Signal powerline · Deck overlays · Skill Manager · Managed shell · Guardrails</desc>
+  <defs>
+    <pattern id="blueprint-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#334155" fill-opacity="0.45"/>
+    </pattern>
+    <radialGradient id="accent-glow" cx="50%" cy="0%" r="75%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#0284c7" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0b1120" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="header-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#0d9488" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.25"/>
+    </linearGradient>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/></marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/></marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8b5cf6"/></marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981"/></marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1200" height="760" fill="#0b1120"/>
+  <rect width="1200" height="760" fill="url(#blueprint-dots)"/>
+  <rect width="1200" height="440" fill="url(#accent-glow)"/>
+  <rect x="32" y="20" width="4" height="44" rx="2" fill="#0284c7"/>
+  <text x="46" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#f8fafc" letter-spacing="-0.3">pi-wishcraft — Terminal-Native Operator Cockpit Architecture</text>
+  <text x="46" y="60" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#94a3b8">@groeponline/pi-wishcraft · Signal powerline · Deck overlays · Skill Manager · Managed shell · Guardrails</text>
+  <rect x="1030" y="28" width="138" height="24" rx="12" fill="#8b5cf6" fill-opacity="0.14" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="1"/><text x="1099.2" y="44" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8b5cf6">EN / NL LIVE I18N</text><rect x="892" y="28" width="131" height="24" rx="12" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.55" stroke-width="1"/><text x="957.0" y="44" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#10b981">LOCAL-ONLY STATE</text><rect x="746" y="28" width="138" height="24" rx="12" fill="#0d9488" fill-opacity="0.14" stroke="#0d9488" stroke-opacity="0.55" stroke-width="1"/><text x="814.8" y="44" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#0d9488">0 FPS IDLE MOTION</text>
+  <line x1="32" y1="76" x2="1168" y2="76" stroke="url(#header-line)" stroke-width="1.5"/>
+  <g>
+    <rect x="32" y="90" width="1136" height="118" rx="10" fill="#111827" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.2"/>
+    <circle cx="48" cy="108" r="4" fill="#0284c7"/>
+    <text x="60" y="112" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#0284c7" letter-spacing="0.9">PI.DEV EXTENSION SHELL, SESSION LIFECYCLE &amp; CONFIGURATION</text>
+    <rect x="1090" y="99" width="66" height="18" rx="4" fill="#0284c7" fill-opacity="0.12" stroke="#0284c7" stroke-opacity="0.35" stroke-width="0.8"/><text x="1123.2" y="111" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#0284c7">index.ts</text>
+  </g>
+  <g>
+    <rect x="48" y="124" width="264" height="72" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="48" y="124" width="4" height="72" rx="2" fill="#0284c7"/>
+    <text x="62" y="144" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/session/</text>
+    <text x="62" y="161" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">activate.ts, session-start, stream-events</text>
+    <text x="62" y="176" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">read-hints, cost-alert, usage-recorder</text>
+  </g>
+  <g>
+    <rect x="328" y="124" width="264" height="72" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="328" y="124" width="4" height="72" rx="2" fill="#0284c7"/>
+    <text x="342" y="144" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/commands/</text>
+    <text x="342" y="161" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">/signal, /wishcraft, /ideas, /skills</text>
+    <text x="342" y="176" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">/tps, /usage, /repairs, /open-ports, /vibe</text>
+  </g>
+  <g>
+    <rect x="608" y="124" width="264" height="72" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="608" y="124" width="4" height="72" rx="2" fill="#0284c7"/>
+    <text x="622" y="144" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">shortcuts/ &amp; history/</text>
+    <text x="622" y="161" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">alt+p Deck · alt+i Ports · alt+s Stash</text>
+    <text x="622" y="176" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">ctrl+shift+b Bash · stash/prompt history</text>
+  </g>
+  <g>
+    <rect x="888" y="124" width="264" height="72" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="888" y="124" width="4" height="72" rx="2" fill="#0284c7"/>
+    <text x="902" y="144" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">settings/ &amp; src/i18n/</text>
+    <text x="902" y="161" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">settings-io.ts, setup-wizard, config-cli</text>
+    <text x="902" y="176" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">Validated get/set/unset · en/nl locale</text>
+  </g>
+  <g>
+    <rect x="32" y="236" width="566" height="210" rx="10" fill="#111827" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.2"/>
+    <circle cx="48" cy="254" r="4" fill="#0d9488"/>
+    <text x="60" y="258" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#0d9488" letter-spacing="0.9">SIGNAL POWERLINE &amp; SEMANTIC MOTION ENGINE</text>
+    <rect x="489" y="245" width="97" height="18" rx="4" fill="#0d9488" fill-opacity="0.12" stroke="#0d9488" stroke-opacity="0.35" stroke-width="0.8"/><text x="537.7" y="257" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#0d9488">3-LANE STATUS</text>
+  </g>
+  <g>
+    <rect x="48" y="270" width="260" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="48" y="270" width="4" height="76" rx="2" fill="#0d9488"/>
+    <text x="62" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/segments/pipeline.ts</text>
+    <text x="62" y="307" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">registry.ts, core.ts, usage.ts, system.ts</text>
+    <text x="62" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">ports.ts (ports-proc/parse), custom.ts</text>
+  </g>
+  <g>
+    <rect x="322" y="270" width="260" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="322" y="270" width="4" height="76" rx="2" fill="#0d9488"/>
+    <text x="336" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/render/ (Motion &amp; Canvas)</text>
+    <text x="336" y="307" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">motion-rail.ts · braille-canvas.ts · sgr.ts</text>
+    <text x="336" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">lantern3d.ts · aurora.ts · embers.ts</text>
+  </g>
+  <g>
+    <rect x="48" y="358" width="260" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="48" y="358" width="4" height="76" rx="2" fill="#0d9488"/>
+    <text x="62" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/ui/ &amp; welcome/</text>
+    <text x="62" y="395" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">status-line-renderers · powerline-widgets</text>
+    <text x="62" y="410" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">custom-editor · lantern/meteor welcome</text>
+  </g>
+  <g>
+    <rect x="322" y="358" width="260" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="322" y="358" width="4" height="76" rx="2" fill="#0d9488"/>
+    <text x="336" y="378" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">Accessibility &amp; Presets</text>
+    <text x="336" y="395" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">width-tiers.ts · NO_COLOR &amp; ASCII fallback</text>
+    <text x="336" y="410" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">7 classic + vellum/hexforge structural</text>
+  </g>
+  <g>
+    <rect x="614" y="236" width="554" height="210" rx="10" fill="#111827" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.2"/>
+    <circle cx="630" cy="254" r="4" fill="#8b5cf6"/>
+    <text x="642" y="258" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#8b5cf6" letter-spacing="0.9">WISHCRAFT DECK &amp; SKILL MANAGER OVERLAYS</text>
+    <rect x="1047" y="245" width="109" height="18" rx="4" fill="#8b5cf6" fill-opacity="0.12" stroke="#8b5cf6" stroke-opacity="0.35" stroke-width="0.8"/><text x="1101.5" y="257" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8b5cf6">alt+p / /skills</text>
+  </g>
+  <g>
+    <rect x="630" y="270" width="254" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="630" y="270" width="4" height="76" rx="2" fill="#8b5cf6"/>
+    <text x="644" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/ui/deck/</text>
+    <text x="644" y="307" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">component.ts, routes.ts, navigation.ts</text>
+    <text x="644" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">home, hearth, cinema, skills, ports-probe</text>
+  </g>
+  <g>
+    <rect x="898" y="270" width="254" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="898" y="270" width="4" height="76" rx="2" fill="#8b5cf6"/>
+    <text x="912" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/skills/</text>
+    <text x="912" y="307" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">skill-manager.ts, skill-registry.ts</text>
+    <text x="912" y="322" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">workbench.ts (Skill Studio), skill-doctor</text>
+  </g>
+  <g>
+    <rect x="630" y="358" width="254" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="630" y="358" width="4" height="76" rx="2" fill="#8b5cf6"/>
+    <text x="644" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">ports-panel.ts &amp; token-overlays</text>
+    <text x="644" y="395" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">Listening sockets (alt+i, copy/refresh)</text>
+    <text x="644" y="410" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">/tps live ring &amp; /usage token ledger</text>
+  </g>
+  <g>
+    <rect x="898" y="358" width="254" height="76" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="898" y="358" width="4" height="76" rx="2" fill="#8b5cf6"/>
+    <text x="912" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">src/extension/contrib/</text>
+    <text x="912" y="395" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">appearance.ts, registry.ts, peer-guard.ts</text>
+    <text x="912" y="410" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">status-export.ts (peer extension keys)</text>
+  </g>
+  <g>
+    <rect x="32" y="474" width="566" height="194" rx="10" fill="#111827" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.2"/>
+    <circle cx="48" cy="492" r="4" fill="#10b981"/>
+    <text x="60" y="496" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#10b981" letter-spacing="0.9">IDEA QUEUE &amp; STICKY MANAGED BASH MODE</text>
+    <rect x="477" y="483" width="109" height="18" rx="4" fill="#10b981" fill-opacity="0.12" stroke="#10b981" stroke-opacity="0.35" stroke-width="0.8"/><text x="531.5" y="495" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#10b981"># &lt;idea&gt; / !cmd</text>
+  </g>
+  <g>
+    <rect x="48" y="508" width="260" height="70" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="48" y="508" width="4" height="70" rx="2" fill="#10b981"/>
+    <text x="62" y="528" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">queue/ &amp; extension/queue/</text>
+    <text x="62" y="545" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">File-backed # &lt;idea&gt; inbox (store.ts)</text>
+    <text x="62" y="560" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">queue-capture, idea-review (/ideas next)</text>
+  </g>
+  <g>
+    <rect x="322" y="508" width="260" height="70" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="322" y="508" width="4" height="70" rx="2" fill="#10b981"/>
+    <text x="336" y="528" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">bash-mode/ (Managed PTY)</text>
+    <text x="336" y="545" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">pty-session.ts, ptyshell-managed.ts</text>
+    <text x="336" y="560" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">editor-ghost.ts, completion-providers.ts</text>
+  </g>
+  <g>
+    <rect x="48" y="588" width="534" height="66" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="48" y="588" width="4" height="66" rx="2" fill="#10b981"/>
+    <text x="62" y="608" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">Portfolio Boundary &amp; Safe Shell Transcript</text>
+    <text x="62" y="625" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">idea -&gt; pi-missions -&gt; pi-agent-orchestrator (Wishcraft stays local operator cockpit)</text>
+    <text x="62" y="640" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">bash-mode/redact.ts + transcript-v2.ts · project-history ghost suggestions (zero probes)</text>
+  </g>
+  <g>
+    <rect x="614" y="474" width="554" height="194" rx="10" fill="#111827" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.2"/>
+    <circle cx="630" cy="492" r="4" fill="#d97706"/>
+    <text x="642" y="496" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#d97706" letter-spacing="0.9">LOCAL GUARDRAILS, HOOKS &amp; REGRESSION GATES</text>
+    <rect x="1047" y="483" width="109" height="18" rx="4" fill="#d97706" fill-opacity="0.12" stroke="#d97706" stroke-opacity="0.35" stroke-width="0.8"/><text x="1101.5" y="495" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#d97706">GLOBAL SETTINGS</text>
+  </g>
+  <g>
+    <rect x="630" y="508" width="254" height="70" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="630" y="508" width="4" height="70" rx="2" fill="#d97706"/>
+    <text x="644" y="528" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">hooks/policy-engine.ts</text>
+    <text x="644" y="545" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">In-process regex deny/inject (no spawn)</text>
+    <text x="644" y="560" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">Kill-switch: wishcraft.policyEnabled</text>
+  </g>
+  <g>
+    <rect x="898" y="508" width="254" height="70" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="898" y="508" width="4" height="70" rx="2" fill="#d97706"/>
+    <text x="912" y="528" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#f8fafc">hooks-runner.ts &amp; repairs.ts</text>
+    <text x="912" y="545" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">JSON stdin command hooks on Pi events</text>
+    <text x="912" y="560" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">Custom-tool input repairs · hooksEnabled</text>
+  </g>
+  <g>
+    <rect x="630" y="588" width="522" height="66" rx="7" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <rect x="630" y="588" width="4" height="66" rx="2" fill="#d97706"/>
+    <text x="644" y="608" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">scripts/ Verification &amp; Boundary Gates</text>
+    <text x="644" y="625" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#cbd5e1">audit-gate.mjs · check-boundaries.mjs · verify-pi-package-contract.mjs · i18n-scan.mjs</text>
+    <text x="644" y="640" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="10.5" fill="#94a3b8">visual-proof.mjs &amp; preview-ansi.mjs golden snapshots · zero telemetry backend</text>
+  </g>
+  <path d="M 310 208 L 310 234" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arrow-sky)"/>
+  <rect x="269.2" y="211" width="81.6" height="16" rx="4" fill="#0b1120" stroke="#0284c7" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="310" y="222" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#0284c7">stream/state</text>
+  <path d="M 890 208 L 890 234" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arrow-sky)"/>
+  <rect x="846.3" y="211" width="87.4" height="16" rx="4" fill="#0b1120" stroke="#0284c7" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="890" y="222" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#0284c7">overlays/cmds</text>
+  <path d="M 598 340 L 612 340" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 178 446 L 178 472" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#arrow-emerald)"/>
+  <rect x="134.3" y="449" width="87.4" height="16" rx="4" fill="#0b1120" stroke="#10b981" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="178" y="460" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#10b981">capture/shell</text>
+  <path d="M 890 474 L 890 448" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-amber)"/>
+  <rect x="846.3" y="449" width="87.4" height="16" rx="4" fill="#0b1120" stroke="#d97706" stroke-opacity="0.5" stroke-width="0.8"/>
+  <text x="890" y="460" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#d97706">policy/repair</text>
+  <rect x="32" y="692" width="1136" height="44" rx="8" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+  <rect x="48" y="707" width="12" height="14" rx="2.5" fill="#0284c7"/>
+  <text x="66" y="718" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#cbd5e1">Pi Extension &amp; Lifecycle</text>
+  <rect x="243.60000000000002" y="707" width="12" height="14" rx="2.5" fill="#0d9488"/>
+  <text x="261.6" y="718" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#cbd5e1">Signal &amp; Motion Engine</text>
+  <rect x="426.40000000000003" y="707" width="12" height="14" rx="2.5" fill="#8b5cf6"/>
+  <text x="444.40000000000003" y="718" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#cbd5e1">Deck &amp; Skill Manager</text>
+  <rect x="596.4000000000001" y="707" width="12" height="14" rx="2.5" fill="#10b981"/>
+  <text x="614.4000000000001" y="718" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#cbd5e1">Idea Queue &amp; Managed Bash</text>
+  <rect x="798.4000000000001" y="707" width="12" height="14" rx="2.5" fill="#d97706"/>
+  <text x="816.4000000000001" y="718" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#cbd5e1">Guardrails, Hooks &amp; Gates</text>
+  <text x="1152" y="718" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#94a3b8">GroepOnline/pi-wishcraft · 2026-12-08</text>
+</svg>

@@ -42,6 +42,10 @@ Kongming lanterns started as battlefield signals and later carried wishes. Wishc
 
 **Portfolio boundary:** Wishcraft owns the operator cockpit and lightweight idea capture. Promote durable work to [`pi-missions`](https://github.com/GroepOnline/pi-missions), then use [`pi-agent-orchestrator`](https://github.com/GroepOnline/pi-agent-orchestrator) when parallel or isolated execution adds value: `idea -> mission -> orchestration run`.
 
+## Architecture
+
+![pi-wishcraft Terminal-Native Operator Cockpit Architecture](docs/diagrams/pi-wishcraft-architecture.svg)
+
 ## What you get
 
 | Surface | What it does |
