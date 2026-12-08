@@ -134,9 +134,10 @@ test("goldens: gallery previews and rails keep their pinned output", () => {
   const idle = createSignalRuntime(0);
   idle.tick = 23;
   idle.idleAnimated = true;
-  // Idle keeps a compact marker: a 22-cell track at rest reads as a stuck
-  // progress bar. Regenerated deliberately with the rail-width change.
-  assert.equal(railBody(renderActivity(idle, TEST_SIGNAL_SPEC, false, 100)), "─⬡◈⬡──");
+  // Idle keeps a short resting rail: a 22-cell track at rest reads as a stuck
+  // progress bar. This pin covers the ambient breathing path, not the old
+  // single-marker shortcut.
+  assert.equal(stripAnsi(renderActivity(idle, TEST_SIGNAL_SPEC, false, 100)), "[─⬡◈⬡──] ready");
 });
 
 test("rail interpolation moves the head between scheduler heartbeats", () => {

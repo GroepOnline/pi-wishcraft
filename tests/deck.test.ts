@@ -19,6 +19,8 @@ import { rightRail } from "../src/extension/ui/deck/rail.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { setLocale } from "../src/i18n/index.ts";
+import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
 
 const snapshot: DeckSessionSnapshot = {
@@ -45,6 +47,7 @@ const snapshot: DeckSessionSnapshot = {
   nextIntent: "Improve Signal motion engine",
   motionLevel: "full",
   policySummary: "motion full",
+  cinema: createCinemaBuffer(),
   usage: { input: 182_000, output: 41_000, cacheRead: 90_000, cost: 1.42 },
   skills: [
     { name: "wishcraft-tui", category: "project", status: "ok", description: "TUI design skill", usage: 4 },
@@ -64,6 +67,8 @@ const navState: DeckNavState = {
   selectedMotion: 0,
   selectedSkill: 0,
   selectedIdea: 0,
+  selectedCinema: 0,
+  cinemaAnchorAt: null,
   composerOpen: false,
   composerField: 0,
   assignEvent: "streaming",
@@ -80,13 +85,15 @@ const theme = {
   bold: (text: string) => text,
 };
 
-test("deck exposes twelve routes", () => {
-  assert.equal(DECK_ROUTES.length, 12);
-  assert.equal(DECK_ROUTE_DEFS.length, 12);
+test("deck exposes fourteen routes", () => {
+  assert.equal(DECK_ROUTES.length, 14);
+  assert.equal(DECK_ROUTE_DEFS.length, 14);
+  assert.ok(DECK_ROUTE_DEFS.some((route) => route.id === "hearth"), "Hearth is registered");
   // Every route needs a unique jump key so `g <key>` never collides.
   const jumpKeys = DECK_ROUTE_DEFS.map((route) => route.jumpKey);
   assert.equal(new Set(jumpKeys).size, jumpKeys.length);
   assert.equal(deckRouteByJump("p"), "ports");
+  assert.equal(deckRouteByJump("v"), "cinema");
 });
 
 test("parseDeckRouteArg resolves named routes", () => {
@@ -104,6 +111,7 @@ test("jump keys follow posting-style g-prefix ergonomics", () => {
   assert.equal(deckRouteByJump("i"), "ideas");
   assert.equal(deckRouteByJump("a"), "appearance");
   assert.equal(deckRouteByJump("m"), "motion");
+  assert.equal(deckRouteByJump("v"), "cinema");
 });
 
 test("filterDeckRoutes matches labels and ids", () => {
@@ -154,6 +162,23 @@ test("deckFooter is route-specific", () => {
   // one-press return to the NAVIGATION column is advertised on list routes
   assert.match(deckFooter({ ...navState, route: "skills" }), /←\/tab nav/);
   assert.match(deckFooter({ ...navState, route: "motion" }), /←\/tab nav/);
+});
+
+test("the default footer advertises the Hearth jump in both locales", () => {
+  const footer = deckFooter({ ...navState, route: "home" });
+  assert.match(footer, /g f Hearth/, "the new route is discoverable from the footer");
+  assert.match(footer, /\? Help/, "the help key keeps its hint");
+  assert.doesNotMatch(footer, /g i Ideas/, "the stale Ideas jump is gone");
+
+  setLocale("nl");
+  try {
+    const dutch = deckFooter({ ...navState, route: "home" });
+    assert.match(dutch, /g f Haard/, "the Dutch override carries the new jump");
+    assert.match(dutch, /\? Help/, "and keeps the help hint");
+    assert.doesNotMatch(dutch, /g i Ideeën/, "the Dutch override is not stale");
+  } finally {
+    setLocale("en");
+  }
 });
 
 test("filterSkillRows matches name, category, and description", () => {
@@ -312,4 +337,235 @@ test("fitFooter keeps the invariant hints when a route overruns", () => {
 
   // A footer that already fits is untouched.
   assert.equal(fitFooter("esc back", 20), "esc back");
+});
+
+const cinemaBeats: CinemaBeat[] = [
+  { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 },
+  { at: 1_400, kind: "stream", label: "streaming burst", intensity: 0.55 },
+  { at: 1_900, kind: "tool", label: "tool read_file", intensity: 0.9 },
+  { at: 2_600, kind: "tool", label: "tool edit", intensity: 0.45 },
+  { at: 3_400, kind: "motion", label: "turn complete", intensity: 0.5 },
+];
+
+const cinemaSnapshot: DeckSessionSnapshot = {
+  ...snapshot,
+  cinema: cinemaBeats.reduce(recordBeat, createCinemaBuffer()),
+};
+
+function cinemaState(selectedCinema: number): DeckNavState {
+  const beat = cinemaSnapshot.cinema.beats[selectedCinema] ?? null;
+  return {
+    ...navState,
+    route: "cinema",
+    selectedNav: DECK_ROUTES.indexOf("cinema"),
+    selectedCinema,
+    cinemaAnchorAt: beat?.at ?? null,
+    cinemaAnchorBeat: beat,
+  };
+}
+
+test("the cinema route replays the reel as a scrubbable band", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    100,
+    cinemaSnapshot,
+    cinemaState(2),
+    DEFAULT_SHORTCUTS,
+    null,
+    5_000,
+  );
+  const body = stripAnsi(lines.join("\n"));
+  assert.match(body, /5 beats/);
+  assert.match(body, /LAST BEATS/);
+  assert.match(body, /→/);
+  assert.match(body, /tool read_file/);
+  assert.match(body, /▲/);
+  for (const line of lines) {
+    assert.equal(visibleWidth(line), 100, `a 100-column cinema frame line is ${visibleWidth(line)} wide`);
+  }
+});
+
+test("the cinema band is exact width at every deck size", () => {
+  for (const width of [80, 100, 140]) {
+    const lines = renderDeckFrame(
+      theme as never,
+      width,
+      cinemaSnapshot,
+      cinemaState(0),
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    );
+    for (const line of lines) {
+      assert.equal(visibleWidth(line), width, `a ${width}-column cinema line is ${visibleWidth(line)} wide`);
+    }
+  }
+});
+
+test("scrubbing moves the playhead without touching the reel", () => {
+  const render = (selectedCinema: number) =>
+    renderDeckFrame(
+      theme as never,
+      100,
+      cinemaSnapshot,
+      cinemaState(selectedCinema),
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    ).map((line) => stripAnsi(line));
+  const first = render(0);
+  const last = render(cinemaBeats.length - 1);
+  assert.notEqual(first.join("\n"), last.join("\n"), "the playhead is not frozen");
+  const markerRow = (lines: string[]) => lines.findIndex((line) => line.includes("▲"));
+  const captionFor = (lines: string[]) => lines[markerRow(lines) + 1] ?? "";
+  assert.match(captionFor(first), /turn 1/);
+  assert.match(captionFor(last), /turn complete/);
+});
+
+test("the cinema header shows sub-second spans in milliseconds", () => {
+  const beats: CinemaBeat[] = [
+    { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 },
+    { at: 1_400, kind: "tool", label: "tool read_file", intensity: 0.9 },
+  ];
+  const body = stripAnsi(
+    renderDeckFrame(
+      theme as never,
+      100,
+      { ...snapshot, cinema: { beats, turnBase: 0 } },
+      { ...navState, route: "cinema", selectedCinema: 0 },
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    ).join("\n"),
+  );
+  assert.match(body, /2 beats · 400ms/);
+});
+
+test("the cinema caption describes the selected beat when timestamps tie", () => {
+  const beats: CinemaBeat[] = [
+    { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 },
+    { at: 2_000, kind: "tool", label: "tool grep_pattern", intensity: 0.7 },
+  ];
+  const lines = renderDeckFrame(
+    theme as never,
+    100,
+    { ...snapshot, cinema: { beats, turnBase: 0 } },
+    {
+      ...navState,
+      route: "cinema",
+      selectedCinema: 0,
+      cinemaAnchorAt: beats[0]!.at,
+      cinemaAnchorBeat: beats[0]!,
+    },
+    DEFAULT_SHORTCUTS,
+    null,
+    5_000,
+  ).map((line) => stripAnsi(line));
+  const marker = lines.findIndex((line) => line.includes("▲"));
+  assert.match(lines[marker + 1] ?? "", /tool read_file/, "the caption follows the highlighted row");
+});
+
+test("an empty cinema says so instead of drawing a lie", () => {
+  const body = stripAnsi(
+    renderDeckFrame(
+      theme as never,
+      100,
+      snapshot,
+      { ...navState, route: "cinema", selectedNav: DECK_ROUTES.indexOf("cinema") },
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    ).join("\n"),
+  );
+  assert.match(body, /No beats yet/);
+  assert.doesNotMatch(body, /LAST BEATS/);
+});
+
+
+test("home keeps every quick key inside the center row budget with live throughput", () => {
+  const lines = renderDeckFrame(
+    theme as never,
+    96,
+    {
+      ...snapshot,
+      tps: { outRate: 42, inRate: 12, spark: [1, 2, 3], ttftMs: 400 },
+    },
+    navState,
+    DEFAULT_SHORTCUTS,
+    null,
+    5000,
+  );
+  const body = stripAnsi(lines.join("\n"));
+  assert.match(body, /idea in editor/);
+  assert.doesNotMatch(body, /more — ↑↓ to scroll/);
+});
+
+test("hearth physics are independent of repaint history for the same deck clock", () => {
+  const live = {
+    ...snapshot,
+    tps: { outRate: 80, inRate: 20, spark: [1, 2, 3], ttftMs: 400 },
+  };
+  const state = { ...navState, route: "hearth" as const };
+  const renderAt = (owner: object, now: number) => renderDeckFrame(
+    theme as never,
+    96,
+    live,
+    state,
+    DEFAULT_SHORTCUTS,
+    null,
+    now,
+    null,
+    true,
+    owner,
+  ).join("\n");
+  const ownerA = {};
+  const ownerB = {};
+  renderAt(ownerA, 1000);
+  renderAt(ownerB, 1000);
+  renderAt(ownerA, 1731);
+  renderAt(ownerA, 2893);
+  assert.equal(renderAt(ownerA, 3000), renderAt(ownerB, 3000));
+});
+
+test("the hearth route burns inside the frame at every width", () => {
+  for (const width of [80, 100, 140]) {
+    const lines = renderDeckFrame(
+      theme as never,
+      width,
+      snapshot,
+      { ...navState, route: "hearth" },
+      DEFAULT_SHORTCUTS,
+      null,
+      5000,
+    );
+    for (const line of lines) {
+      assert.equal(visibleWidth(line), width, `a ${width}-column frame line is ${visibleWidth(line)} wide`);
+    }
+    const text = stripAnsi(lines.join("\n"));
+    assert.match(text, /ACTIVE ROUTE: HEARTH/);
+    assert.match(text, /fire \d+%/);
+  }
+});
+
+test("the hearth keeps its lantern when nothing is burning", () => {
+  const cold = stripAnsi(
+    renderDeckFrame(
+      theme as never,
+      100,
+      { ...snapshot, tps: undefined },
+      { ...navState, route: "hearth" },
+      DEFAULT_SHORTCUTS,
+      null,
+      5000,
+    ).join("\n"),
+  );
+  assert.match(cold, /fire 0%/);
+  assert.match(cold, /[\u2801-\u28ff]/, "the lantern is drawn even at zero throughput");
+  assert.doesNotMatch(cold, /ttft/);
+});
+
+test("the hearth is a live route: it leases frames while it is open", async () => {
+  const { routeIsLive } = await import("../src/extension/ui/deck/anim.ts");
+  assert.equal(routeIsLive("hearth"), true, "the fire has to be able to move");
+  assert.equal(routeIsLive("home"), false);
 });

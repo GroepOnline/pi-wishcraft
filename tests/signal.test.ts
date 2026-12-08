@@ -61,6 +61,29 @@ const TEST_SIGNAL_SPEC: SignalSpec = {
   animation: "ember-relay",
 };
 
+test("spinner styles follow event ticks; text and ASCII keep the activity readable", () => {
+  const signal = createSignalRuntime(0);
+  Object.assign(signal, { active: true, event: "streaming", activity: "editing" });
+  for (const indicator of ["braille", "orbit"] as const) {
+    signal.tick = 0;
+    const frame = () => stripAnsi(renderActivity(signal, { ...TEST_SIGNAL_SPEC, indicator }));
+    const first = frame();
+    signal.tick++;
+    assert.notEqual(frame(), first);
+    assert.match(frame(), / editing$/);
+    assert.equal(stripAnsi(renderActivity(signal, { ...TEST_SIGNAL_SPEC, indicator }, true)), "/ editing");
+  }
+  assert.equal(renderActivity(signal, { ...TEST_SIGNAL_SPEC, indicator: "text" }), "editing");
+});
+
+test("text mode shows only the ready label while idle", () => {
+  const signal = createSignalRuntime(0);
+  signal.idleAnimated = true;
+  const spec = { ...TEST_SIGNAL_SPEC, indicator: "text" } satisfies SignalSpec;
+  assert.equal(renderActivity(signal, spec), "ready");
+  assert.equal(renderActivity(signal, spec, true), "ready");
+});
+
 function activityRail(
   signal: ReturnType<typeof createSignalRuntime>,
   ascii: boolean,
@@ -293,13 +316,11 @@ test("ASCII idle remains a static marker even when ambient animation is active",
   signal.idleAnimated = true;
 
   signal.tick = 0;
-  const first = activityRail(signal, true, 120);
+  const first = stripAnsi(renderActivity(signal, TEST_SIGNAL_SPEC, true, 120));
   signal.tick = 48;
-  const later = activityRail(signal, true, 120);
+  const later = stripAnsi(renderActivity(signal, TEST_SIGNAL_SPEC, true, 120));
 
-  // Compact idle marker (see the rail-width note in motion-rail.ts): the point
-  // of this test is that it stays static, not how wide it is.
-  assert.equal(first, "---.--");
+  assert.equal(first, ". ready");
   assert.equal(later, first);
 });
 

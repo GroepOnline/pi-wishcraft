@@ -8,6 +8,10 @@ import { createDeckComponent } from "../src/extension/ui/deck/component.ts";
 import { deckFooter } from "../src/extension/ui/deck/render.ts";
 import type { DeckNavState } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
+import { stripAnsi } from "../src/tools/text.ts";
+import { MotionScheduler } from "../src/motion/scheduler.ts";
+import { DEFAULT_MOTION_POLICY, type MotionPolicy } from "../src/motion/types.ts";
 
 const DOWN = "[B";
 const UP = "[A";
@@ -18,9 +22,30 @@ const TAB = "	";
 const theme = {
   fg: (_color: string, text: string) => text,
   bold: (text: string) => text,
+  inverse: (text: string) => text,
 };
 
-function makeHarness(initialRoute: any) {
+/** Two recorded beats: enough for the cinema cursor to walk and clamp. */
+function cinemaFixture() {
+  let cinema = createCinemaBuffer();
+  cinema = recordBeat(cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  cinema = recordBeat(cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  return cinema;
+}
+
+/** The caption line directly under the band's playhead marker. */
+function caption(body: string): string {
+  const lines = stripAnsi(body).split("\n");
+  const marker = lines.findIndex((line) => line.includes("▲"));
+  return marker >= 0 ? (lines[marker + 1] ?? "") : "";
+}
+
+function makeHarness(
+  initialRoute: DeckNavState["route"],
+  motionPolicy = DEFAULT_MOTION_POLICY,
+  motionScheduler?: MotionScheduler,
+  cinema = cinemaFixture(),
+) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
   mkdirSync(join(cwd, ".pi", "skills", "demo"), { recursive: true });
   writeFileSync(
@@ -40,19 +65,55 @@ function makeHarness(initialRoute: any) {
       list: () => [],
     },
     signal: { activity: "ready", motionId: "ember-relay" },
+    cinema,
     powerlineCompacting: false,
     shellSession: null,
     bashModeActive: false,
     lastUserPrompt: null,
-    motionPolicy: { level: "full" },
+    motionPolicy,
+    motionScheduler,
   };
   let closed = false;
   const component = createDeckComponent(rt, ctx, initialRoute, theme as never, () => {
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
-  return { component, frame, closed: () => closed };
+  return { component, frame, rt, notifications, closed: () => closed };
 }
+
+test("Deck opens and navigates settled without leasing frames when panel motion is disabled", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint in this harness */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policies: MotionPolicy[] = [
+    { ...DEFAULT_MOTION_POLICY, level: "off" },
+    { ...DEFAULT_MOTION_POLICY, screenReader: true },
+    { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles, state: false } },
+  ];
+  for (const policy of policies) {
+    const h = makeHarness("hearth", policy, scheduler);
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    h.component.handleInput(DOWN);
+    assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
+    assert.equal(subscribe.mock.callCount(), 0);
+    assert.equal(scheduler.running, false);
+    h.component.dispose();
+  }
+
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    assert.equal(scheduler.activeCount, 2, "enabled live route leases live and opening-gesture frames");
+    h.component.handleInput(LEFT);
+    assert.equal(scheduler.activeCount, 2, "input keeps one gesture lease beside the live lease");
+    assert.doesNotMatch(h.frame(), /ACTIVE ROUTE: HEARTH/, "entrance starts animated");
+    policy.screenReader = true;
+    assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
+    assert.equal(scheduler.activeCount, 0, "disabling motion releases existing leases");
+  } finally {
+    h.component.dispose();
+  }
+});
 
 /** Preset name the → cursor sits on. The list windows around the cursor, so
  *  a fixed row index would go stale as soon as it scrolls. */
@@ -69,6 +130,8 @@ function appearanceCursorName(body: string): string {
 test("↓ on home walks the nav routes (never sideways)", () => {
   const h = makeHarness("home");
   assert.match(h.frame(), /ACTIVE ROUTE: HOME/);
+  h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: HEARTH/);
   h.component.handleInput(DOWN);
   assert.match(h.frame(), /ACTIVE ROUTE: SIGNAL/);
   h.component.handleInput(DOWN);
@@ -110,7 +173,8 @@ test("tab also focuses nav; footer advertises the focus model", () => {
 
 test("↓ walking nav never hands focus to a route list", () => {
   const h = makeHarness("home");
-  h.component.handleInput(DOWN); // home -> signal
+  h.component.handleInput(DOWN); // home -> hearth
+  h.component.handleInput(DOWN); // hearth -> signal
   h.component.handleInput(DOWN); // signal -> skills
   // The skills list must not steal ↓ from the nav walk: the route cursor
   // keeps going DOWN the left column instead of jumping into the center.
@@ -161,4 +225,108 @@ test("stale cursor after narrowing clamps instead of sticking", () => {
     appearanceCursorName(h.frame()),
     STRUCTURAL_PRESET_NAMES[STRUCTURAL_PRESET_NAMES.length - 2],
   );
+});
+
+test("cinema parks on the live edge; ↑↓ scrubs and clamps without recording", () => {
+  const h = makeHarness("cinema");
+  assert.match(caption(h.frame()), /tool read_file/, "the playhead opens on the newest beat");
+  const before = h.rt.cinema.beats.length;
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ walks the reel back one beat");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/, "↑ clamps at the oldest beat");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ walks the reel forward");
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /tool read_file/, "t returns to the live edge");
+  h.component.handleInput(DOWN);
+  assert.match(caption(h.frame()), /tool read_file/, "↓ clamps at the live edge");
+  assert.equal(h.rt.cinema.beats.length, before, "scrubbing never writes the reel");
+});
+
+test("a beat inserted before the cursor keeps the selected beat selected", () => {
+  const h = makeHarness("cinema");
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /turn 1/);
+  // A late event lands chronologically before the selected beat; the cursor is
+  // anchored by timestamp, so it must still describe turn 1, not the new beat.
+  h.rt.cinema = recordBeat(h.rt.cinema, {
+    at: 500,
+    kind: "stream",
+    label: "streaming burst",
+    intensity: 0.55,
+  });
+  assert.match(caption(h.frame()), /turn 1/);
+});
+
+
+test("an empty cinema keeps ↑↓ in the center and follows the first live beats", () => {
+  const h = makeHarness("cinema", DEFAULT_MOTION_POLICY, undefined, createCinemaBuffer());
+  h.component.handleInput(DOWN);
+  assert.match(h.frame(), /ACTIVE ROUTE: CINEMA/, "↓ does not fall through to route navigation");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
+  assert.match(caption(h.frame()), /tool read_file/, "the unscrubbed playhead follows the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "stream", label: "next live beat", intensity: 0.5 });
+  assert.match(caption(h.frame()), /next live beat/);
+});
+
+test("reduced motion leases the live Hearth at the reduced cadence", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const h = makeHarness("hearth", { ...DEFAULT_MOTION_POLICY, level: "reduced" }, scheduler);
+  try {
+    h.frame();
+    const live = subscribe.mock.calls.find((call) => call.arguments[0]?.id === "deck-live");
+    assert.ok(live, "Hearth still gets a live lease");
+    assert.equal(live.arguments[0].frameMs, 333);
+  } finally {
+    h.component.dispose();
+  }
+});
+
+test("skill-name backspace removes a whole astral code point", () => {
+  const h = makeHarness("skills");
+  h.component.handleInput("n");
+  h.component.handleInput("a");
+  h.component.handleInput("😀");
+  h.component.handleInput("\x7f");
+  h.component.handleInput("b");
+  const body = stripAnsi(h.frame());
+  assert.match(body, /ab/);
+  assert.doesNotMatch(body, /a\ud83d/i);
+});
+
+
+test("cinema live edge follows new beats until an explicit scrub anchors it", () => {
+  const h = makeHarness("cinema");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "tool", label: "tool edit", intensity: 0.8 });
+  assert.match(caption(h.frame()), /tool edit/, "opening live follows the newest beat");
+
+  h.component.handleInput(UP);
+  assert.match(caption(h.frame()), /tool read_file/, "explicit scrub anchors the previous beat");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 4_000, kind: "motion", label: "turn complete", intensity: 0.5 });
+  assert.match(caption(h.frame()), /tool read_file/, "the scrubbed beat stays anchored");
+
+  h.component.handleInput("t");
+  assert.match(caption(h.frame()), /turn complete/, "t returns to the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 5_000, kind: "stream", label: "streaming burst", intensity: 0.6 });
+  assert.match(caption(h.frame()), /streaming burst/, "after t the live edge follows again");
+});
+
+test("functional cadence resubscribes a live lease when policy changes", (t) => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    h.frame();
+    policy.level = "functional";
+    h.frame();
+    const liveCalls = subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-live");
+    assert.deepEqual(liveCalls.map((call) => call.arguments[0].frameMs), [50, 333]);
+    assert.equal(scheduler.activeCount, 2, "the stale live lease was released before the replacement");
+  } finally {
+    h.component.dispose();
+  }
 });

@@ -9,15 +9,16 @@ export const SystemWidget: WelcomeWidget = {
     const lines: string[] = [];
 
     const prefix = dim("• ");
-    lines.push(` ${bold(color("accent", tr("welcome.system", "Active Horizon")))}`);
+    lines.push(` ${bold(color("accent", tr("welcome.system", "This session")))}`);
 
     lines.push(
-      ` ${prefix}${tr("welcome.system.model", "Model")}: ${color("model", data.modelName)} (${dim(data.providerName)})`,
+      ` ${color("model", data.modelName)}`,
+      ` ${dim(data.providerName)}`,
     );
 
     if (data.initialContextTokens !== null && data.initialContextTokens > 0) {
       lines.push(
-        ` ${prefix}${color("gitClean", `≈ ${formatTokens(data.initialContextTokens)}`)} ${tr("welcome.system.tokens", "initial prompt tokens")}`,
+        ` ${prefix}${color("gitClean", `≈ ${formatTokens(data.initialContextTokens)}`)} ${tr("welcome.system.tokens", "startup tokens")}`,
       );
     }
 
@@ -25,7 +26,7 @@ export const SystemWidget: WelcomeWidget = {
     const toolsCount = extensions + skills;
     if (toolsCount > 0) {
       lines.push(
-        ` ${prefix}${color("gitClean", `${toolsCount}`)} ${tr("welcome.system.loaded", "skills/extensions loaded")}`,
+        ` ${prefix}${color("gitClean", `${toolsCount}`)} ${tr("welcome.system.loaded", "skills/extensions")}`,
       );
     }
 

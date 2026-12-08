@@ -62,6 +62,13 @@ interface EdgeCell {
  * runs. A route change adds one travelling accent segment: the operator sees
  * the transition without the content moving under the cursor.
  */
+export interface EdgeAurora {
+  /** Per-cell colour for the drawn edge; "" falls back to the flat tone. */
+  code(position: number): string;
+  /** Paint the edge with individual cell colours (colour on, motion allowed). */
+  active: boolean;
+}
+
 export function edgeLine(
   theme: Theme,
   inner: number,
@@ -69,6 +76,7 @@ export function edgeLine(
   sweep: number,
   open: string,
   close: string,
+  aurora?: EdgeAurora,
 ): string {
   const drawn = Math.max(0, Math.min(inner, Math.round(inner * clamp01(entrance))));
   const pad = inner - drawn;
@@ -84,9 +92,12 @@ export function edgeLine(
     }
   }
   const body = cells
-    .map((cell) =>
-      cell.tone === "accent" ? theme.fg("accent", cell.glyph) : theme.fg("borderMuted", cell.glyph),
-    )
+    .map((cell, index) => {
+      if (cell.tone === "accent") return theme.fg("accent", cell.glyph);
+      if (cell.glyph === " " || !aurora?.active) return theme.fg("borderMuted", cell.glyph);
+      const code = aurora.code(index / Math.max(1, inner - 1));
+      return code ? `${code}${cell.glyph}\x1b[39m` : theme.fg("borderMuted", cell.glyph);
+    })
     .join("");
   return `${theme.fg("borderMuted", open)}${body}${theme.fg("borderMuted", close)}`;
 }
@@ -126,6 +137,11 @@ export function deckFooter(state: DeckNavState): string {
         "deck.footer.appearance",
         "↑↓ select base · enter apply · ←/tab nav · → list · / Search · Esc Close",
       );
+    case "cinema":
+      return tr(
+        "deck.footer.cinema",
+        "↑↓ scrub · t live edge · ←/tab nav · → list · Esc Close",
+      );
     case "motion":
       return tr(
         "deck.footer.motion",
@@ -149,7 +165,7 @@ export function deckFooter(state: DeckNavState): string {
     default:
       return tr(
         "deck.footer.default",
-        "/ Search · g h Home · g s Signal · g i Ideas · ? Help · Esc Close",
+        "/ Search · g h Home · g s Signal · g f Hearth · ? Help · Esc Close",
       );
   }
 }

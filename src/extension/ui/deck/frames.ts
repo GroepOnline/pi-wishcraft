@@ -11,13 +11,15 @@
  * ---------------------------------------------------------------------------
  */
 
-import { DECK_LIVE_FRAME_MS, deckFrameMs, routeIsLive } from "./anim.ts";
+import { channelAllowed, effectiveLevel } from "../../../motion/policy.ts";
+import { channelFrameMs } from "../../../motion/scheduler.ts";
+import { deckFrameMs, routeIsLive } from "./anim.ts";
 import type { DeckRoute } from "./types.ts";
 import type { RuntimeState } from "../../core/types.ts";
 
 export interface DeckFrames {
-  /** False when the host has no scheduler: the Deck then renders settled. */
-  canAnimate: boolean;
+  /** Whether the scheduler and current motion policy allow Deck animation. */
+  readonly canAnimate: boolean;
   /** Lease frames for a timed gesture (entrance, sweep, pulse). */
   request(durationMs: number): void;
   /** Keep or drop the slow preview consumer for the current route. */
@@ -28,17 +30,21 @@ export interface DeckFrames {
 
 export function createDeckFrames(rt: RuntimeState): DeckFrames {
   const scheduler = rt.motionScheduler;
-  const canAnimate = typeof scheduler?.subscribe === "function";
+  const canAnimate = () =>
+    typeof scheduler?.subscribe === "function" &&
+    channelAllowed("panelIndicator", rt.motionPolicy);
   let gestureRelease: (() => void) | null = null;
   let liveRelease: (() => void) | null = null;
+  let liveFrameMs: number | null = null;
 
   return {
-    canAnimate,
+    get canAnimate() {
+      return canAnimate();
+    },
     request(durationMs: number): void {
-      if (!canAnimate) return;
       gestureRelease?.();
       gestureRelease = null;
-      if (durationMs <= 0) return;
+      if (!canAnimate() || durationMs <= 0) return;
       gestureRelease = scheduler.subscribe({
         id: "deck-gesture",
         channel: "panelIndicator",
@@ -53,31 +59,37 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
       });
     },
     syncLive(route: DeckRoute): void {
-      if (!canAnimate) return;
-      if (routeIsLive(route)) {
-        if (liveRelease === null) {
-          liveRelease = scheduler.subscribe({
-            id: "deck-live",
-            channel: "panelIndicator",
-            frameMs: deckFrameMs(DECK_LIVE_FRAME_MS),
-            onTick() {
-              // Live previews advance from the wall clock in render().
-            },
-            onDone() {
-              liveRelease = null;
-            },
-          });
-        }
+      if (canAnimate() && routeIsLive(route)) {
+        const frameMs = deckFrameMs(
+          channelFrameMs("panelIndicator", effectiveLevel(rt.motionPolicy)),
+        );
+        if (liveRelease !== null && liveFrameMs === frameMs) return;
+        liveRelease?.();
+        liveRelease = scheduler.subscribe({
+          id: "deck-live",
+          channel: "panelIndicator",
+          frameMs,
+          onTick() {
+            // Live previews advance from the wall clock in render().
+          },
+          onDone() {
+            liveRelease = null;
+            liveFrameMs = null;
+          },
+        });
+        liveFrameMs = frameMs;
         return;
       }
       liveRelease?.();
       liveRelease = null;
+      liveFrameMs = null;
     },
     release(): void {
       gestureRelease?.();
       gestureRelease = null;
       liveRelease?.();
       liveRelease = null;
+      liveFrameMs = null;
     },
   };
 }

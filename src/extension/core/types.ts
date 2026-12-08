@@ -1,4 +1,4 @@
-import type { ReadonlyFooterDataProvider } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, ReadonlyFooterDataProvider } from "@earendil-works/pi-coding-agent";
 
 import type { SessionScope } from "../../core/disposable.ts";
 import type { BashModeSettings } from "../../../bash-mode/types.ts";
@@ -16,6 +16,7 @@ import type { UsageTotals } from "../../usage/usage-store.ts";
 import type { WelcomeDismissScheduler } from "../../welcome/auto-dismiss.ts";
 import type { RenderScheduler } from "../../render/timer.ts";
 import type { MotionPolicy, MotionScheduler } from "../../motion/index.ts";
+import type { CinemaBuffer } from "../../session/cinema.ts";
 import type { SignalRuntime } from "../../signal/controller.ts";
 
 export type ShortcutBinding = string | null;
@@ -56,6 +57,7 @@ export interface RuntimeState {
    */
   sessionScope: SessionScope;
   currentCtx: any;
+  openSettings?: (ctx: ExtensionContext) => Promise<void>;
   footerDataRef: ReadonlyFooterDataProvider | null;
   getThinkingLevelFn: (() => string) | null;
   currentThinkingLevel: string | null;
@@ -143,4 +145,6 @@ export interface RuntimeState {
   motionPolicy: MotionPolicy;
   /** Live Signal event, motion frame, and activity label. */
   signal: SignalRuntime;
+  /** Bounded reel of what this session did, replayed by the Deck's Cinema route. */
+  cinema: CinemaBuffer;
 }

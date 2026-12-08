@@ -283,11 +283,12 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           // while the reveal window is open, continuous while the lantern
           // animates, and released the moment the overlay dismisses.
           const revealStartedAt = Date.now();
-          const scheduler = welcomeMotion || animateArt ? rt.motionScheduler : null;
-          if (typeof scheduler?.subscribe === "function") {
+          const revealClockNeeded = welcomeMotion || animateArt;
+          const scheduler = revealClockNeeded ? rt.motionScheduler : null;
+          if (revealClockNeeded && typeof scheduler?.subscribe === "function") {
             revealRelease = scheduler.subscribe({
               id: "welcome-reveal",
-              channel: "panelIndicator",
+              channel: animateArt ? "ambient" : "panelIndicator",
               frameMs: BOOT_REVEAL_HEARTBEAT_MS,
               // The overlay covers the rail and the RPC mirror: these frames
               // repaint the screen only.
@@ -305,7 +306,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
                 revealRelease = null;
               },
             });
-          } else {
+          } else if (revealClockNeeded) {
             revealTimer = setInterval(() => {
               if (dismissed) {
                 if (revealTimer) clearInterval(revealTimer);

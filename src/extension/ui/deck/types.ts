@@ -5,10 +5,12 @@
  * ---------------------------------------------------------------------------
  */
 
+import type { CinemaBeat, CinemaBuffer } from "../../../session/cinema.ts";
 import type { SkillWizardState } from "../../skills/workbench.ts";
 
 export const DECK_ROUTES = [
   "home",
+  "hearth",
   "signal",
   "skills",
   "ideas",
@@ -18,6 +20,7 @@ export const DECK_ROUTES = [
   "usage",
   "appearance",
   "motion",
+  "cinema",
   "shortcuts",
   "diagnostics",
 ] as const;
@@ -51,6 +54,7 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   contextPercent: number;
   contextTokens: number;
   contextWindow: number;
+  skyPhase?: number;
   signalActivity: string;
   signalMotion: string;
   queueCount: number;
@@ -69,6 +73,8 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   usage: DeckUsageRow;
   /** Live throughput from the shared TPS ring; absent when unmeasured. */
   tps?: DeckTpsRow;
+  /** Session reel the Cinema route replays; empty until the session acts. */
+  cinema: CinemaBuffer;
   ideas: DeckIdeaRow[];
 }
 
@@ -122,6 +128,12 @@ export interface DeckNavState {
   selectedMotion: number;
   selectedSkill: number;
   selectedIdea: number;
+  /** Cursor into the cinema reel's beats; the playhead sits on that beat. */
+  selectedCinema: number;
+  /** Timestamp of the selected beat, so ring inserts cannot re-point the cursor. */
+  cinemaAnchorAt: number | null;
+  /** Disambiguates matching timestamps while the beat retains object identity. A renumbered turn can fall back to its timestamp. */
+  cinemaAnchorBeat?: CinemaBeat | null;
   composerOpen: boolean;
   composerField: number;
   assignEvent: import("../../../motion/types.ts").MotionEvent;

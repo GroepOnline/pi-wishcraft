@@ -7,6 +7,7 @@
  * ---------------------------------------------------------------------------
  */
 
+import { THREADBOUND_INKS, VELLUM_INKS } from "./structural-preset-data.ts";
 import type { ColorScheme } from "./types.ts";
 import { getDefaultColors } from "../theme/theme.ts";
 import { createTokens } from "../theme/tokens/mapping.ts";
@@ -65,9 +66,7 @@ const LANTERNWAKE_TOKENS = createTokens({
 });
 
 const THREADBOUND_TOKENS = createTokens({
-  primary: "#6366f1",
-  secondary: "#818cf8",
-  accent: "#ec4899",
+  ...THREADBOUND_INKS,
   surface: "#18181b",
   surfaceRaised: "#27272a",
   motionHot: "#a855f7",
@@ -110,9 +109,7 @@ const HEXFORGE_TOKENS = createTokens({
 });
 
 const VELLUM_TOKENS = createTokens({
-  primary: "#d97706",
-  secondary: "#b45309",
-  accent: "#a16207",
+  ...VELLUM_INKS,
   surface: "#1a1815",
   surfaceRaised: "#292520",
   motionHot: "#f59e0b",

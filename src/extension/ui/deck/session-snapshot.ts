@@ -93,18 +93,71 @@ export function buildDeckSessionSnapshot(
   const branch = segmentCtx?.git.branch;
   const branchLabel = branch ?? "no branch";
 
+  const usage = deckUsage(segmentCtx?.usageStats);
+
+
+  return {
+    ...staticSnapshot,
+    modelLabel,
+    branchLabel,
+    contextPercent: Math.round(segmentCtx?.contextPercent ?? 0),
+    contextTokens: segmentCtx?.contextTokens ?? 0,
+    contextWindow: segmentCtx?.contextWindow ?? 0,
+    skyPhase: config.deckSky && !rt.motionPolicy.screenReader ? (rt.motionPolicy.level === "full" && !rt.motionPolicy.reducedMotion && !rt.motionPolicy.noColor && !rt.motionPolicy.lowColor ? Math.floor(rt.signal.tick / 2) : 3) : undefined,
+    signalActivity: rt.signal.activity,
+    signalMotion: rt.signal.motionId,
+    cinema: rt.cinema,
+    queueCount: queue.queueCount,
+    ideaCount: queue.ideaCount,
+    shellName: rt.shellSession?.state.shellName ?? null,
+    shellCwd: rt.shellSession?.state.cwd ?? null,
+    shellRunning: rt.shellSession?.state.running ?? false,
+    bashModeActive: rt.bashModeActive,
+    appearanceBase: appearance.base,
+    recentActivity: deckRecentActivity(rt, queue.leadingText),
+    nextIntent: queue.leadingText,
+    motionLevel: config.motionLevel,
+    policySummary: describePolicy(rt.motionPolicy),
+    usage,
+    tps: deckTps(usage),
+    ideas: rt.queueStore
+      .list()
+      .filter((item) => item.intent === "idea")
+      .slice(0, 12)
+      .map((item) => ({
+        id: item.id,
+        text: item.text.slice(0, 64),
+        reviewStatus: item.reviewStatus ?? "idea",
+      })),
+  };
+}
+
+function deckUsage(
+  usageStats: ReturnType<typeof buildSegmentContext>["usageStats"] | undefined,
+): DeckSessionSnapshot["usage"] {
+  return {
+    input: usageStats?.input ?? 0,
+    output: usageStats?.output ?? 0,
+    cacheRead: usageStats?.cacheRead ?? 0,
+    cost: usageStats?.cost ?? 0,
+  };
+}
+
+function deckRecentActivity(rt: RuntimeState, leadingText: string | null | undefined): string[] {
   const recentActivity: string[] = [];
   if (rt.signal.activity && rt.signal.activity !== "ready") {
     recentActivity.push(rt.signal.activity);
   }
-  if (queue.leadingText) {
-    recentActivity.push(queue.leadingText);
+  if (leadingText) {
+    recentActivity.push(leadingText);
   }
   if (rt.lastUserPrompt) {
     recentActivity.push(rt.lastUserPrompt.slice(0, 48));
   }
+  return recentActivity;
+}
 
-  const usageStats = segmentCtx?.usageStats;
+function deckTps(usage: DeckSessionSnapshot["usage"]): DeckSessionSnapshot["tps"] {
   // Same window the status line's TPS segment resolves, so the Deck and the
   // rail read one window. The POWERLINE_TPS override is a display-only value
   // in the segment and is deliberately not applied here.
@@ -116,11 +169,7 @@ export function buildDeckSessionSnapshot(
     const summary = summarizeTpsRing(
       tpsSamples,
       Date.now(),
-      {
-        input: usageStats?.input ?? 0,
-        output: usageStats?.output ?? 0,
-        cacheRead: usageStats?.cacheRead ?? 0,
-      },
+      usage,
       { windowMs: tpsWindowMs },
     );
     if (summary.samples > 0) {
@@ -135,41 +184,5 @@ export function buildDeckSessionSnapshot(
     // The ring is best-effort telemetry; a Deck frame must never fail on it.
   }
 
-  return {
-    ...staticSnapshot,
-    modelLabel,
-    branchLabel,
-    contextPercent: Math.round(segmentCtx?.contextPercent ?? 0),
-    contextTokens: segmentCtx?.contextTokens ?? 0,
-    contextWindow: segmentCtx?.contextWindow ?? 0,
-    signalActivity: rt.signal.activity,
-    signalMotion: rt.signal.motionId,
-    queueCount: queue.queueCount,
-    ideaCount: queue.ideaCount,
-    shellName: rt.shellSession?.state.shellName ?? null,
-    shellCwd: rt.shellSession?.state.cwd ?? null,
-    shellRunning: rt.shellSession?.state.running ?? false,
-    bashModeActive: rt.bashModeActive,
-    appearanceBase: appearance.base,
-    recentActivity: recentActivity.slice(0, 5),
-    nextIntent: queue.leadingText,
-    motionLevel: config.motionLevel,
-    policySummary: describePolicy(rt.motionPolicy),
-    usage: {
-      input: usageStats?.input ?? 0,
-      output: usageStats?.output ?? 0,
-      cacheRead: usageStats?.cacheRead ?? 0,
-      cost: usageStats?.cost ?? 0,
-    },
-    tps,
-    ideas: rt.queueStore
-      .list()
-      .filter((item) => item.intent === "idea")
-      .slice(0, 12)
-      .map((item) => ({
-        id: item.id,
-        text: item.text.slice(0, 64),
-        reviewStatus: item.reviewStatus ?? "idea",
-      })),
-  };
+  return tps;
 }

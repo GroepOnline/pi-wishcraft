@@ -10,6 +10,9 @@
 import type { ChromeSpec, DeckSpec, MotionRef, WishcraftTokens } from "./types.ts";
 import type { MotionEvent } from "../motion/types.ts";
 
+export const THREADBOUND_INKS = { primary: "#a5a7ff", secondary: "#b1a3cf", accent: "#ed91bc" } as const;
+export const VELLUM_INKS = { primary: "#efbc78", secondary: "#ca9979", accent: "#e5c785" } as const;
+
 export function tokens(partial: Partial<WishcraftTokens>): Partial<WishcraftTokens> {
   return partial;
 }

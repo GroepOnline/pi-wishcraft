@@ -5,6 +5,12 @@ import { getContributedDeckRoutes } from "../../contrib/registry.ts";
 
 export const BUILTIN_DECK_ROUTE_DEFS: readonly DeckRouteDef[] = [
   { id: "home", label: "Home", jumpKey: "h", description: "Session overview and next intent" },
+  {
+    id: "hearth",
+    label: "Hearth",
+    jumpKey: "f",
+    description: "A lantern that burns with the session's real throughput",
+  },
   { id: "signal", label: "Signal", jumpKey: "s", description: "Lane layout and live activity" },
   { id: "skills", label: "Skills", jumpKey: "k", description: "Catalog and health diagnostics" },
   { id: "ideas", label: "Ideas", jumpKey: "i", description: "Captured intents and queue" },
@@ -14,6 +20,12 @@ export const BUILTIN_DECK_ROUTE_DEFS: readonly DeckRouteDef[] = [
   { id: "usage", label: "Usage", jumpKey: "u", description: "Context and token metrics" },
   { id: "appearance", label: "Appearance", jumpKey: "a", description: "Presets, palette, and chrome" },
   { id: "motion", label: "Motion", jumpKey: "m", description: "Animation gallery and sensitivity" },
+  {
+    id: "cinema",
+    label: "Cinema",
+    jumpKey: "v",
+    description: "Replay the session so far as a film you can scrub",
+  },
   { id: "shortcuts", label: "Shortcuts", jumpKey: "c", description: "Keyboard navigation reference" },
   { id: "diagnostics", label: "Diagnostics", jumpKey: "d", description: "Environment and capability checks" },
 ];

@@ -32,6 +32,7 @@ import type {
 import { isStructuralPresetName } from "./structural-presets.ts";
 import { isMotionLevel, type MotionLevel } from "../motion/accessibility.ts";
 import { SETTING_DEFAULTS } from "./settings-registry.ts";
+import { SIGNAL_INDICATORS, type SignalIndicator } from "./indicator-values.ts";
 
 export interface PowerlineConfig {
   preset: StatusLinePreset;
@@ -61,6 +62,10 @@ export interface PowerlineConfig {
   segmentLabels: Record<string, string>;
   /** Independently mixable vNext structural appearance layers. */
   appearance: AppearanceMixConfig;
+  /** Paint the Deck meteor sky in unused panel space. */
+  deckSky?: boolean;
+  /** Working-indicator renderer for the Signal rail. */
+  indicator?: SignalIndicator;
   /** Persisted motion sensitivity. Environment can still force off. */
   motionLevel: MotionLevel;
 }
@@ -162,6 +167,8 @@ export function parsePowerlineConfig(
     presets: customPresetDefs,
     segmentLabels: normalizeSegmentLabels(value.segmentLabels),
     appearance: normalizeAppearance(value.appearance),
+    deckSky: value.deckSky === true,
+    indicator: SIGNAL_INDICATORS.includes(value.indicator as SignalIndicator) ? (value.indicator as SignalIndicator) : "rail",
     motionLevel: isMotionLevel(value.motionLevel)
       ? value.motionLevel
       : SETTING_DEFAULTS["powerline.motionLevel"],

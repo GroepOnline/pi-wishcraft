@@ -3,11 +3,11 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 
 import type { getSkillUsage, SkillEntry } from "./skill-registry.ts";
+import { applyOverlayQueryKey } from "../../surfaces/overlay-components.ts";
 import {
   CATEGORY_ORDER,
   DETAIL_ROWS,
   filteredEntries,
-  isPrintable,
   selectedEntry,
   type SkillManagerViewState,
 } from "./skill-manager-utils.ts";
@@ -75,16 +75,12 @@ export function handleSkillManagerInput(
     } else if (matchesKey(data, "enter") || matchesKey(data, "right")) {
       const entry = selectedEntry(state, entries, usage);
       if (entry) actions.openDetail(entry);
-    } else if (
-      isPrintable(data) ||
-      matchesKey(data, "backspace") ||
-      data === "\x15"
-    ) {
-      // typing filters; ctrl+u clears the filter
-      if (data === "\x15") state.query = "";
-      else if (matchesKey(data, "backspace")) state.query = state.query.slice(0, -1);
-      else state.query += data;
-      state.selected = 0;
+    } else {
+      const next = applyOverlayQueryKey(state.query, data);
+      if (next !== null) {
+        state.query = next;
+        state.selected = 0;
+      }
     }
   } else {
     // detail mode

@@ -39,23 +39,25 @@ Unlike cheap TUIs that stack boxes inside boxes with conflicting borders, the De
 
 ## Route Catalog & Deep Links
 
-The Deck has exactly the twelve routes in `DECK_ROUTES`
+The Deck has exactly the fourteen routes in `DECK_ROUTES`
 (`src/extension/ui/deck/types.ts`); the jump key is what `g <key>` matches.
 
 | Route | Jump | Deep Link | Purpose & Main Components |
 | :--- | :--- | :--- | :--- |
 | **`Home`** | `h` | `/wishcraft` / `Alt+P` | Session, context bar, right-now state, next intent, quick keys. |
-| **`Signal`** | `s` | `/signal` | Lane identity, active layout, base + motion, where to change them. |
-| **`Skills`** | `k` | `/skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
-| **`Ideas`** | `i` | `/ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |
-| **`Guardrails`** | `r` | `/guardrails` | Policy state, summary, and the declarative rules by verdict. |
-| **`Shell`** | `l` | `/shell` | Sticky-bash state: running, shell, cwd, and the two entry keys. |
-| **`Ports`** | `p` | `/ports` | Listening sockets from the shared probe cache; `r` re-probes. |
-| **`Usage`** | `u` | `/usage` | Context pressure plus in / out / cache / cost for the session. |
-| **`Appearance`** | `a` | `/appearance` | Structural bases with a live Signal preview before applying. |
-| **`Motion`** | `m` | `/motion` | Motion gallery, event assignment, composer, live strip. |
-| **`Shortcuts`** | `c` | `/shortcuts` | Every powerline binding plus the operator keys. |
-| **`Diagnostics`** | `d` | `/diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
+| **`Hearth`** | `f` | `/wishcraft hearth` | Braille lantern burning with the session's throughput, sparks and edge aurora. |
+| **`Signal`** | `s` | `/wishcraft signal` | Lane identity, active layout, base + motion, where to change them. |
+| **`Skills`** | `k` | `/wishcraft skills` | Skill catalog with health, run counts, insert action, `n` create, `w` wizard. |
+| **`Ideas`** | `i` | `/wishcraft ideas` | Idea queue with review status, `enter` cycles it, `/` filters. |
+| **`Guardrails`** | `r` | `/wishcraft guardrails` | Policy state, summary, and the declarative rules by verdict. |
+| **`Shell`** | `l` | `/wishcraft shell` | Sticky-bash state: running, shell, cwd, and the two entry keys. |
+| **`Ports`** | `p` | `/wishcraft ports` | Listening sockets from the shared probe cache; `r` re-probes. |
+| **`Usage`** | `u` | `/wishcraft usage` | Context pressure plus in / out / cache / cost for the session. |
+| **`Appearance`** | `a` | `/wishcraft appearance` | Structural bases with a live Signal preview before applying. |
+| **`Motion`** | `m` | `/wishcraft motion` | Motion gallery, event assignment, composer, live strip. |
+| **`Cinema`** | `v` | `/wishcraft cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
+| **`Shortcuts`** | `c` | `/wishcraft shortcuts` | Every powerline binding plus the operator keys. |
+| **`Diagnostics`** | `d` | `/wishcraft diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
 
 `/skills doctor` is a command, not a route: it prints the deep skill validation
 that the Skills route summarises as health. Terminal capability and encoding
@@ -69,8 +71,8 @@ Wishcraft combines **Posting-style jump shortcuts** with a fast **fuzzy command 
 
 1. **Global Jump Keys** — `g` then the route's jump key: `g h` Home,
    `g s` Signal, `g k` Skills, `g i` Ideas, `g r` Guardrails, `g l` Shell,
-   `g p` Ports, `g u` Usage, `g a` Appearance, `g m` Motion, `g c` Shortcuts,
-   `g d` Diagnostics.
+   `g f` Hearth, `g p` Ports, `g u` Usage, `g a` Appearance, `g m` Motion,
+   `g v` Cinema, `g c` Shortcuts, `g d` Diagnostics.
 2. **Fuzzy Search Palette (`/`)**:
    - Typing `/` anywhere in the Deck opens the instant search bar.
    - Matches routes, config keys, actions, and skills with real-time highlighted filtering.

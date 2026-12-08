@@ -12,6 +12,7 @@ import { createRenderScheduler } from "../../render/timer.ts";
 import { MotionScheduler, policyFromEnvironment } from "../../motion/index.ts";
 import { createPowerlinePaint } from "../../motion/paint.ts";
 import { createSignalRuntime } from "../../signal/controller.ts";
+import { createCinemaBuffer } from "../../session/cinema.ts";
 import { resolveShortcutConfig, parseBashModeSettings } from "./shortcuts-config.ts";
 import {
   EDITOR_STATUS_DEFER_MS,
@@ -167,6 +168,7 @@ export function createRuntimeState(
     bashModeSettings,
     motionPolicy: policyFromEnvironment(process.env, config.motionLevel),
     signal: createSignalRuntime(),
+    cinema: createCinemaBuffer(),
   } as RuntimeState;
 
   rt.welcomeDismissScheduler = createWelcomeDismissScheduler({
@@ -197,6 +199,7 @@ export function createRuntimeState(
   // repaints at the authored cadence; the RPC mirror follows at ~10 Hz, with a
   // trailing push so a finite gesture still ends on its final frame instead of
   // freezing the mirror wherever the throttle happened to cut it off.
+  let motionWidgetScope: SessionScope | undefined;
   let lastMotionWidgetPush = 0;
   let motionWidgetTimer: ReturnType<typeof setTimeout> | null = null;
   const pushMotionWidget = (): void => {
@@ -204,8 +207,23 @@ export function createRuntimeState(
     rt.rpcWidgetRefresh?.();
   };
   const queueMotionWidgetPush = (now: number): void => {
+    const scope = rt.sessionScope;
+    if (scope.isClosed) return;
+    if (motionWidgetScope !== scope) {
+      motionWidgetScope = scope;
+      scope.track("motion-widget-refresh", () => {
+        if (motionWidgetTimer !== null) clearTimeout(motionWidgetTimer);
+        motionWidgetTimer = null;
+        lastMotionWidgetPush = 0;
+        motionWidgetScope = undefined;
+      });
+    }
     const wait = MOTION_WIDGET_PUSH_MS - (now - lastMotionWidgetPush);
     if (wait <= 0) {
+      if (motionWidgetTimer !== null) {
+        clearTimeout(motionWidgetTimer);
+        motionWidgetTimer = null;
+      }
       pushMotionWidget();
       return;
     }

@@ -7,22 +7,25 @@
  *     truecolor pixel art from lantern-art.ts, rendered with half-blocks.
  *   - "balloon" — a wish-balloon (wensballon): a hand-drawn hot-air balloon.
  *   - "normal"  — the classic pi mark.
+ *   - "meteor"  — a shooting star crossing a sparse night sky.
  *
  * `renderWelcomeArt` returns coloured, centred lines ready to drop into the
- * welcome box. The lantern can flicker when `animate` is on.
+ * welcome box. The lantern and meteor can move when `animate` is on.
  * ---------------------------------------------------------------------------
  */
 
-import { ansi } from "../theme/colors.ts";
+import { meteorRow } from "../motion/meteor.ts";
+import { ansi, colorEnabled } from "../theme/colors.ts";
 import { centerText } from "./layout.ts";
 import { renderLantern, LANTERN_WIDTH } from "./lantern.ts";
 
-export type WelcomeArtTheme = "lantern" | "balloon" | "normal";
+export type WelcomeArtTheme = "lantern" | "balloon" | "normal" | "meteor";
 
 export const WELCOME_ART_THEMES: readonly WelcomeArtTheme[] = [
   "lantern",
   "balloon",
   "normal",
+  "meteor",
 ];
 
 export const DEFAULT_WELCOME_ART: WelcomeArtTheme = "lantern";
@@ -35,9 +38,9 @@ export function normalizeWelcomeArt(value: unknown): WelcomeArtTheme {
 }
 
 export interface WelcomeArtOptions {
-  /** Time source for the lantern flicker; Date.now() is fine. */
+  /** Time source for animation; Date.now() is fine. */
   now?: number;
-  /** Animate the lantern flame (lantern theme only). */
+  /** Animate the lantern flame or shooting star. */
   animate?: boolean;
 }
 
@@ -59,6 +62,17 @@ const PI_GRADIENT = [
   "\x1b[38;5;99m",
   "\x1b[38;5;75m",
   "\x1b[38;5;51m",
+];
+
+const METEOR_HEIGHT = 8;
+// Match the pi gradient in truecolor so the boot reveal can dim it.
+const METEOR_GRADIENT = [
+  ansi.getFgAnsi(255, 0, 175),
+  ansi.getFgAnsi(215, 95, 255),
+  ansi.getFgAnsi(175, 95, 255),
+  ansi.getFgAnsi(135, 95, 255),
+  ansi.getFgAnsi(95, 175, 255),
+  ansi.getFgAnsi(0, 255, 255),
 ];
 
 // --- Balloon: a wish-balloon (wensballon), warm→gold vertical gradient ------
@@ -125,6 +139,18 @@ export function renderWelcomeArt(
   width: number,
   opts: WelcomeArtOptions = {},
 ): string[] {
+  if (theme === "meteor") {
+    const color = colorEnabled();
+    const phase = color && opts.animate ? Math.floor((opts.now ?? 0) / 160) : 3;
+    return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
+      const line = meteorRow(width, row, phase, METEOR_HEIGHT);
+      return color ? rowColor(line, row, METEOR_GRADIENT) : line;
+    });
+  }
+  if (!colorEnabled()) {
+    const art = theme === "balloon" ? BALLOON_ART : PI_LOGO;
+    return art.map(line => centerText(line, width));
+  }
   if (theme === "lantern") {
     const lantern = renderLantern(
       { now: opts.now ?? 0, still: !opts.animate },

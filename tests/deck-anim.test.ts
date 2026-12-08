@@ -18,6 +18,7 @@ import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { localizedRouteDefs } from "../src/extension/ui/deck/routes.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { createCinemaBuffer } from "../src/session/cinema.ts";
 import type { DeckAnimFrame } from "../src/extension/ui/deck/anim.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
 
@@ -51,6 +52,7 @@ const snapshot: DeckSessionSnapshot = {
   nextIntent: null,
   motionLevel: "full",
   policySummary: "motion full",
+  cinema: createCinemaBuffer(),
   usage: { input: 0, output: 0, cacheRead: 0, cost: 0 },
   tps: { outRate: 12, inRate: 900, spark: [0, 0.4, 0.8, 1, 0.6], ttftMs: 380 },
   skills: [],
@@ -69,6 +71,8 @@ function navState(route: DeckNavState["route"]): DeckNavState {
     selectedMotion: 0,
     selectedSkill: 0,
     selectedIdea: 0,
+    selectedCinema: 0,
+    cinemaAnchorAt: null,
     composerOpen: false,
     composerField: 0,
     assignEvent: "streaming",

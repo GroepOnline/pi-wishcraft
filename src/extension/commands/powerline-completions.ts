@@ -27,6 +27,10 @@ export const POWERLINE_SUBCOMMANDS: ReadonlyArray<{
     value: "menu",
     description: "Open Navigate / Configure / Status",
   },
+  {
+    value: "pulse",
+    description: "Preview a success, warning, or error pulse",
+  },
 ];
 
 const PLACEMENT_DESCRIPTIONS: Record<(typeof POWERLINE_PLACEMENT_VALUES)[number], string> = {
@@ -59,15 +63,29 @@ function tokenizeArgs(argumentPrefix: string): {
   };
 }
 
-function placementCompletions(valuePrefix: string): AutocompleteItem[] {
-  return POWERLINE_PLACEMENT_VALUES.filter((value) =>
-    startsWithPrefix(value, valuePrefix),
-  ).map((value) => ({
-    value: `placement ${value}`,
+function valueCompletions(
+  command: string,
+  values: readonly string[],
+  descriptions: Record<string, string>,
+  valuePrefix: string,
+): AutocompleteItem[] {
+  return values.filter((value) => startsWithPrefix(value, valuePrefix)).map((value) => ({
+    value: `${command} ${value}`,
     label: value,
-    description: PLACEMENT_DESCRIPTIONS[value],
+    description: descriptions[value],
   }));
 }
+
+function placementCompletions(valuePrefix: string): AutocompleteItem[] {
+  return valueCompletions("placement", POWERLINE_PLACEMENT_VALUES, PLACEMENT_DESCRIPTIONS, valuePrefix);
+}
+
+const PULSE_EVENTS = ["success", "warning", "error"] as const;
+const PULSE_DESCRIPTIONS: Record<string, string> = {
+  success: "Preview a successful completion pulse",
+  warning: "Preview a warning pulse",
+  error: "Preview an error pulse",
+};
 
 export function getPowerlineArgumentCompletions(
   argumentPrefix: string,
@@ -82,13 +100,15 @@ export function getPowerlineArgumentCompletions(
   }
 
   const completingSecond =
-    first.toLowerCase() === "placement" &&
+    (first.toLowerCase() === "placement" || first.toLowerCase() === "pulse") &&
     ((tokens.length === 1 && lastComplete) ||
       (tokens.length === 2 && !lastComplete));
 
   if (completingSecond) {
     const valuePrefix = tokens.length > 1 ? tokens[1] : "";
-    const items = placementCompletions(valuePrefix);
+    const items = first.toLowerCase() === "placement"
+      ? placementCompletions(valuePrefix)
+      : valueCompletions("pulse", PULSE_EVENTS, PULSE_DESCRIPTIONS, valuePrefix);
     return items.length > 0 ? items : null;
   }
 

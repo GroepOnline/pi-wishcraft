@@ -1,11 +1,10 @@
 import type { Component } from "@earendil-works/pi-tui";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { centerText, getBoxLayout } from "./layout.ts";
+import { getBoxLayout } from "./layout.ts";
 import { dim, renderWelcomeBox } from "./renderer.ts";
-import { fgOnly } from "../theme/colors.ts";
 import type { WelcomeData } from "./types.ts";
 import type { LoadedCounts, RecentSession } from "./types.ts";
-import { renderWelcomeArtWithReveal, BOOT_REVEAL_MS, revealElapsedForArt } from "./banner.ts";
+import { renderWelcomeArtWithReveal, revealElapsedForArt } from "./banner.ts";
 import { tr } from "../i18n/index.ts";
 import type { WelcomeArtTheme } from "./welcome-art.ts";
 import { quickLaunchItems } from "./quick-launch.ts";
@@ -241,20 +240,7 @@ export class WelcomeComponent implements Component {
     const elapsed = now - this.mountedAt;
     const revealElapsed = revealElapsedForArt(elapsed, this.data.animateArt === true);
     if (revealElapsed === undefined) return undefined;
-    const frames = renderWelcomeArtWithReveal(
-      this.data.art ?? "lantern",
-      termWidth,
-      this.data.animateArt === true || revealElapsed < BOOT_REVEAL_MS,
-      revealElapsed,
-      now,
-    );
-    const boxLayout = getBoxLayout(termWidth);
-    if (!boxLayout) return undefined;
-    return [
-      ...frames,
-      "",
-      centerText(fgOnly("model", this.data.modelName), boxLayout.leftCol),
-      centerText(dim(this.data.providerName), boxLayout.leftCol),
-    ];
+    const layout = getBoxLayout(termWidth);
+    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now) || undefined;
   }
 }

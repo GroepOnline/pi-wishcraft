@@ -54,6 +54,7 @@ import { drivePhase } from "../motion/drive.ts";
 import type { MotionDef } from "../motion/types.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
 import type { SignalSpec } from "../config/types.ts";
+import { getFgAnsiCode } from "../theme/colors.ts";
 
 /** Undulation period of the wake ripple, in milliseconds. */
 const WAKE_RIPPLE_MS = 1250;
@@ -97,6 +98,19 @@ export function renderActivity(
   now = Date.now(),
 ): string {
   const label = runtime.activity || "ready";
+  if (spec.indicator === "text") return label;
+  if (!runtime.active || runtime.event === "idle") {
+    const compactIdle = ascii || spec.indicator === "orbit" || spec.indicator === "braille";
+    if (compactIdle) {
+      const dim = getFgAnsiCode("sep");
+      const mark = ascii
+        ? "."
+        : runtime.idleAnimated
+          ? ["◌", "○", "◦", "○"][Math.floor(runtime.tick / 12) % 4]
+          : "◦";
+      return paint(`${mark} ${label}`, dim);
+    }
+  }
   const track = ascii ? "-" : "─";
   // A footer rail is state indication, not a hero animation. Keep it readable
   // on wide terminals and leave enough room for actual operational segments.
@@ -107,6 +121,15 @@ export function renderActivity(
   const def = getMotion(runtime.motionId);
   const direction = def?.generator?.direction === "reverse" ? "reverse" : "forward";
   const ease = def?.generator?.ease ?? "linear";
+  if (spec.indicator === "orbit" || spec.indicator === "braille") {
+    const frames = ascii
+      ? "|/-\\"
+      : spec.indicator === "orbit"
+        ? "◐◓◑◒"
+        : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+    const hot = getFgAnsiCode("accent");
+    return paint(frames[runtime.tick % frames.length]! + " " + label, hot);
+  }
   const intervalMs = effectiveIntervalMs({
     channel: runtime.active ? "signal" : "ambient",
     preview: false,
@@ -124,6 +147,22 @@ export function renderActivity(
   const palette = createRailPalette({ trailDepth, ascii, punch, lantern, now });
 
   const headFallback = ascii ? "o" : "●";
+  const rail = renderRailBody(runtime, ascii, {
+    phase, width: railWidth, direction, ease, trailDepth,
+    intervalMs, def, palette, headFallback, track,
+  });
+
+  const edge = runtime.active ? palette.hot : palette.dim;
+  const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
+  const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
+  return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? palette.hot : palette.dim)}`;
+}
+
+function renderRailBody(
+  runtime: SignalRuntime, ascii: boolean, options: FlowRailOptions,
+): string {
+  const { phase, width: railWidth, direction, ease, trailDepth,
+    intervalMs, def, palette, headFallback, track } = options;
   // ASCII has no gradient to carry the falloff, so glyph tiers do. The
   // truecolor path keeps the motion's own frame glyph on the head and paints
   // the wake as a braille curve.
@@ -172,10 +211,7 @@ export function renderActivity(
     });
   }
 
-  const edge = runtime.active ? palette.hot : palette.dim;
-  const left = `${spec.caps.leftOpen ?? ""}${spec.separators.left}`;
-  const right = `${spec.separators.right}${spec.caps.leftClose ?? ""}`;
-  return `${paint(left, edge)}${rail}${paint(right, edge)} ${paint(label, runtime.active ? palette.hot : palette.dim)}`;
+  return rail;
 }
 
 interface FlowRailOptions {
