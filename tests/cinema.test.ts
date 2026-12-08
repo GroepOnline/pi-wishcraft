@@ -323,3 +323,32 @@ test("agent_end records the idle boundary after success", async () => {
   const labels = rt.cinema.beats.map((entry) => entry.label);
   assert.deepEqual(labels.slice(-2), ["turn complete", "idle"], "success then the settle boundary");
 });
+
+test("an unanchored cinema cursor follows the live edge as beats arrive", () => {
+  let buffer = createCinemaBuffer();
+  buffer = recordBeat(buffer, beat(1_000, 0.5, "first"));
+  assert.equal(locateBeat(buffer, 0, null), 0);
+  buffer = recordBeat(buffer, beat(2_000, 0.5, "newest"));
+  assert.equal(locateBeat(buffer, 0, null), 1);
+  assert.equal(buffer.beats[locateBeat(buffer, 0, null)]?.label, "newest");
+});
+
+test("locateBeat uses object identity when equal timestamps overlap", () => {
+  const selected: CinemaBeat = { at: 1_000, kind: "tool", label: "selected", intensity: 0.5 };
+  const overlapping: CinemaBeat = { at: 1_000, kind: "tool", label: "overlapping", intensity: 0.5 };
+  const buffer: ReturnType<typeof createCinemaBuffer> = {
+    beats: [selected, overlapping],
+    turnBase: 0,
+  };
+  assert.equal(locateBeat(buffer, 1, 1_000), 1, "timestamp alone still prefers the stale position");
+  assert.equal(locateBeat(buffer, 1, 1_000, selected), 0, "identity keeps the selected beat");
+});
+
+test("locateBeat recovers to the first later beat after eviction", () => {
+  const buffer: ReturnType<typeof createCinemaBuffer> = {
+    beats: [beat(3), beat(4), beat(5)],
+    turnBase: 0,
+  };
+  assert.equal(locateBeat(buffer, 1, 2), 0);
+  assert.equal(buffer.beats[locateBeat(buffer, 1, 2)]?.at, 3);
+});

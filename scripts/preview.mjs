@@ -14,6 +14,7 @@
  *   bun run preview -- --fps=60     # hotter reels
  *   WISHCRAFT_PREVIEW_PORT=43147 bun run preview
  */
+import { ansiToHtml } from "./preview-ansi.mjs";
 import http from "node:http";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
@@ -147,51 +148,6 @@ function previewTheme(baseName) {
 }
 
 /** xterm-256 code → rgb triple, so 256-colour chrome renders faithfully. */
-function ansi256(code) {
-  if (code >= 232) {
-    const v = 8 + (code - 232) * 10;
-    return [v, v, v];
-  }
-  if (code >= 16) {
-    const c = code - 16;
-    const step = [0, 95, 135, 175, 215, 255];
-    return [step[Math.floor(c / 36)], step[Math.floor((c % 36) / 6)], step[c % 6]];
-  }
-  return [200, 200, 200];
-}
-
-/** ANSI SGR → spans, so the browser shows what the terminal shows. */
-function ansiToHtml(text) {
-  const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  let html = "";
-  let open = 0;
-  for (const part of text.split(/(\x1b\[[0-9;]*m)/)) {
-    if (!part) continue;
-    if (part.startsWith("\x1b[")) {
-      const codes = part.slice(2, -1).split(";").filter(Boolean).map(Number);
-      if (codes.includes(0) || codes.includes(22) || codes.includes(27) || codes.includes(39)) {
-        html += "</span>".repeat(open);
-        open = 0;
-      } else {
-        const triple =
-          codes[0] === 38 && codes[1] === 2
-            ? [codes[2], codes[3], codes[4]]
-            : codes[0] === 38 && codes[1] === 5
-              ? ansi256(codes[2])
-              : null;
-        const rgb = triple ? `color:rgb(${triple[0]},${triple[1]},${triple[2]})` : "";
-        const weight = codes[0] === 1 ? "font-weight:600" : "";
-        const inverse = codes[0] === 7 ? "background:currentColor;filter:invert(1)" : "";
-        html += `<span style="${rgb};${weight};${inverse}">`;
-        open += 1;
-      }
-    } else {
-      html += escape(part);
-    }
-  }
-  return html + "</span>".repeat(open);
-}
-
 function segmentContext(preset, theme) {
   return {
     model: { id: "gpt-5.6", name: "GPT-5.6", reasoning: true, contextWindow: 200000 },
@@ -314,12 +270,12 @@ const CINEMA_BEATS = [
   { at: 5900, kind: "motion", label: "compacting", intensity: 0.75 },
 ];
 
-function cinemaFrame(t, theme, durationMs) {
-  // Map the reel's whole runtime onto the ten beats, so the last frame reaches
-  // the live edge instead of stopping mid-tape at a shorter 620ms stride.
+function cinemaFrame(t, theme, spanMs, deckWidth = DECK_WIDTH) {
+  // Map the generated frame span onto the beats; the final generated frame is
+  // the live edge rather than an unreachable one-frame remainder.
   const index = Math.min(
     CINEMA_BEATS.length - 1,
-    Math.floor((t / durationMs) * CINEMA_BEATS.length),
+    spanMs <= 0 ? 0 : Math.floor((t / spanMs) * CINEMA_BEATS.length),
   );
   const beats = CINEMA_BEATS.map((beat) => ({ ...beat, at: CINEMA_EPOCH + beat.at }));
   const state = {
@@ -330,7 +286,7 @@ function cinemaFrame(t, theme, durationMs) {
     cinemaAnchorAt: beats[index].at,
   };
   const live = { ...snapshot, cinema: { beats, turnBase: 0 } };
-  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+  return renderDeckFrame(theme, deckWidth, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
 }
 
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
@@ -407,7 +363,7 @@ function buildReels({ fps, seconds, baseName, width = DECK_WIDTH }) {
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme, deckWidth)));
   const cinema = [];
-  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000, deckWidth)));
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, (count - 1) * step, deckWidth)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme, deckWidth)) }));
   return {
     fps,
@@ -462,10 +418,11 @@ function htmlPage(reels) {
   }
   button[aria-selected="true"] { border-color: #f59e0b; color: #fde68a; }
   .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; color: #64748b; }
-  .screen { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: hidden; }
+  .screen, .card { --screen-bg: #0f172a; --screen-fg: #cbd5e1; color: var(--screen-fg); }
+  .screen { background: var(--screen-bg); border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: hidden; }
   pre { margin: 0; white-space: pre; line-height: 1.2; font-size: 12.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 12px; }
-  .card { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: hidden; }
+  .card { background: var(--screen-bg); border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: hidden; }
   .terminal-fit { position: relative; overflow: visible; }
   .terminal-fit pre { transform-origin: top left; display: inline-block; }
   .card h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #64748b; margin: 0 0 6px; }

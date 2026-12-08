@@ -160,7 +160,12 @@ export function cinemaLines(
     return lines;
   }
 
-  const cursor = locateBeat(snapshot.cinema, state.selectedCinema, state.cinemaAnchorAt);
+  const cursor = locateBeat(
+    snapshot.cinema,
+    state.selectedCinema,
+    state.cinemaAnchorAt,
+    state.cinemaAnchorBeat ?? null,
+  );
   const first = beats[0]!;
   const last = beats[beats.length - 1]!;
   const from = first.at;

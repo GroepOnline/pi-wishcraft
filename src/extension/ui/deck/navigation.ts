@@ -42,9 +42,10 @@ export interface NavStore {
 export function cinemaLiveEdge(cinema: CinemaBuffer): {
   selectedCinema: number;
   cinemaAnchorAt: number | null;
+  cinemaAnchorBeat: CinemaBuffer["beats"][number] | null;
 } {
   const index = Math.max(0, cinema.beats.length - 1);
-  return { selectedCinema: index, cinemaAnchorAt: cinema.beats[index]?.at ?? null };
+  return { selectedCinema: index, cinemaAnchorAt: null, cinemaAnchorBeat: null };
 }
 
 export function appearanceIndex(base: string): number {
@@ -68,6 +69,7 @@ export function createDeckNavState(
     selectedIdea: 0,
     selectedCinema: 0,
     cinemaAnchorAt: null,
+    cinemaAnchorBeat: null,
     composerOpen: false,
     composerField: 0,
     assignEvent: "streaming",
@@ -117,9 +119,11 @@ export function handleList(
  */
 export function handleCinema(store: NavStore, data: string, cinema: CinemaBuffer): boolean {
   const beats = cinema.beats;
-  if (beats.length === 0) return false;
   const state = store.get();
-  const cursor = locateBeat(cinema, state.selectedCinema, state.cinemaAnchorAt);
+  if (beats.length === 0) {
+    return !state.navMode && (matchesKey(data, "up") || matchesKey(data, "down") || data === "t");
+  }
+  const cursor = locateBeat(cinema, state.selectedCinema, state.cinemaAnchorAt, state.cinemaAnchorBeat ?? null);
   if (!state.navMode) {
     let next: number | null = null;
     if (matchesKey(data, "up")) next = Math.max(0, cursor - 1);
@@ -129,6 +133,7 @@ export function handleCinema(store: NavStore, data: string, cinema: CinemaBuffer
         ...state,
         selectedCinema: next,
         cinemaAnchorAt: beats[next]?.at ?? null,
+        cinemaAnchorBeat: beats[next] ?? null,
       });
       return true;
     }

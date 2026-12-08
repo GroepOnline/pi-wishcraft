@@ -147,11 +147,18 @@ export function locateBeat(
   buffer: CinemaBuffer,
   preferred: number,
   at: number | null,
+  anchorBeat: CinemaBeat | null = null,
 ): number {
   const beats = buffer.beats;
   if (beats.length === 0) return 0;
   const fallback = Math.min(Math.max(0, preferred), beats.length - 1);
-  if (at === null) return fallback;
+  if (anchorBeat !== null) {
+    const byIdentity = beats.indexOf(anchorBeat);
+    if (byIdentity >= 0) return byIdentity;
+  }
+  // No anchor means the playhead is still following the live edge. This matters
+  // when Cinema opened before the first beat: position zero is not a scrub.
+  if (at === null) return beats.length - 1;
   let exact = -1;
   let distance = Number.POSITIVE_INFINITY;
   for (let index = 0; index < beats.length; index++) {
@@ -163,10 +170,23 @@ export function locateBeat(
     }
   }
   if (exact >= 0) return exact;
-  // The anchored beat was evicted: hold the nearest later beat rather than
+  // The anchored beat was evicted: hold the first later beat rather than
   // jumping the playhead to an unrelated position.
-  const under = beatUnder(buffer, at);
-  return under ? beats.indexOf(under) : fallback;
+  const after = beatAfter(buffer, at);
+  return after ? beats.indexOf(after) : fallback;
+}
+
+/** The first beat after `at`, or null when the playhead is at the live edge. */
+export function beatAfter(buffer: CinemaBuffer, at: number): CinemaBeat | null {
+  const beats = buffer.beats;
+  let low = 0;
+  let high = beats.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (beats[mid]!.at <= at) low = mid + 1;
+    else high = mid;
+  }
+  return low < beats.length ? beats[low]! : null;
 }
 
 /** The beat under a playhead: the last beat at or before `at`, or null. */

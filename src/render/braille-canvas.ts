@@ -32,7 +32,7 @@ export interface BrailleCanvas {
   /** Light one dot at a sub-cell coordinate. Out-of-range writes are ignored. */
   dot(x: number, y: number, level?: number): void;
   /** Light a straight run of dots (Bresenham) at a constant level. */
-  segment(x0: number, y0: number, x1: number, y1: number, level?: number): void;
+  segment(segment: BrailleSegment): void;
   /** Hottest dot level in a cell, 0 when the cell is empty. */
   heatAt(col: number, row: number): number;
   /** The braille glyph for a cell. */
@@ -43,13 +43,28 @@ export interface BrailleCanvas {
   isEmpty(): boolean;
 }
 
+export interface BrailleSegment {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  level?: number;
+}
+
 /** Deepest level a dot needs before it is considered lit. */
 const LIT_THRESHOLD = 0.12;
 
-function rasterSegment(
-  dot: BrailleCanvas["dot"], level: number,
-  xa: number, ya: number, xb: number, yb: number, maxX: number, maxY: number,
-): void {
+function rasterSegment(options: {
+  dot: BrailleCanvas["dot"];
+  level: number;
+  xa: number;
+  ya: number;
+  xb: number;
+  yb: number;
+  maxX: number;
+  maxY: number;
+}): void {
+  const { dot, level, xa, ya, xb, yb, maxX, maxY } = options;
   // Bresenham in dot space: the matrix is dense enough that a simple line
   // rasteriser reads as a smooth edge, and it keeps the projection pure.
   if (![xa, ya, xb, yb].every(Number.isFinite)) return;
@@ -108,7 +123,8 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
     dotWidth: width * 2,
     dotHeight: height * 4,
     dot,
-    segment(x0, y0, x1, y1, level = 1) {
+    segment(segment) {
+      const { x0, y0, x1, y1, level = 1 } = segment;
       // Validate before rounding: NaN neither addresses the origin nor spins
       // the rasteriser forever, and clipping keeps even a very long line to
       // the part this canvas can actually show.
@@ -126,47 +142,57 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       let ya = y0;
       let xb = x1;
       let yb = y1;
-      let dxLine = xb - xa;
-      let dyLine = yb - ya;
+      const dxLine = xb - xa;
+      const dyLine = yb - ya;
       if (!Number.isFinite(dxLine) || !Number.isFinite(dyLine)) {
         scale = 0.5;
         xa *= scale;
         ya *= scale;
         xb *= scale;
         yb *= scale;
-        dxLine = xb - xa;
-        dyLine = yb - ya;
       }
-      const minX = 0;
-      const minY = 0;
       const clipMaxX = maxX * scale;
       const clipMaxY = maxY * scale;
-      let enter = 0;
-      let exit = 1;
-      const clip = (p: number, q: number): boolean => {
-        if (p === 0) return q >= 0;
-        const ratio = q / p;
-        if (p < 0) {
-          if (ratio > exit) return false;
-          if (ratio > enter) enter = ratio;
-        } else {
-          if (ratio < enter) return false;
-          if (ratio < exit) exit = ratio;
-        }
-        return true;
+      const toward = (a: number, b: number, t: number) => a * (1 - t) + b * t;
+      const unit = (value: number) => Math.min(1, Math.max(0, value));
+      const intersectX = (boundary: number): [number, number] => {
+        const t = xb === xa ? 0 : unit((boundary - xa) / (xb - xa));
+        return [boundary, toward(ya, yb, t)];
       };
-      const visible =
-        clip(-dxLine, xa - minX) &&
-        clip(dxLine, clipMaxX - xa) &&
-        clip(-dyLine, ya - minY) &&
-        clip(dyLine, clipMaxY - ya);
-      if (!visible) return;
-      xb = (xa + dxLine * exit) / scale;
-      yb = (ya + dyLine * exit) / scale;
-      xa = (xa + dxLine * enter) / scale;
-      ya = (ya + dyLine * enter) / scale;
+      const intersectY = (boundary: number): [number, number] => {
+        const t = yb === ya ? 0 : unit((boundary - ya) / (yb - ya));
+        return [toward(xa, xb, t), boundary];
+      };
 
-      rasterSegment(dot, level, xa, ya, xb, yb, maxX, maxY);
+      // Clip half-plane by half-plane and write the boundary coordinate
+      // directly. Ratio-only reconstruction loses the whole visible segment
+      // when opposite endpoints are so large that enter/exit both round to 0.5.
+      const outside = () =>
+        (xa < 0 && xb < 0) ||
+        (xa > clipMaxX && xb > clipMaxX) ||
+        (ya < 0 && yb < 0) ||
+        (ya > clipMaxY && yb > clipMaxY);
+      if (outside()) return;
+      if (xa < 0) [xa, ya] = intersectX(0);
+      if (xb < 0) [xb, yb] = intersectX(0);
+      if (xa > clipMaxX) [xa, ya] = intersectX(clipMaxX);
+      if (xb > clipMaxX) [xb, yb] = intersectX(clipMaxX);
+      if (outside()) return;
+      if (ya < 0) [xa, ya] = intersectY(0);
+      if (outside()) return;
+      if (yb < 0) [xb, yb] = intersectY(0);
+      if (outside()) return;
+      if (ya > clipMaxY) [xa, ya] = intersectY(clipMaxY);
+      if (outside()) return;
+      if (yb > clipMaxY) [xb, yb] = intersectY(clipMaxY);
+      if (outside()) return;
+
+      xa /= scale;
+      ya /= scale;
+      xb /= scale;
+      yb /= scale;
+
+      rasterSegment({ dot, level, xa, ya, xb, yb, maxX, maxY });
     },
     heatAt(col: number, row: number) {
       if (col < 0 || row < 0 || col >= width || row >= height) return 0;

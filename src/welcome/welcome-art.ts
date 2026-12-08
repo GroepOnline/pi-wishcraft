@@ -91,15 +91,14 @@ export function renderWelcomeArt(
     tokenGradientRgb("primary", "secondary", steps, opts.tokens).map((rgb) =>
       ansi.getFgAnsi(rgb[0], rgb[1], rgb[2]),
     );
-  const meteorGradient = gradient(METEOR_HEIGHT);
-  const markGradient = gradient(8);
 
   if (theme === "meteor") {
     const color = colorEnabled();
+    const meteorGradient = color ? gradient(METEOR_HEIGHT) : null;
     const phase = color && opts.animate ? Math.floor((opts.now ?? 0) / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
       const line = meteorRow(width, row, phase, METEOR_HEIGHT);
-      return color ? rowColor(line, row, meteorGradient) : line;
+      return meteorGradient ? rowColor(line, row, meteorGradient) : line;
     });
   }
 
@@ -116,5 +115,6 @@ export function renderWelcomeArt(
     }
   }
 
+  const markGradient = gradient(8);
   return mark.map((line) => horizontalGradient(line, markGradient));
 }
