@@ -47,6 +47,7 @@ export let config: PowerlineConfig = {
   presets: {},
   segmentLabels: {},
   appearance: {},
+  accessibility: {},
   motionLevel: SETTING_DEFAULTS["powerline.motionLevel"],
 };
 
@@ -166,7 +167,7 @@ export function createRuntimeState(
 
     resolvedShortcuts,
     bashModeSettings,
-    motionPolicy: policyFromEnvironment(process.env, config.motionLevel),
+    motionPolicy: policyFromEnvironment(process.env, config.motionLevel, config.accessibility.reducedMotion),
     signal: createSignalRuntime(),
     cinema: createCinemaBuffer(),
   } as RuntimeState;

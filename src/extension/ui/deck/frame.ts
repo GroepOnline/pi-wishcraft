@@ -7,11 +7,14 @@
  * ---------------------------------------------------------------------------
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { clamp01 } from "../../../motion/design.ts";
 import { tr } from "../../../i18n/index.ts";
 import type { DeckNavState } from "./types.ts";
+import { localizedRouteDefs } from "./routes.ts";
+import { edgeLine, edgeJoin, type EdgeAurora } from "../../../render/edge-line.ts";
+
+export { edgeLine, edgeJoin, type EdgeAurora };
 
 /** The Deck receives a width but no viewport height, so it bounds its own
  * body: a long ideas queue or a big guardrail list must never grow the box
@@ -21,9 +24,6 @@ export const MAX_RAIL_ROWS = 16;
 
 /** Below this inner width the Deck drops the rail instead of colliding. */
 export const RAIL_MIN_INNER = 76;
-
-/** Width of the travelling highlight that marks a route change. */
-const SWEEP_SEGMENT = 7;
 
 /**
  * Horizontal reveal used by the entrance and route transitions. Colour codes
@@ -50,56 +50,6 @@ export function clipBody(
 ): string[] {
   if (lines.length <= maxRows) return lines;
   return [...lines.slice(0, Math.max(0, maxRows - 1)), tail(lines.length - maxRows + 1)];
-}
-
-interface EdgeCell {
-  glyph: string;
-  tone: "border" | "accent";
-}
-
-/**
- * The Deck's outer edge, drawn from the centre outward while the entrance
- * runs. A route change adds one travelling accent segment: the operator sees
- * the transition without the content moving under the cursor.
- */
-export interface EdgeAurora {
-  /** Per-cell colour for the drawn edge; "" falls back to the flat tone. */
-  code(position: number): string;
-  /** Paint the edge with individual cell colours (colour on, motion allowed). */
-  active: boolean;
-}
-
-export function edgeLine(
-  theme: Theme,
-  inner: number,
-  entrance: number,
-  sweep: number,
-  open: string,
-  close: string,
-  aurora?: EdgeAurora,
-): string {
-  const drawn = Math.max(0, Math.min(inner, Math.round(inner * clamp01(entrance))));
-  const pad = inner - drawn;
-  const leftPad = Math.floor(pad / 2);
-  const cells: EdgeCell[] = Array.from({ length: inner }, () => ({ glyph: " ", tone: "border" }));
-  for (let i = 0; i < drawn; i++) cells[leftPad + i] = { glyph: "─", tone: "border" };
-  if (sweep < 1 && drawn > 0) {
-    const segment = Math.min(SWEEP_SEGMENT, Math.max(2, Math.round(inner * 0.08)));
-    const pos = Math.round((inner - segment) * clamp01(sweep));
-    for (let i = pos; i < pos + segment && i < inner; i++) {
-      const cell = cells[i]!;
-      if (cell.glyph !== " ") cells[i] = { glyph: "━", tone: "accent" };
-    }
-  }
-  const body = cells
-    .map((cell, index) => {
-      if (cell.tone === "accent") return theme.fg("accent", cell.glyph);
-      if (cell.glyph === " " || !aurora?.active) return theme.fg("borderMuted", cell.glyph);
-      const code = aurora.code(index / Math.max(1, inner - 1));
-      return code ? `${code}${cell.glyph}\x1b[39m` : theme.fg("borderMuted", cell.glyph);
-    })
-    .join("");
-  return `${theme.fg("borderMuted", open)}${body}${theme.fg("borderMuted", close)}`;
 }
 
 /**
@@ -168,4 +118,15 @@ export function deckFooter(state: DeckNavState): string {
         "/ Search · g h Home · g s Signal · g f Hearth · ? Help · Esc Close",
       );
   }
+}
+
+/** Row in the navigation column occupied by a route, including section spacing. */
+export function navRowForRoute(route: DeckNavState["route"]): number {
+  let row = 1;
+  for (const def of localizedRouteDefs()) {
+    if (def.id === "appearance") row++;
+    if (def.id === route) return row;
+    row++;
+  }
+  return -1;
 }

@@ -3,7 +3,7 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 import type { SegmentContext } from "../../config/types.ts";
 import { getPreset } from "../../config/presets.ts";
-import { effectiveAppearanceMix, resolveAppearanceMix } from "../../config/appearance.ts";
+import { effectiveAppearanceMix, effectiveAsciiGlyphs, resolveAppearanceMix } from "../../config/appearance.ts";
 import {
   collectHiddenExtensionStatusKeys,
   getNotificationExtensionStatuses,
@@ -25,7 +25,6 @@ import {
 } from "../core/constants.ts";
 import { config } from "../core/state.ts";
 import type { RuntimeState } from "../core/types.ts";
-import { prefersAsciiGlyphs } from "../../motion/index.ts";
 import {
   decorateKeywordLine,
   decoratePowerlineLine,
@@ -117,7 +116,7 @@ export function getResponsiveLayout(
   const options = {
     separatorStyle: config.separator ?? presetDef.separator,
     signal: { ...appearance.signal, indicator: config.indicator },
-    ascii: prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
+    ascii: effectiveAsciiGlyphs(config.appearance, config.preset, rt.motionPolicy, hasNerdFonts()),
     layout: config.layout,
     disabledSegments: config.disabledSegments,
     motionTokens: appearance.tokens,

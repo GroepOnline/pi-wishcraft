@@ -31,6 +31,7 @@ const KNOWN_POWERLINE_KEYS = new Set([
   "presets",
   "queue",
   "appearance",
+  "accessibility",
   "motionLevel",
   // read by the i18n layer rather than the powerline parser
   "locale",

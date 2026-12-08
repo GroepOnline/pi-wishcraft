@@ -40,6 +40,8 @@ export interface WelcomeArtOptions {
   /** ASCII glyph capability: art switches to the ASCII alphabet. */
   ascii?: boolean;
   tokens?: Partial<WishcraftTokens>;
+  /** Animation cadence in milliseconds; defaults to the authored 160ms step. */
+  frameMs?: number;
 }
 
 const METEOR_HEIGHT = 8;
@@ -93,11 +95,13 @@ export function renderWelcomeArt(
     tokenGradientRgb("primary", "secondary", steps, opts.tokens).map((rgb) =>
       ansi.getFgAnsi(rgb[0], rgb[1], rgb[2]),
     );
+  const frameMs = Math.max(40, opts.frameMs ?? 160);
+  const motionNow = (opts.now ?? 0) * (160 / frameMs);
 
   if (theme === "meteor") {
     const color = colorEnabled();
     const meteorGradient = color ? gradient(METEOR_HEIGHT) : null;
-    const phase = color && opts.animate ? Math.floor((opts.now ?? 0) / 160) : 3;
+    const phase = color && opts.animate ? Math.floor(motionNow / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
       const line = meteorRow(width, row, phase, METEOR_HEIGHT, opts.ascii === true);
       return meteorGradient ? rowColor(line, row, meteorGradient) : line;
@@ -109,7 +113,7 @@ export function renderWelcomeArt(
 
   if (theme === "lantern" && opts.ascii !== true) {
     const lantern = renderLantern(
-      { now: opts.now ?? 0, still: !opts.animate },
+      { now: motionNow, still: !opts.animate },
       width,
     );
     if (lantern.length > 0 && LANTERN_WIDTH <= width) {

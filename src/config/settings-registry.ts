@@ -8,9 +8,11 @@ import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
 import { PRESETS } from "./preset-table.ts";
-import { STRUCTURAL_PRESET_NAMES } from "./types.ts";
+import { CHROME_DENSITIES, CHROME_FRAMES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
 import { SIGNAL_INDICATORS } from "./indicator-values.ts";
 import { DEFAULT_WELCOME_ART, WELCOME_ART_THEMES } from "../welcome/welcome-art.ts";
+import { getMotion } from "../motion/catalog.ts";
+import { isValidColorValue, THEME_COLOR_NAMES } from "./primitives.ts";
 
 export type SettingValue = boolean | string | number;
 export type SettingKind = "toggle" | "select" | "text" | "number";
@@ -31,6 +33,8 @@ interface SettingDefinitionBase {
   hint?: string;
   description?: string;
   restartRequired?: boolean;
+  /** Additional scalar format for text settings that need domain validation. */
+  format?: "color" | "motionId";
   /** Inclusive lower bound for `kind: "number"`. */
   min?: number;
   /** Inclusive upper bound for `kind: "number"`. */
@@ -78,12 +82,48 @@ const SEPARATORS = [
   "ascii", "dot", "chevron", "star",
 ] as const;
 const STATUS_PRESETS = Object.keys(PRESETS);
+const TOKEN_ROLES = ["surface", "surfaceRaised", "text", "textMuted", "primary", "secondary", "accent", "success", "warning", "error", "focus", "selection", "motionDim", "motionHot", "motionTrail"] as const;
+const TOKEN_LABELS: Record<(typeof TOKEN_ROLES)[number], string> = {
+  surface: "Surface",
+  surfaceRaised: "Raised surface",
+  text: "Text",
+  textMuted: "Muted text",
+  primary: "Primary accent",
+  secondary: "Secondary accent",
+  accent: "Accent",
+  success: "Success",
+  warning: "Warning",
+  error: "Error",
+  focus: "Focus",
+  selection: "Selection",
+  motionDim: "Dim motion",
+  motionHot: "Motion head",
+  motionTrail: "Motion trail",
+};
+const TOKEN_SETTINGS = TOKEN_ROLES.map((role) => ({
+  id: `appearance.token.${role}`,
+  path: `powerline.appearance.tokens.${role}`,
+  group: "status",
+  label: TOKEN_LABELS[role],
+  kind: "text",
+  format: "color",
+  hint: "theme color, #hex or rainbow · empty = palette default",
+}) as const);
 
 export const SETTINGS_REGISTRY = [
   { id: "status.preset", path: "powerline.preset", group: "status", label: "Preset", kind: "select", choices: STATUS_PRESETS, defaultValue: SETTING_DEFAULTS["powerline.preset"] },
   { id: "appearance.base", path: "powerline.appearance.base", group: "status", label: "Structural base", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "colors and motion for Signal; layout preset stays separate" },
   { id: "appearance.palette", path: "powerline.appearance.palette", group: "status", label: "Color palette", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Change Signal colors without switching the layout" },
   { id: "appearance.signalLayout", path: "powerline.appearance.signalLayout", group: "status", label: "Signal rail style", kind: "select", choices: STRUCTURAL_PRESET_NAMES, hint: "Use another preset’s activity rail; keep your colors" },
+  ...TOKEN_SETTINGS,
+  { id: "appearance.chromeFrame", path: "powerline.appearance.chromeFrame", group: "status", label: "Frame shape", kind: "select", choices: CHROME_FRAMES, hint: "rounded · square · double · minimal · borderless" },
+  { id: "appearance.chromeDensity", path: "powerline.appearance.chromeDensity", group: "status", label: "Interface density", kind: "select", choices: CHROME_DENSITIES, hint: "compact · medium · spacious" },
+  { id: "appearance.welcomeLantern", path: "powerline.appearance.welcomeLantern", group: "vibes", label: "Welcome lantern", kind: "toggle", hint: "show the structural lantern in the welcome scene" },
+  { id: "appearance.welcomeAmbient", path: "powerline.appearance.welcomeAmbient", group: "vibes", label: "Welcome ambient motion", kind: "toggle", hint: "ambient art movement when motion is allowed" },
+  { id: "appearance.welcomeMotionId", path: "powerline.appearance.welcomeMotionId", group: "vibes", label: "Welcome motion", kind: "text", format: "motionId", hint: "motion catalog id · empty = preset motion" },
+  { id: "accessibility.contrast", path: "powerline.accessibility.contrast", group: "interface", label: "Contrast", kind: "select", choices: ["standard", "high"], hint: "high increases separation across visual surfaces" },
+  { id: "accessibility.ascii", path: "powerline.accessibility.ascii", group: "interface", label: "ASCII glyphs", kind: "toggle", hint: "on = force ASCII; off = automatic glyph detection" },
+  { id: "accessibility.reducedMotion", path: "powerline.accessibility.reducedMotion", group: "interface", label: "Reduce motion", kind: "toggle", hint: "on = continuous loops become static state changes" },
   { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: SIGNAL_INDICATORS, defaultValue: "rail", hint: "Active work: sweeping rail, orbit spinner, dot spinner or just text" },
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
@@ -191,7 +231,7 @@ export function validateSettingValue(
 }
 
 /** What kind of value the setting rejects, for error copy and repair. */
-export type SettingProblemKind = "choice" | "number" | "boolean" | "text" | "range";
+export type SettingProblemKind = "choice" | "number" | "boolean" | "text" | "range" | "color" | "motionId";
 
 export type SettingValidation =
   | { ok: true }
@@ -213,6 +253,14 @@ export function explainSettingValue(
   definition: SettingDefinition,
   value: unknown,
 ): SettingValidation {
+  if (definition.format === "color") {
+    if (typeof value === "string" && (!value.trim() || isValidColorValue(value))) return { ok: true };
+    return { ok: false, kind: "color", given: value, choices: THEME_COLOR_NAMES };
+  }
+  if (definition.format === "motionId") {
+    if (typeof value === "string" && (!value.trim() || getMotion(value.trim()))) return { ok: true };
+    return { ok: false, kind: "motionId", given: value, choices: null };
+  }
   if (definition.kind === "toggle") {
     if (typeof value === "boolean") return { ok: true };
     return { ok: false, kind: "boolean", given: value, choices: null };
@@ -295,6 +343,18 @@ export function validationProblem(
     message = tr(
       `validation.boolean`,
       '"{label}" is a toggle: use on/off, not "{given}".',
+      { label, given },
+    );
+  } else if (result.kind === "color") {
+    message = tr(
+      `validation.color`,
+      '"{label}" expects a theme color, #rrggbb, or rainbow. Given: "{given}".',
+      { label, given },
+    );
+  } else if (result.kind === "motionId") {
+    message = tr(
+      `validation.motionId`,
+      '"{label}" expects an id from the motion catalog. Given: "{given}".',
       { label, given },
     );
   } else {

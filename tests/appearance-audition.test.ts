@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appearanceAudition } from "../src/extension/settings/appearance-audition.ts";
+import { parsePowerlineConfig } from "../src/config/parse.ts";
 import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 
 const theme = {
@@ -10,7 +11,7 @@ const theme = {
 
 test("signal-layout audition uses the live event motion, not the layout signature", () => {
   const lines = appearanceAudition(
-    { preset: "lanternwake", appearance: { base: "lanternwake" }, indicator: "rail" },
+    parsePowerlineConfig({ preset: "lanternwake", appearance: { base: "lanternwake" }, indicator: "rail" }, ["lanternwake"]),
     "appearance.signalLayout",
     "threadbound",
     {

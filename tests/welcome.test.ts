@@ -394,14 +394,16 @@ test("renderWelcomeBox closes the frame whatever the bottom line is", async () =
     animateArt: false,
   };
 
-  for (const bottom of ["alt+p deck · # idea", "", "x".repeat(400)]) {
-    const lines = renderWelcomeBox(data, 96, bottom);
-    assert.ok(lines.length > 2, "box renders");
-    const widths = new Set(lines.map((line) => visibleWidth(line)));
-    assert.equal(widths.size, 1, `ragged box for bottom line of ${bottom.length}`);
-    const plain = lines.map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""));
-    assert.ok(plain.at(-1)?.endsWith("╯"), "bottom-right corner closes");
-    assert.ok(plain[0]?.endsWith("╮"), "top-right corner closes");
+  for (const width of [56, 72, 80, 96]) {
+    for (const bottom of ["alt+p deck · # idea", "", "x".repeat(400)]) {
+      const lines = renderWelcomeBox(data, width, bottom);
+      assert.ok(lines.length > 2, "box renders");
+      const widths = new Set(lines.map((line) => visibleWidth(line)));
+      assert.deepEqual([...widths], [width], `ragged ${width}-column box for bottom line of ${bottom.length}`);
+      const plain = lines.map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""));
+      assert.ok(plain.at(-1)?.endsWith("╯"), "bottom-right corner closes");
+      assert.ok(plain[0]?.endsWith("╮"), "top-right corner closes");
+    }
   }
 });
 

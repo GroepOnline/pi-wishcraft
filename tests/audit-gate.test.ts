@@ -403,11 +403,18 @@ test("the baseline is a repo-only artifact and stays out of the tarball", () => 
   // tarball is a second source of truth nobody updates.
   assert.ok(existsSync(join(root, "audit-baseline.json")), "baseline must exist");
 
-  const result = spawnSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
-    cwd: root,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const coverageDir = mkdtempSync(join(tmpdir(), "npm-pack-coverage-"));
+  let result;
+  try {
+    result = spawnSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, NODE_V8_COVERAGE: coverageDir },
+    });
+  } finally {
+    rmSync(coverageDir, { recursive: true, force: true });
+  }
   assert.equal(result.status, 0, result.stderr);
   const packed = JSON.parse(result.stdout)[0] as { files: Array<{ path: string }> };
   const leaked = packed.files

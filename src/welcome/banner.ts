@@ -40,12 +40,14 @@ export function renderWelcomeArtWithReveal(
   elapsedMs: number,
   now: number,
   tokens?: Partial<WishcraftTokens>,
+  frameMs?: number,
   ascii?: boolean,
 ): string[] {
   const art = renderWelcomeArt(theme, width, {
     now,
     animate: animate || (elapsedMs > 0 && elapsedMs < BOOT_REVEAL_MS),
     tokens,
+    frameMs,
     ascii,
   });
   if (elapsedMs <= 0 || elapsedMs >= BOOT_REVEAL_MS) return art;
@@ -133,9 +135,14 @@ export class WelcomeHeader implements Component {
     };
   }
 
-  setArt(art: WelcomeArtTheme, animate: boolean): void {
+  setArt(art: WelcomeArtTheme, animate: boolean, frameMs?: number): void {
     this.data.art = art;
     this.data.animateArt = animate;
+    this.data.artFrameMs = frameMs;
+  }
+
+  setArtFrameMs(frameMs: number): void {
+    this.data.artFrameMs = frameMs;
   }
 
   setVisualTokens(tokens: WelcomeData["visualTokens"]): void {
@@ -193,6 +200,7 @@ export class WelcomeHeader implements Component {
       elapsed,
       now,
       this.data.visualTokens,
+      this.data.artFrameMs,
       this.data.ascii,
     );
     const boxLayout = getBoxLayout(termWidth);

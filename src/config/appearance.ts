@@ -9,6 +9,7 @@
 
 import type {
   AppearanceMixConfig,
+  ChromeFrame,
   ChromeSpec,
   ColorScheme,
   DeckSpec,
@@ -23,12 +24,33 @@ import type {
 } from "./types.ts";
 import type { MotionEvent } from "../motion/types.ts";
 import { getMotion } from "../motion/catalog.ts";
-import { colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
+import { prefersAsciiGlyphs } from "../motion/policy.ts";
+import type { MotionPolicy } from "../motion/types.ts";
+import { colorOverridesFromTokens, colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
 import {
   STRUCTURAL_PRESETS,
   getStructuralPreset,
   isStructuralPresetName,
 } from "./structural-presets.ts";
+
+const HIGH_CONTRAST_TOKENS: Partial<WishcraftTokens> = {
+  surface: "#020617",
+  surfaceRaised: "#1e293b",
+  text: "#f8fafc",
+  textMuted: "#cbd5e1",
+  focus: "#facc15",
+  selection: "#334155",
+  motionDim: "#94a3b8",
+  motionHot: "#f8fafc",
+  motionTrail: "#cbd5e1",
+};
+
+function appearanceTokenOverrides(config: AppearanceMixConfig): Partial<WishcraftTokens> {
+  return {
+    ...(config.accessibility?.contrast === "high" ? HIGH_CONTRAST_TOKENS : {}),
+    ...config.tokens,
+  };
+}
 
 function layerPreset(
   config: AppearanceMixConfig,
@@ -39,6 +61,35 @@ function layerPreset(
   base: StructuralPresetName,
 ): StructuralPresetName {
   return config[key] ?? base;
+}
+
+
+function applyChromeFrame(chrome: ChromeSpec, frame: ChromeFrame): void {
+  const geometry: Record<ChromeFrame, Pick<ChromeSpec, "corners" | "dividers">> = {
+    rounded: {
+      corners: { tl: "╭", tr: "╮", bl: "╰", br: "╯" },
+      dividers: { horizontal: "─", vertical: "│", cross: "┼", joinLeft: "├", joinRight: "┤" },
+    },
+    square: {
+      corners: { tl: "┌", tr: "┐", bl: "└", br: "┘" },
+      dividers: { horizontal: "─", vertical: "│", cross: "┼", joinLeft: "├", joinRight: "┤" },
+    },
+    double: {
+      corners: { tl: "╔", tr: "╗", bl: "╚", br: "╝" },
+      dividers: { horizontal: "═", vertical: "║", cross: "╬", joinLeft: "╠", joinRight: "╣" },
+    },
+    minimal: {
+      corners: { tl: " ", tr: " ", bl: " ", br: " " },
+      dividers: { horizontal: "─", vertical: " ", cross: " " },
+    },
+    borderless: {
+      corners: { tl: "", tr: "", bl: "", br: "" },
+      dividers: { horizontal: "─", vertical: " ", cross: " " },
+    },
+  };
+  chrome.frame = frame;
+  chrome.corners = { ...geometry[frame].corners };
+  chrome.dividers = { ...geometry[frame].dividers };
 }
 
 function resolveMotionLayer(
@@ -73,16 +124,43 @@ export function resolveAppearanceMix(
   const palette = getStructuralPreset(paletteName);
   const signalPreset = getStructuralPreset(signalName);
 
+  const tokens = resolveTokens({ ...palette.tokens, ...appearanceTokenOverrides(config) });
+  const chrome = cloneChrome(getStructuralPreset(chromeName).chrome);
+  if (config.chromeFrame) applyChromeFrame(chrome, config.chromeFrame);
+  if (config.chromeDensity) chrome.density = config.chromeDensity;
+  const signal = cloneSignal(signalPreset.signal);
+  const welcome = cloneWelcome(getStructuralPreset(welcomeName).welcome);
+  if (config.welcomeLantern !== undefined) welcome.lantern = config.welcomeLantern;
+  if (config.welcomeAmbient !== undefined) welcome.ambient = config.welcomeAmbient;
+  if (config.welcomeMotionId) welcome.motionId = config.welcomeMotionId;
+  const glyphs = cloneGlyphs(getStructuralPreset(glyphName).glyphs);
+  if (config.accessibility?.ascii === true) glyphs.mode = "ascii";
+
   return {
     base: baseName,
-    tokens: resolveTokens(palette.tokens),
-    chrome: cloneChrome(getStructuralPreset(chromeName).chrome),
-    signal: cloneSignal(signalPreset.signal),
+    tokens,
+    chrome,
+    signal,
     motion: resolveMotionLayer(config, baseName),
     deck: cloneDeck(getStructuralPreset(deckName).deck),
-    welcome: cloneWelcome(getStructuralPreset(welcomeName).welcome),
-    glyphs: cloneGlyphs(getStructuralPreset(glyphName).glyphs),
+    welcome,
+    glyphs,
   };
+}
+
+/**
+ * The one effective ASCII decision for every surface: an explicit glyph-mode
+ * or accessibility preference wins, otherwise the host capability decides.
+ * Status line, welcome, auditions and proofs must all use this same policy.
+ */
+export function effectiveAsciiGlyphs(
+  appearance: AppearanceMixConfig = {},
+  layoutPreset: string | undefined,
+  policy: MotionPolicy,
+  nerdFontsAvailable: boolean,
+): boolean {
+  const resolved = resolveAppearanceMix(effectiveAppearanceMix(appearance, layoutPreset));
+  return resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, nerdFontsAvailable);
 }
 
 /**
@@ -111,7 +189,10 @@ export function liveColorScheme(
 ): ColorScheme {
   const mix = effectiveAppearanceMix(appearance, layoutPresetName);
   const layoutColors = presetColorScheme(layoutPreset, defaults);
-  if (!mix.base && !mix.palette) return layoutColors;
+  if (!mix.base && !mix.palette) {
+    if (!mix.tokens && mix.accessibility?.contrast !== "high") return layoutColors;
+    return { ...layoutColors, ...colorOverridesFromTokens(appearanceTokenOverrides(mix)) };
+  }
   return {
     ...layoutColors,
     ...colorSchemeFromTokens(resolveAppearanceMix(mix).tokens),

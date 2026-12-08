@@ -77,7 +77,7 @@ export function registerSessionStart(
     rt.bashModeSettings = parseBashModeSettings(settings, rt.resolvedShortcuts);
     rt.showLastPrompt = settings.showLastPrompt !== false;
     setConfig(parsePowerlineConfig(settings.powerline, PRESET_NAMES));
-    rt.motionPolicy = policyFromEnvironment(process.env, config.motionLevel);
+    rt.motionPolicy = policyFromEnvironment(process.env, config.motionLevel, config.accessibility.reducedMotion);
     rt.paint.setSettings(parseMotionSettings(settings.wishcraft));
     rt.queueStore.setSentRetentionMs(
       config.queue.retentionHours * 60 * 60 * 1000,

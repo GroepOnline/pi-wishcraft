@@ -17,23 +17,42 @@ import {
 } from "./primitives.ts";
 import { normalizeDisabledSegments, normalizeLayout } from "./segment-ids.ts";
 import { normalizeSegmentOptions, mergeSegmentOptionSources } from "./segment-options.ts";
-import type {
-  AppearanceMixConfig,
-  ColorValue,
-  CustomSegmentConfig,
-  CustomStatusItem,
-  PowerlinePlacement,
-  StatusLineLayout,
-  StatusLinePreset,
-  StatusLineSegmentId,
-  StatusLineSegmentOptions,
-  StatusLineSeparatorStyle,
+import {
+  CHROME_DENSITIES,
+  CHROME_FRAMES,
+  type AppearanceAccessibility,
+  type AppearanceMixConfig,
+  type TokenRole,
+  type WishcraftTokens,
+  type ColorValue,
+  type CustomSegmentConfig,
+  type CustomStatusItem,
+  type PowerlinePlacement,
+  type StatusLineLayout,
+  type StatusLinePreset,
+  type StatusLineSegmentId,
+  type StatusLineSegmentOptions,
+  type StatusLineSeparatorStyle,
 } from "./types.ts";
 import { isStructuralPresetName } from "./structural-presets.ts";
 import { isMotionLevel, type MotionLevel } from "../motion/accessibility.ts";
 import { SETTING_DEFAULTS } from "./settings-registry.ts";
 import { SIGNAL_INDICATORS, type SignalIndicator } from "./indicator-values.ts";
 import { migratePowerlineVisualConfig, type ConfigMigrationNote } from "./visual-migration.ts";
+import { getMotion } from "../motion/catalog.ts";
+import { DEFAULT_TOKENS } from "./tokens.ts";
+
+function isTokenRole(value: string): value is TokenRole {
+  return Object.prototype.hasOwnProperty.call(DEFAULT_TOKENS, value);
+}
+
+function isChromeFrame(value: string): value is (typeof CHROME_FRAMES)[number] {
+  return (CHROME_FRAMES as readonly string[]).includes(value);
+}
+
+function isChromeDensity(value: string): value is (typeof CHROME_DENSITIES)[number] {
+  return (CHROME_DENSITIES as readonly string[]).includes(value);
+}
 
 export interface PowerlineConfig {
   preset: StatusLinePreset;
@@ -69,6 +88,8 @@ export interface PowerlineConfig {
   indicator?: SignalIndicator;
   /** Persisted motion sensitivity. Environment can still force off. */
   motionLevel: MotionLevel;
+  /** Persisted accessibility preferences that affect every visual surface. */
+  accessibility: AppearanceAccessibility;
   /** Non-destructive visual-config migrations applied while parsing. */
   migrations?: ConfigMigrationNote[];
 }
@@ -98,6 +119,7 @@ export function parsePowerlineConfig(
     presets: {},
     segmentLabels: {},
     appearance: {},
+    accessibility: {},
     motionLevel: SETTING_DEFAULTS["powerline.motionLevel"],
   };
 
@@ -147,6 +169,10 @@ export function parsePowerlineConfig(
     (Object.prototype.hasOwnProperty.call(customPresetDefs, requestedPreset)
       ? (requestedPreset as StatusLinePreset)
       : defaultConfig.preset);
+  const appearance = normalizeAppearance(migratedValue.appearance);
+  const accessibility = { ...appearance.accessibility, ...normalizeAccessibility(migratedValue.accessibility) };
+  // Keep the runtime and appearance renderer on the same effective preferences.
+  if (Object.keys(accessibility).length > 0) appearance.accessibility = accessibility;
 
   return {
     preset,
@@ -173,7 +199,8 @@ export function parsePowerlineConfig(
     segments: customSegments,
     presets: customPresetDefs,
     segmentLabels: normalizeSegmentLabels(migratedValue.segmentLabels),
-    appearance: normalizeAppearance(migratedValue.appearance),
+    appearance,
+    accessibility,
     deckSky: migratedValue.deckSky === true,
     indicator: SIGNAL_INDICATORS.includes(migratedValue.indicator as SignalIndicator) ? (migratedValue.indicator as SignalIndicator) : "rail",
     motionLevel: isMotionLevel(migratedValue.motionLevel)
@@ -181,6 +208,15 @@ export function parsePowerlineConfig(
       : SETTING_DEFAULTS["powerline.motionLevel"],
     migrations: migration.notes,
   };
+}
+
+function normalizeAccessibility(value: unknown): AppearanceAccessibility {
+  if (!isRecord(value)) return {};
+  const result: AppearanceAccessibility = {};
+  if (value.contrast === "standard" || value.contrast === "high") result.contrast = value.contrast;
+  if (typeof value.ascii === "boolean") result.ascii = value.ascii;
+  if (typeof value.reducedMotion === "boolean") result.reducedMotion = value.reducedMotion;
+  return result;
 }
 
 function normalizeAppearance(value: unknown): AppearanceMixConfig {
@@ -201,6 +237,27 @@ function normalizeAppearance(value: unknown): AppearanceMixConfig {
       result[key] = candidate;
     }
   }
+  if (isRecord(value.tokens)) {
+    const tokens: Partial<WishcraftTokens> = {};
+    for (const [role, color] of Object.entries(value.tokens)) {
+      const normalized = normalizeCustomColor(color);
+      if (!isTokenRole(role) || normalized === undefined) continue;
+      tokens[role] = normalized;
+    }
+    result.tokens = tokens;
+  }
+  if (typeof value.chromeFrame === "string" && isChromeFrame(value.chromeFrame)) {
+    result.chromeFrame = value.chromeFrame;
+  }
+  if (typeof value.chromeDensity === "string" && isChromeDensity(value.chromeDensity)) {
+    result.chromeDensity = value.chromeDensity;
+  }
+  if (typeof value.welcomeLantern === "boolean") result.welcomeLantern = value.welcomeLantern;
+  if (typeof value.welcomeAmbient === "boolean") result.welcomeAmbient = value.welcomeAmbient;
+  if (typeof value.welcomeMotionId === "string" && getMotion(value.welcomeMotionId.trim())) result.welcomeMotionId = value.welcomeMotionId.trim();
+  const nestedAccessibility = normalizeAccessibility(value.accessibility);
+  if (Object.keys(nestedAccessibility).length > 0) result.accessibility = nestedAccessibility;
+
   if (typeof value.motion === "string" && isStructuralPresetName(value.motion)) {
     result.motion = value.motion;
   } else if (isRecord(value.motion)) {
