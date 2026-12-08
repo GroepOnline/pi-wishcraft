@@ -259,6 +259,8 @@ Quick personality guide:
 
 Until `appearance` is set, Signal keeps the layout preset colors. If `preset` itself is a structural name and `appearance` is empty, that name is treated as the base.
 
+Settings from early visual previews can still use `powerline.visual` and `powerline.motionEnabled`. Wishcraft reads those as `powerline.appearance` and `powerline.motionLevel` when the current keys are absent. The old boolean maps to `full` or `off`. `wishcraft.welcome.motion` maps to `wishcraft.welcome.animateLantern` under the same precedence. Migration happens in memory.
+
 `powerline.motionLevel` is `full`, `reduced`, `functional`, or `off`. Host flags still win: `NO_COLOR`, `WISHCRAFT_MOTION`, `WISHCRAFT_SCREEN_READER`, and `PREFER_REDUCED_MOTION`. Deck Motion → Enter writes `powerline.appearance.motion.<event>`.
 
 ## Status bridge for other extensions

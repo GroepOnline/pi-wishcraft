@@ -1,3 +1,4 @@
+import type { WishcraftTokens } from "../config/types.ts";
 import type { WelcomeArtTheme } from "./welcome-art.ts";
 
 export interface LoadedCounts {
@@ -41,10 +42,12 @@ export interface WelcomeData {
    * next steps instead of a changelog wall.
    */
   whatsNewTitle?: string;
-  /** Left-column art theme (lantern / balloon / normal). */
+  /** Left-column art theme (lantern / normal / meteor). */
   art?: WelcomeArtTheme;
   /** Animate the lantern flame. */
   animateArt?: boolean;
+  /** Resolved semantic tokens for welcome art gradients. */
+  visualTokens?: Partial<WishcraftTokens>;
 }
 
 export interface WelcomeWidget {

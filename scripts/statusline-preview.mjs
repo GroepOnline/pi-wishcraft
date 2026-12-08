@@ -6,7 +6,7 @@
  * live session. This renders a realistic session at several widths so a finetune is
  * a one-second loop:
  *
- *   bun scripts/statusline-preview.mjs              # 60/80/120 by default
+ *   bun scripts/statusline-preview.mjs              # 56/72/80/100/120 by default
  *   bun scripts/statusline-preview.mjs 100 140      # explicit widths
  *   NO_COLOR=1 bun scripts/statusline-preview.mjs   # plain text
  */
@@ -15,9 +15,10 @@ import {
   buildStatusLineParts,
   composeStatusLine,
 } from "../src/render/v2-entry.ts";
+import { WIDTH_PROOF_COLUMNS } from "../src/render/width-tiers.ts";
 
 const widths = process.argv.slice(2).map(Number).filter((n) => n > 0);
-const targets = widths.length > 0 ? widths : [60, 80, 120];
+const targets = widths.length > 0 ? widths : [...WIDTH_PROOF_COLUMNS];
 
 // A stub theme keeps this dependency-free: colours are only used for the escape
 // codes, and the point of the preview is shape (what sits where, what is dropped).

@@ -28,6 +28,7 @@ function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): stri
   const art = artOverride ?? renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
     now: Date.now(),
     animate: ctx.data.animateArt,
+    tokens: ctx.data.visualTokens,
   });
 
   return [

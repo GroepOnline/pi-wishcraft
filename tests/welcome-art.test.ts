@@ -11,12 +11,12 @@ import {
 const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 test("WELCOME_ART_THEMES lists the available scenes and defaults to lantern", () => {
-  assert.deepEqual([...WELCOME_ART_THEMES], ["lantern", "balloon", "normal", "meteor"]);
+  assert.deepEqual([...WELCOME_ART_THEMES], ["lantern", "normal", "meteor"]);
   assert.equal(DEFAULT_WELCOME_ART, "lantern");
 });
 
 test("normalizeWelcomeArt keeps known themes and falls back for anything else", () => {
-  assert.equal(normalizeWelcomeArt("balloon"), "balloon");
+  assert.equal(normalizeWelcomeArt("balloon"), DEFAULT_WELCOME_ART, "retired balloon migrates away from structural art");
   assert.equal(normalizeWelcomeArt("normal"), "normal");
   assert.equal(normalizeWelcomeArt("lantern"), "lantern");
   assert.equal(normalizeWelcomeArt("nope"), DEFAULT_WELCOME_ART);
@@ -42,13 +42,7 @@ test("the lantern theme renders the detailed pixel art (multiple rows)", () => {
 
 test("the lantern falls back to the pi mark when the column is too narrow", () => {
   const lines = renderWelcomeArt("lantern", 10);
-  assert.ok(lines.some((l) => stripAnsi(l).includes("π")), "narrow lantern falls back to pi mark");
-});
-
-test("the balloon theme draws a wish balloon (heart motif)", () => {
-  const text = renderWelcomeArt("balloon", 26).map(stripAnsi).join("\n");
-  assert.ok(text.includes("♥"), "balloon should include the wish heart");
-  assert.ok(text.includes("⌂"), "balloon should include the basket");
+  assert.ok(lines.some((l) => stripAnsi(l).includes("⢀⢤")), "narrow lantern falls back to the braille pi monogram");
 });
 
 test("the animated meteor traverses every visible row in each pass", () => {
@@ -80,13 +74,14 @@ test("NO_COLOR preserves a static, readable silhouette for every art choice", ()
     for (const theme of WELCOME_ART_THEMES) {
       const frame = renderWelcomeArt(theme, 26, { now: 0, animate: true });
       assert.doesNotMatch(frame.join(""), /\x1b/);
-      assert.match(frame.join(""), /[π♥✦]/);
+      assert.match(frame.join(""), /[π✦▀▄\u2800-\u28ff]/u);
       assert.deepEqual(frame, renderWelcomeArt(theme, 26, { now: 2100, animate: true }));
     }
   } finally { if (previous === undefined) delete process.env.NO_COLOR; else process.env.NO_COLOR = previous; }
 });
 
-test("the normal theme draws the pi mark", () => {
+test("the normal theme draws the braille pi monogram", () => {
   const text = renderWelcomeArt("normal", 26).map(stripAnsi).join("\n");
-  assert.ok(text.includes("π"), "normal should include the pi glyph");
+  assert.ok(text.includes("⢀⢤"), "normal should include the monogram beam");
+  assert.ok(text.includes("⣿"), "normal should include the monogram stems");
 });

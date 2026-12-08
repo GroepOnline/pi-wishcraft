@@ -79,6 +79,7 @@
     "boundaries": "bun scripts/check-boundaries.mjs",
     "audit": "bun scripts/audit-gate.mjs",
     "preview": "bun scripts/preview.mjs",
+    "visual-proof": "bun scripts/visual-proof.mjs",
     "verify:pi-package": "bun scripts/verify-pi-package-contract.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "test:integration": "node --experimental-strip-types --test tests/pi-host-rpc.test.ts",

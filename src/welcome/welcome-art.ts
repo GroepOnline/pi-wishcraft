@@ -1,29 +1,24 @@
 /**
- * welcome-art.ts
- * ---------------------------------------------------------------------------
- * The welcome overlay's left-column art, as selectable themes:
+ * Welcome overlay hero art.
  *
- *   - "lantern" — a Kongming wish-lantern (wenslantaarn): the detailed
- *     truecolor pixel art from lantern-art.ts, rendered with half-blocks.
- *   - "balloon" — a wish-balloon (wensballon): a hand-drawn hot-air balloon.
- *   - "normal"  — the classic pi mark.
- *   - "meteor"  — a shooting star crossing a sparse night sky.
- *
- * `renderWelcomeArt` returns coloured, centred lines ready to drop into the
- * welcome box. The lantern and meteor can move when `animate` is on.
- * ---------------------------------------------------------------------------
+ * Structural scenes only: lantern pixel craft, the enterprise pi mark, or the
+ * meteor field. The retired balloon clip-art motif is intentionally absent;
+ * old settings migrate to lantern before normalization. Gradients are derived
+ * from semantic token roles rather than hardcoded xterm/hex literals.
  */
 
 import { meteorRow } from "../motion/meteor.ts";
 import { ansi, colorEnabled } from "../theme/colors.ts";
+import { tokenGradientRgb } from "../theme/token-palette.ts";
+import type { WishcraftTokens } from "../config/types.ts";
+import { composeHeroArt } from "../render/hero-art.ts";
 import { centerText } from "./layout.ts";
 import { renderLantern, LANTERN_WIDTH } from "./lantern.ts";
 
-export type WelcomeArtTheme = "lantern" | "balloon" | "normal" | "meteor";
+export type WelcomeArtTheme = "lantern" | "normal" | "meteor";
 
 export const WELCOME_ART_THEMES: readonly WelcomeArtTheme[] = [
   "lantern",
-  "balloon",
   "normal",
   "meteor",
 ];
@@ -42,76 +37,29 @@ export interface WelcomeArtOptions {
   now?: number;
   /** Animate the lantern flame or shooting star. */
   animate?: boolean;
+  tokens?: Partial<WishcraftTokens>;
 }
 
-// --- Normal: the classic pi mark, warm→cool horizontal gradient -------------
-
-const PI_LOGO = [
-  "     . *      ",
-  "   * ╭───╮ .  ",
-  "  .  │ π │  * ",
-  "     │   │    ",
-  "   * ╰─┬─╯ .  ",
-  "  .    ┴      ",
-];
-
-const PI_GRADIENT = [
-  "\x1b[38;5;199m",
-  "\x1b[38;5;171m",
-  "\x1b[38;5;135m",
-  "\x1b[38;5;99m",
-  "\x1b[38;5;75m",
-  "\x1b[38;5;51m",
-];
-
 const METEOR_HEIGHT = 8;
-// Match the pi gradient in truecolor so the boot reveal can dim it.
-const METEOR_GRADIENT = [
-  ansi.getFgAnsi(255, 0, 175),
-  ansi.getFgAnsi(215, 95, 255),
-  ansi.getFgAnsi(175, 95, 255),
-  ansi.getFgAnsi(135, 95, 255),
-  ansi.getFgAnsi(95, 175, 255),
-  ansi.getFgAnsi(0, 255, 255),
-];
-
-// --- Balloon: a wish-balloon (wensballon), warm→gold vertical gradient ------
-
-const BALLOON_ART = [
-  "    ╭───╮    ",
-  "   ╱ ✦ ✦ ╲   ",
-  "  ╱ ✦ ♥ ✦ ╲  ",
-  " │ ✦ ♥ ♥ ✦ │ ",
-  " │  ✦ ♥ ✦  │ ",
-  "  ╲ ✦ ✦ ✦ ╱  ",
-  "   ╲__ __╱   ",
-  "    │╲ ╱│    ",
-  "    │ ⌂ │    ",
-  "    ╰───╯    ",
-];
-
-const BALLOON_GRADIENT = [
-  "\x1b[38;5;213m",
-  "\x1b[38;5;212m",
-  "\x1b[38;5;205m",
-  "\x1b[38;5;204m",
-  "\x1b[38;5;209m",
-  "\x1b[38;5;215m",
-  "\x1b[38;5;221m",
-  "\x1b[38;5;179m",
-  "\x1b[38;5;137m",
-  "\x1b[38;5;95m",
-];
-
 /** Colour a line left-to-right across a palette (non-space cells only). */
 function horizontalGradient(line: string, palette: readonly string[]): string {
+  const first = line.search(/\S/);
+  if (first < 0) return line;
+  let last = line.length - 1;
+  while (last > first && line[last] === " ") last--;
+  const span = Math.max(1, last - first);
   let result = "";
-  let colorIdx = 0;
-  const step = Math.max(1, Math.floor(line.length / palette.length));
   for (let i = 0; i < line.length; i++) {
-    if (i > 0 && i % step === 0 && colorIdx < palette.length - 1) colorIdx++;
     const char = line[i]!;
-    result += char !== " " ? palette[colorIdx] + char + ansi.reset : char;
+    if (char === " ") {
+      result += char;
+      continue;
+    }
+    const colorIdx = Math.min(
+      palette.length - 1,
+      Math.floor(((i - first) / span) * (palette.length - 1)),
+    );
+    result += palette[colorIdx] + char + ansi.reset;
   }
   return result;
 }
@@ -139,18 +87,24 @@ export function renderWelcomeArt(
   width: number,
   opts: WelcomeArtOptions = {},
 ): string[] {
+  const gradient = (steps: number) =>
+    tokenGradientRgb("primary", "secondary", steps, opts.tokens).map((rgb) =>
+      ansi.getFgAnsi(rgb[0], rgb[1], rgb[2]),
+    );
+
   if (theme === "meteor") {
     const color = colorEnabled();
+    const meteorGradient = color ? gradient(METEOR_HEIGHT) : null;
     const phase = color && opts.animate ? Math.floor((opts.now ?? 0) / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
       const line = meteorRow(width, row, phase, METEOR_HEIGHT);
-      return color ? rowColor(line, row, METEOR_GRADIENT) : line;
+      return meteorGradient ? rowColor(line, row, meteorGradient) : line;
     });
   }
-  if (!colorEnabled()) {
-    const art = theme === "balloon" ? BALLOON_ART : PI_LOGO;
-    return art.map(line => centerText(line, width));
-  }
+
+  const mark = composeHeroArt(width, false).lines;
+  if (!colorEnabled()) return mark;
+
   if (theme === "lantern") {
     const lantern = renderLantern(
       { now: opts.now ?? 0, still: !opts.animate },
@@ -159,16 +113,8 @@ export function renderWelcomeArt(
     if (lantern.length > 0 && LANTERN_WIDTH <= width) {
       return lantern.map((line) => centerText(line, width));
     }
-    // too narrow for the pixel art: fall through to the pi mark
   }
 
-  if (theme === "balloon") {
-    return BALLOON_ART.map((line, i) =>
-      centerText(rowColor(line, i, BALLOON_GRADIENT), width),
-    );
-  }
-
-  return PI_LOGO.map((line) =>
-    centerText(horizontalGradient(line, PI_GRADIENT), width),
-  );
+  const markGradient = gradient(8);
+  return mark.map((line) => horizontalGradient(line, markGradient));
 }

@@ -4,6 +4,7 @@ import { FRAME_MS } from "../motion/design.ts";
 import { centerText, getBoxLayout } from "./layout.ts";
 import { dim } from "./renderer.ts";
 import { renderWelcomeBox } from "./renderer.ts";
+import type { WishcraftTokens } from "../config/types.ts";
 import type { LoadedCounts, RecentSession, WelcomeData } from "./types.ts";
 import { DEFAULT_WELCOME_ART, renderWelcomeArt, type WelcomeArtTheme } from "./welcome-art.ts";
 
@@ -37,10 +38,12 @@ export function renderWelcomeArtWithReveal(
   animate: boolean,
   elapsedMs: number,
   now: number,
+  tokens?: Partial<WishcraftTokens>,
 ): string[] {
   const art = renderWelcomeArt(theme, width, {
     now,
     animate: animate || (elapsedMs > 0 && elapsedMs < BOOT_REVEAL_MS),
+    tokens,
   });
   if (elapsedMs <= 0 || elapsedMs >= BOOT_REVEAL_MS) return art;
   const progress = Math.min(1, elapsedMs / BOOT_REVEAL_MS);
@@ -132,6 +135,10 @@ export class WelcomeHeader implements Component {
     this.data.animateArt = animate;
   }
 
+  setVisualTokens(tokens: WelcomeData["visualTokens"]): void {
+    this.data.visualTokens = tokens;
+  }
+
   /** Arm the boot reveal; the welcome integration calls this at mount. */
   armBootReveal(startedAt: number = Date.now()): void {
     this.mountedAt = startedAt;
@@ -190,6 +197,7 @@ export class WelcomeHeader implements Component {
       this.data.animateArt === true,
       elapsed,
       now,
+      this.data.visualTokens,
     );
     const boxLayout = getBoxLayout(termWidth);
     if (!boxLayout) return undefined;
