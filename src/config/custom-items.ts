@@ -135,7 +135,7 @@ export function normalizeCustomPresets(
     if (isRecord(entry.tokens)) {
       const tokens: Partial<WishcraftTokens> = {};
       for (const [role, color] of Object.entries(entry.tokens)) {
-        if (role in DEFAULT_TOKENS && isValidColorValue(color)) {
+        if (Object.hasOwn(DEFAULT_TOKENS, role) && isValidColorValue(color)) {
           tokens[role as keyof WishcraftTokens] = color.trim() as WishcraftTokens[keyof WishcraftTokens];
         }
       }

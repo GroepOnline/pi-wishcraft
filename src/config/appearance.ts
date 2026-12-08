@@ -24,12 +24,31 @@ import type {
 } from "./types.ts";
 import type { MotionEvent } from "../motion/types.ts";
 import { getMotion } from "../motion/catalog.ts";
-import { colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
+import { colorOverridesFromTokens, colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
 import {
   STRUCTURAL_PRESETS,
   getStructuralPreset,
   isStructuralPresetName,
 } from "./structural-presets.ts";
+
+const HIGH_CONTRAST_TOKENS: Partial<WishcraftTokens> = {
+  surface: "#020617",
+  surfaceRaised: "#1e293b",
+  text: "#f8fafc",
+  textMuted: "#cbd5e1",
+  focus: "#facc15",
+  selection: "#334155",
+  motionDim: "#94a3b8",
+  motionHot: "#f8fafc",
+  motionTrail: "#cbd5e1",
+};
+
+function appearanceTokenOverrides(config: AppearanceMixConfig): Partial<WishcraftTokens> {
+  return {
+    ...(config.accessibility?.contrast === "high" ? HIGH_CONTRAST_TOKENS : {}),
+    ...config.tokens,
+  };
+}
 
 function layerPreset(
   config: AppearanceMixConfig,
@@ -103,18 +122,7 @@ export function resolveAppearanceMix(
   const palette = getStructuralPreset(paletteName);
   const signalPreset = getStructuralPreset(signalName);
 
-  const accessibilityBase: Partial<WishcraftTokens> = config.accessibility?.contrast === "high" ? {
-    surface: "#020617",
-    surfaceRaised: "#1e293b",
-    text: "#f8fafc",
-    textMuted: "#cbd5e1",
-    focus: "#facc15",
-    selection: "#334155",
-    motionDim: "#94a3b8",
-    motionHot: "#f8fafc",
-    motionTrail: "#cbd5e1",
-  } : {};
-  const tokens = resolveTokens({ ...palette.tokens, ...accessibilityBase, ...config.tokens });
+  const tokens = resolveTokens({ ...palette.tokens, ...appearanceTokenOverrides(config) });
   const chrome = cloneChrome(getStructuralPreset(chromeName).chrome);
   if (config.chromeFrame) applyChromeFrame(chrome, config.chromeFrame);
   if (config.chromeDensity) chrome.density = config.chromeDensity;
@@ -164,7 +172,10 @@ export function liveColorScheme(
 ): ColorScheme {
   const mix = effectiveAppearanceMix(appearance, layoutPresetName);
   const layoutColors = presetColorScheme(layoutPreset, defaults);
-  if (!mix.base && !mix.palette) return layoutColors;
+  if (!mix.base && !mix.palette) {
+    if (!mix.tokens && mix.accessibility?.contrast !== "high") return layoutColors;
+    return { ...layoutColors, ...colorOverridesFromTokens(appearanceTokenOverrides(mix)) };
+  }
   return {
     ...layoutColors,
     ...colorSchemeFromTokens(resolveAppearanceMix(mix).tokens),

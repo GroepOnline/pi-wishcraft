@@ -169,10 +169,9 @@ export function parsePowerlineConfig(
     (Object.prototype.hasOwnProperty.call(customPresetDefs, requestedPreset)
       ? (requestedPreset as StatusLinePreset)
       : defaultConfig.preset);
-  const accessibility = normalizeAccessibility(migratedValue.accessibility);
   const appearance = normalizeAppearance(migratedValue.appearance);
-  // The root accessibility object is the single stored truth; the copy inside
-  // the resolved appearance mix is derived plumbing for renderers.
+  const accessibility = { ...appearance.accessibility, ...normalizeAccessibility(migratedValue.accessibility) };
+  // Keep the runtime and appearance renderer on the same effective preferences.
   if (Object.keys(accessibility).length > 0) appearance.accessibility = accessibility;
 
   return {

@@ -7,6 +7,7 @@ import { PRESETS } from "../src/config/presets.ts";
 import { explainSettingValue, getSettingDefinition, SETTINGS_REGISTRY } from "../src/config/settings-registry.ts";
 import { appearanceAudition } from "../src/extension/settings/appearance-audition.ts";
 import { buildPowerlineExportSnippet } from "../src/extension/commands/powerline-export.ts";
+import { config, createRuntimeState, setConfig } from "../src/extension/core/state.ts";
 import { coerceConfigValue } from "../src/extension/settings/config-paths.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 import { edgeJoin, edgeLine } from "../src/render/edge-line.ts";
@@ -171,7 +172,13 @@ test("chrome frame dividers use directional junction glyphs", () => {
   }
 });
 
-test("token surface painting produces real renderer color and stays plain without color", () => {
+test("token surface painting produces real renderer color and stays plain without color", (t) => {
+  const previous = process.env.NO_COLOR;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
+  });
+  delete process.env.NO_COLOR;
   const code = tokenBackgroundCode("surface", { surface: "#123456" });
   assert.match(code, /48;2;18;52;86/);
   assert.match(paintSurfaceLine("deck", code), /deck/);
@@ -184,6 +191,25 @@ test("accessibility booleans keep their exact semantics", () => {
   const parsed = parsePowerlineConfig({ accessibility: { ascii: false, reducedMotion: false } }, presetNames);
   assert.equal(parsed.accessibility.ascii, false);
   assert.equal(parsed.accessibility.reducedMotion, false);
+});
+
+test("saved reduced motion is applied before the first runtime render", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+  setConfig(parsePowerlineConfig({ accessibility: { reducedMotion: true } }, presetNames));
+  const rt = createRuntimeState({});
+  assert.equal(rt.motionPolicy.reducedMotion, true);
+  assert.notEqual(rt.motionPolicy.level, "full");
+});
+
+test("nested accessibility supplies defaults and root preferences override them", () => {
+  const cfg = parsePowerlineConfig({
+    appearance: { accessibility: { ascii: true, reducedMotion: true } },
+    accessibility: { ascii: false },
+  }, presetNames);
+  assert.deepEqual(cfg.accessibility, { ascii: false, reducedMotion: true });
+  assert.deepEqual(cfg.appearance.accessibility, cfg.accessibility);
+  assert.deepEqual(buildPowerlineExportSnippet(cfg).accessibility, { reducedMotion: true });
 });
 
 test("welcome audition shows the existing value and the candidate", () => {
@@ -220,6 +246,14 @@ test("export omits empty objects and direct default chrome values", () => {
   const snippet = buildPowerlineExportSnippet(cfg);
   assert.equal(snippet.appearance, undefined);
   assert.equal(snippet.accessibility, undefined);
+});
+
+test("export retains chrome overrides that reset a structural preset to defaults", () => {
+  const cfg = parsePowerlineConfig({
+    appearance: { chrome: "wisp", chromeFrame: "rounded", chromeDensity: "medium" },
+  }, presetNames);
+  const snippet = buildPowerlineExportSnippet(cfg);
+  assert.deepEqual(snippet.appearance, { chrome: "wisp", chromeFrame: "rounded", chromeDensity: "medium" });
 });
 
 test("top-level powerline accessibility is a known diagnostics key", () => {
