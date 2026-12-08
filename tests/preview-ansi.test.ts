@@ -15,3 +15,11 @@ test("preview inverse swaps explicit colors and follows foreground resets", () =
   assert.match(html, /color:rgb\(4,5,6\);background:var\(--screen-fg\)">second/);
   assert.match(html, /<span style="background:rgb\(4,5,6\)">third<\/span>$/);
 });
+
+test("preview maps basic and bright SGR colors onto the 16-color palette", () => {
+  assert.match(ansiToHtml("\x1b[31mred"), /color:rgb\(205,0,0\)">red/);
+  assert.match(ansiToHtml("\x1b[91mbright"), /color:rgb\(255,0,0\)">bright/);
+  assert.match(ansiToHtml("\x1b[44mblue bg"), /background:rgb\(0,0,238\)">blue bg/);
+  assert.match(ansiToHtml("\x1b[102mbright bg"), /background:rgb\(0,255,0\)">bright bg/);
+  assert.match(ansiToHtml("\x1b[31mred\x1b[39mplain"), /<\/span>plain$/);
+});
