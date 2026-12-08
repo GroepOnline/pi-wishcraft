@@ -132,7 +132,7 @@ export interface DeckNavState {
   selectedCinema: number;
   /** Timestamp of the selected beat, so ring inserts cannot re-point the cursor. */
   cinemaAnchorAt: number | null;
-  /** Object identity of the selected beat; distinguishes equal timestamps. */
+  /** Disambiguates matching timestamps while the beat retains object identity. A renumbered turn can fall back to its timestamp. */
   cinemaAnchorBeat?: CinemaBeat | null;
   composerOpen: boolean;
   composerField: number;

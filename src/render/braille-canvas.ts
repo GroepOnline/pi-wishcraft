@@ -142,16 +142,14 @@ export function createBrailleCanvas(cols: number, rows: number): BrailleCanvas {
       let ya = y0;
       let xb = x1;
       let yb = y1;
-      let dxLine = xb - xa;
-      let dyLine = yb - ya;
+      const dxLine = xb - xa;
+      const dyLine = yb - ya;
       if (!Number.isFinite(dxLine) || !Number.isFinite(dyLine)) {
         scale = 0.5;
         xa *= scale;
         ya *= scale;
         xb *= scale;
         yb *= scale;
-        dxLine = xb - xa;
-        dyLine = yb - ya;
       }
       const clipMaxX = maxX * scale;
       const clipMaxY = maxY * scale;

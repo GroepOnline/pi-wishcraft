@@ -44,6 +44,7 @@ function makeHarness(
   initialRoute: DeckNavState["route"],
   motionPolicy = DEFAULT_MOTION_POLICY,
   motionScheduler?: MotionScheduler,
+  cinema = cinemaFixture(),
 ) {
   const cwd = mkdtempSync(join(tmpdir(), "deck-nav-"));
   mkdirSync(join(cwd, ".pi", "skills", "demo"), { recursive: true });
@@ -64,7 +65,7 @@ function makeHarness(
       list: () => [],
     },
     signal: { activity: "ready", motionId: "ember-relay" },
-    cinema: cinemaFixture(),
+    cinema,
     powerlineCompacting: false,
     shellSession: null,
     bashModeActive: false,
@@ -260,13 +261,14 @@ test("a beat inserted before the cursor keeps the selected beat selected", () =>
 
 
 test("an empty cinema keeps ↑↓ in the center and follows the first live beats", () => {
-  const h = makeHarness("cinema");
-  h.rt.cinema = createCinemaBuffer();
+  const h = makeHarness("cinema", DEFAULT_MOTION_POLICY, undefined, createCinemaBuffer());
   h.component.handleInput(DOWN);
   assert.match(h.frame(), /ACTIVE ROUTE: CINEMA/, "↓ does not fall through to route navigation");
   h.rt.cinema = recordBeat(h.rt.cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
   h.rt.cinema = recordBeat(h.rt.cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
   assert.match(caption(h.frame()), /tool read_file/, "the unscrubbed playhead follows the live edge");
+  h.rt.cinema = recordBeat(h.rt.cinema, { at: 3_000, kind: "stream", label: "next live beat", intensity: 0.5 });
+  assert.match(caption(h.frame()), /next live beat/);
 });
 
 test("reduced motion leases the live Hearth at the reduced cadence", (t) => {

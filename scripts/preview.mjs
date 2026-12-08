@@ -14,6 +14,7 @@
  *   bun run preview -- --fps=60     # hotter reels
  *   WISHCRAFT_PREVIEW_PORT=43147 bun run preview
  */
+import { ansiToHtml } from "./preview-ansi.mjs";
 import http from "node:http";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { DECK_ROUTES } from "../src/extension/ui/deck/types.ts";
@@ -147,81 +148,6 @@ function previewTheme(baseName) {
 }
 
 /** xterm-256 code → rgb triple, so 256-colour chrome renders faithfully. */
-function ansi256(code) {
-  if (code >= 232) {
-    const v = 8 + (code - 232) * 10;
-    return [v, v, v];
-  }
-  if (code >= 16) {
-    const c = code - 16;
-    const step = [0, 95, 135, 175, 215, 255];
-    return [step[Math.floor(c / 36)], step[Math.floor((c % 36) / 6)], step[c % 6]];
-  }
-  return [200, 200, 200];
-}
-
-/** ANSI SGR → spans, so the browser shows what the terminal shows. */
-function ansiToHtml(text) {
-  const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  let html = "";
-  let activeStyle = "";
-  let fg = null;
-  let bg = null;
-  let bold = false;
-  let inverse = false;
-  const syncStyle = () => {
-    const next = [
-      fg ? `color:rgb(${fg[0]},${fg[1]},${fg[2]})` : "",
-      bg ? `background:rgb(${bg[0]},${bg[1]},${bg[2]})` : "",
-      bold ? "font-weight:600" : "",
-      inverse ? "filter:invert(1)" : "",
-    ].filter(Boolean).join(";");
-    if (next === activeStyle) return;
-    if (activeStyle) html += "</span>";
-    if (next) html += `<span style="${next}">`;
-    activeStyle = next;
-  };
-  for (const part of text.split(/(\x1b\[[0-9;]*m)/)) {
-    if (!part) continue;
-    if (!part.startsWith("\x1b[")) {
-      html += escape(part);
-      continue;
-    }
-    const raw = part.slice(2, -1);
-    const codes = raw === "" ? [0] : raw.split(";").map((value) => value === "" ? 0 : Number(value));
-    for (let index = 0; index < codes.length; index++) {
-      const code = codes[index];
-      if (code === 0) {
-        fg = null;
-        bg = null;
-        bold = false;
-        inverse = false;
-      } else if (code === 1) bold = true;
-      else if (code === 22) bold = false;
-      else if (code === 7) inverse = true;
-      else if (code === 27) inverse = false;
-      else if (code === 39) fg = null;
-      else if (code === 49) bg = null;
-      else if ((code === 38 || code === 48) && codes[index + 1] === 2) {
-        if (index + 4 >= codes.length) break;
-        const rgb = [codes[index + 2], codes[index + 3], codes[index + 4]];
-        if (code === 38) fg = rgb;
-        else bg = rgb;
-        index += 4;
-      } else if ((code === 38 || code === 48) && codes[index + 1] === 5) {
-        if (index + 2 >= codes.length) break;
-        const rgb = ansi256(codes[index + 2]);
-        if (code === 38) fg = rgb;
-        else bg = rgb;
-        index += 2;
-      }
-    }
-    syncStyle();
-  }
-  if (activeStyle) html += "</span>";
-  return html;
-}
-
 function segmentContext(preset, theme) {
   return {
     model: { id: "gpt-5.6", name: "GPT-5.6", reasoning: true, contextWindow: 200000 },
@@ -492,10 +418,11 @@ function htmlPage(reels) {
   }
   button[aria-selected="true"] { border-color: #f59e0b; color: #fde68a; }
   .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; color: #64748b; }
-  .screen { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: hidden; }
+  .screen, .card { --screen-bg: #0f172a; --screen-fg: #cbd5e1; color: var(--screen-fg); }
+  .screen { background: var(--screen-bg); border: 1px solid #1f2937; border-radius: 10px; padding: 14px 16px; overflow: hidden; }
   pre { margin: 0; white-space: pre; line-height: 1.2; font-size: 12.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 12px; }
-  .card { background: #0f172a; border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: hidden; }
+  .card { background: var(--screen-bg); border: 1px solid #1f2937; border-radius: 10px; padding: 10px 12px; overflow: hidden; }
   .terminal-fit { position: relative; overflow: visible; }
   .terminal-fit pre { transform-origin: top left; display: inline-block; }
   .card h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #64748b; margin: 0 0 6px; }
