@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Lanternwake's activity rail crosses two light threads along fixed terminal cells instead of swapping block glyphs: each thread carries a short tail, they brighten as they meet, and the phase survives a move from thinking to streaming. The optional Weave spinner borrows the same three motion colors and hands light between two fixed braille blocks. The footer honors its rail, orbit, braille and text choices. The separate Pi working spinner adds compact orbit and still styles with a frame preview in settings.
+- Lanternwake's activity rail crosses two light threads along fixed terminal cells instead of swapping block glyphs: each thread carries a short tail, they brighten as they meet, and the phase survives a move from thinking to streaming. The optional Weave spinner borrows the same three motion colors and hands light between two fixed braille blocks. Footer and Pi working spinner now share one indicator vocabulary: orbit, braille, spark (turning gem), comet (corner-lit cell) and aurora (level that swells), each with a still frame under reduced motion and ASCII fallbacks. The footer honors its rail, orbit, braille and text choices. The separate Pi working spinner adds compact orbit and still styles with a frame preview in settings.
 - Deck Home puts queued intent first, with direct access to Studio and settings. Select an orbit, braille or text indicator, enable the optional night sky, or send a one-shot `/signal pulse` over RPC. Startup has a session column and a meteor scene.
 
 - Search Wishcraft settings by label, group or path. Browse choices before saving, see which settings file will change and remove an override without editing JSON. Signal colors and rail style can now be chosen independently in the browser.

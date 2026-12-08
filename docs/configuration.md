@@ -213,9 +213,12 @@ The indicator is intentionally separate from the structural appearance motion: i
 | `ascii` | portable `[=]`, `[-]`, `[.]` frames | SSH, basic terminals, and logs |
 | `lantern` | rising block ramp (▁→█) | the signature look, ambient sessions |
 | `braille` | classic braille spinner | compact terminals and log capture |
+| `spark` | a gem that turns a quarter per beat and cools back down | a single legible symbol that still reads as "working" |
+| `comet` | a corner block that visits all four corners of one cell | one-cell motion with no glyph noise |
+| `aurora` | a level that swells in place and settles | calm sessions and long tool runs |
 | `motion` | frames from the Motion Catalog (the motion assigned to `thinking`) at that definition's own `generator.intervalMs` | matching the working spinner to the rest of the motion language |
 
- Configure it under `wishcraft.workingIndicatorStyle`; supported values are `dots` (default), `pulse`, `bar`, `ascii`, `lantern`, `braille`, `orbit` (one cell), `still` (no movement), `weave` (two braille blocks trading light in truecolor), and `motion`. Weave uses the same `motionHot`/`motionTrail` colors as Lanternwake's rail and holds a still frame in ASCII, without color, or below full motion. Open the Deck, press `,` for settings, then search for **Pi working spinner** to compare styles. This is separate from the footer's **Activity indicator**. The list in the settings UI is derived from `workingIndicatorStyles()`, so it cannot drift from what the renderer accepts. Motion accessibility settings still apply: reduced/off motion uses a static frame, functional motion alternates two frames, and ASCII glyph mode forces the ASCII set — `motion` falls back to `lantern` when its motion id is unknown.
+ Configure it under `wishcraft.workingIndicatorStyle`; supported values are `dots` (default), `pulse`, `bar`, `ascii`, `lantern`, `braille`, `orbit` (one cell), `spark` (turning gem), `comet` (one corner-lit cell), `aurora` (level that swells), `still` (no movement), `weave` (two braille blocks trading light in truecolor), and `motion`. Weave uses the same `motionHot`/`motionTrail` colors as Lanternwake's rail and holds a still frame in ASCII, without color, or below full motion. Open the Deck, press `,` for settings, then search for **Pi working spinner** to compare styles. This is separate from the footer's **Activity indicator**. The list in the settings UI is derived from `workingIndicatorStyles()`, so it cannot drift from what the renderer accepts. Motion accessibility settings still apply: reduced/off motion uses a static frame, functional motion alternates two frames, and ASCII glyph mode forces the ASCII set — `motion` falls back to `lantern` when its motion id is unknown.
 
 ```json
 {

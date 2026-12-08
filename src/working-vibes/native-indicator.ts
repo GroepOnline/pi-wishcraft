@@ -15,6 +15,7 @@ import { hasNerdFonts } from "../theme/icons.ts";
 import { fgRgbCode, mixOklab } from "../theme/colors.ts";
 import { tokenRgb } from "../theme/token-palette.ts";
 import { nativeWorkingIndicator } from "./frames.ts";
+import { isPatternStyle, patternFrames } from "./patterns.ts";
 import type { NativeIndicatorSpec, WorkingIndicatorStyle } from "./frames.ts";
 import { vibeState } from "./storage.ts";
 import { debugLog } from "../extension/core/debug-log.ts";
@@ -44,8 +45,11 @@ export function resolveNativeWorkingIndicator(
   appearance: ResolvedAppearance,
 ): NativeIndicatorSpec {
   const level = effectiveLevel(policy);
-  const brailleTerminal = hasNerdFonts() || (style === "weave" && /^(truecolor|24bit)$/i.test(process.env.COLORTERM ?? ""));
-  const ascii = appearance.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, brailleTerminal);
+  // Braille needs a font that draws the block; punctuation patterns do not, so
+  // only an explicit ASCII preference or a plain policy forces them to fall back.
+  const strictAscii = appearance.glyphs.mode === "ascii" || policy.lowColor || policy.screenReader;
+  const brailleTerminal = hasNerdFonts() || /^(truecolor|24bit)$/i.test(process.env.COLORTERM ?? "");
+  const ascii = strictAscii || (style === "weave" && prefersAsciiGlyphs(policy, brailleTerminal));
   if (style === "weave" && level === "full" && !ascii && !policy.noColor && colorEnabled()) {
     // Prepaint both orbits once; Pi's native clock plays them. Each cell carries
     // a point of light, and the two cells trade brightness as it passes.
@@ -62,6 +66,9 @@ export function resolveNativeWorkingIndicator(
       return `${cell(step, heat)}${cell((step + 2) % steps, 1 - heat)}\x1b[39m`;
     });
     return { frames, intervalMs: 34 };
+  }
+  if (isPatternStyle(style)) {
+    return patternFrames(style, appearance.tokens, strictAscii, level === "full" && !policy.reducedMotion);
   }
   const motionId = appearance.motion.thinking ?? appearance.signal.animation;
   return nativeWorkingIndicator(style, level, ascii, style === "motion" && !ascii ? motionSpec(motionId) : undefined);

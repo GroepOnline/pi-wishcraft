@@ -56,6 +56,7 @@ import type { SignalRuntime } from "../signal/controller.ts";
 import type { SignalSpec, WishcraftTokens } from "../config/types.ts";
 import { ansiForColorValue, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
 import { weaveInk } from "../theme/weave-ink.ts";
+import { indicatorFrame, isPatternStyle, patternInterval } from "../working-vibes/patterns.ts";
 
 /** Undulation period of the wake ripple, in milliseconds. */
 const WAKE_RIPPLE_MS = 1250;
@@ -101,12 +102,17 @@ export function renderActivity(
 ): string {
   const label = runtime.activity || "ready";
   if (spec.indicator === "text") return label;
-  if (spec.indicator === "orbit" || spec.indicator === "braille") {
-    const token = runtime.active ? motionTokens?.motionHot : motionTokens?.textMuted;
-    const color = token ? ansiForColorValue(token) : getFgAnsiCode(runtime.active ? "accent" : "sep");
-    if (!runtime.active || runtime.event === "idle") return paint(`${ascii ? "." : "◦"} ${label}`, color);
-    const frames = ascii ? "|/-\\" : spec.indicator === "orbit" ? "◐◓◑◒" : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
-    return paint(`${frames[runtime.tick % frames.length]} ${label}`, color);
+  const indicator = spec.indicator ?? "rail";
+  if (indicator !== "rail") {
+    const active = runtime.active && runtime.event !== "idle";
+    // Generated patterns keep their authored cadence; the ordinal spinners keep
+    // counting scheduler ticks so they stay in step with the rail's clock.
+    const step = isPatternStyle(indicator) ? Math.floor(now / patternInterval(indicator)) : runtime.tick;
+    const { frame, plain } = indicatorFrame(indicator, active ? step : 0, ascii, motionTokens);
+    const color = active
+      ? motionTokens?.motionHot ? ansiForColorValue(motionTokens.motionHot) : getFgAnsiCode("accent")
+      : motionTokens?.textMuted ? ansiForColorValue(motionTokens.textMuted) : getFgAnsiCode("sep");
+    return `${plain ? paint(frame || (ascii ? "." : "◦"), color) : frame} ${paint(label, active ? color : "")}`;
   }
   if (spec.layout === "operator") {
     return renderOperatorSignal(runtime, ascii, width, now, motionTokens);

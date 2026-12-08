@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSignalRuntime } from "../src/signal/controller.ts";
+import { SIGNAL_INDICATORS } from "../src/config/indicator-values.ts";
 import { renderActivity } from "../src/render/motion-rail.ts";
 import { getStructuralPreset } from "../src/config/structural-presets.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
@@ -86,6 +87,20 @@ test("operator idle is quiet, readable, and independent of the ambient tick", ()
   assert.equal(stripAnsi(renderActivity(signal, spec, false, 80)), first);
   assert.equal(first, "ready  ·····");
   assert.equal(stripAnsi(renderActivity(signal, spec, true, 80)), "ready  .....");
+});
+
+test("every indicator in the settings list has a real renderer", () => {
+  const { signal: spec, tokens } = getStructuralPreset("lanternwake");
+  const running = Object.assign(createSignalRuntime(0), { event: "streaming", activity: "streaming", active: true, busySince: 0 });
+  const idle = createSignalRuntime(0);
+  for (const indicator of SIGNAL_INDICATORS) {
+    const first = renderActivity({ ...running, tick: 0 }, { ...spec, indicator }, false, 80, 0, tokens);
+    const second = renderActivity({ ...running, tick: 1 }, { ...spec, indicator }, false, 80, 180, tokens);
+    assert.match(stripAnsi(first), /streaming\s*[^\n]*$/, indicator);
+    if (indicator !== "text") assert.notEqual(first, second, indicator + " moves between paints");
+    assert.doesNotMatch(first, /\n/);
+    assert.ok(stripAnsi(renderActivity(idle, { ...spec, indicator }, false, 80, 0, tokens)).length > 0, indicator + " renders at rest");
+  }
 });
 
 test("operator rail interpolates between authored ticks without moving the text or track glyphs", () => {

@@ -8,6 +8,9 @@ const FRAMES = {
   lantern: ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█", "▇", "▆", "▅", "▄", "▃", "▂"],
   braille: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
   orbit: ["⠁", "⠉", "⠈", "⠘", "⠐", "⠰", "⠠", "⠤", "⠄", "⠆", "⠂", "⠃"],
+  spark: ["◇", "◈", "◆", "◈"],
+  comet: ["▘", "▝", "▗", "▖"],
+  aurora: ["▁", "▃", "▅", "▇"],
   still: ["·"],
   weave: ["⠁⠠"],
 } as const satisfies Record<string, readonly string[]>;
@@ -33,6 +36,9 @@ const NATIVE_INTERVAL_MS: Record<BuiltinIndicatorStyle, number> = {
   lantern: 90,
   braille: 80,
   orbit: 65,
+  spark: 60,
+  comet: 70,
+  aurora: 90,
   still: 1000,
   weave: 1000,
 };
