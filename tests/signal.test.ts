@@ -198,7 +198,7 @@ test("operator glow keeps its color phase across busy events and does not tick a
   setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "streaming", { activity: "busy" });
   assert.equal(renderActivity(signal, spec, false, 80, now, tokens), before);
   assert.notEqual(renderActivity(signal, spec, false, 80, now + 33, tokens), before);
-  setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "idle", { animateIdle: false });
+  setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "idle", { isIdleAnimated: false });
   assert.equal(scheduler.activeCount, 0);
   assert.equal(signal.busySince, undefined);
 });

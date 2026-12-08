@@ -7,18 +7,17 @@
 import { effectiveLevel, framesOf, getMotion, prefersAsciiGlyphs } from "../motion/index.ts";
 import type { MotionPolicy } from "../motion/index.ts";
 import type { ResolvedAppearance } from "../config/types.ts";
-import { colorEnabled } from "../theme/colors.ts";
-
-/** Dense braille blocks whose missing dot travels, so the pair reads at cell size. */
-const BRAILLE_BLOCK = ["⠿", "⣷", "⠿", "⣯"] as const;
 import { hasNerdFonts } from "../theme/icons.ts";
-import { fgRgbCode, mixOklab } from "../theme/colors.ts";
+import { colorEnabled, fgRgbCode, mixOklab } from "../theme/colors.ts";
 import { tokenRgb } from "../theme/token-palette.ts";
 import { nativeWorkingIndicator } from "./frames.ts";
 import { isPatternStyle, patternFrames } from "./patterns.ts";
 import type { NativeIndicatorSpec, WorkingIndicatorStyle } from "./frames.ts";
 import { vibeState } from "./storage.ts";
 import { debugLog } from "../extension/core/debug-log.ts";
+
+/** Dense braille blocks whose missing dot travels, so the pair reads at cell size. */
+const BRAILLE_BLOCK = ["⠿", "⣷", "⠿", "⣯"] as const;
 
 type NativeIndicatorUi = {
   setWorkingIndicator?: (options?: { frames?: string[]; intervalMs?: number }) => void;

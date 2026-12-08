@@ -262,6 +262,8 @@ Quick personality guide:
 
 Until `appearance` is set, Signal keeps the layout preset colors. If `preset` itself is a structural name and `appearance` is empty, that name is treated as the base.
 
+`powerline.appearance.footerFocus` controls how much of the top footer row the right lane can use when both lanes have content. Choose `balanced` (45%, the default), `workspace` (33%), or `telemetry` (65%). The right lane can use the full row when it is the only lane with content. Change it live in Settings → Status bar → Footer focus.
+
 `powerline.motionLevel` is `full`, `reduced`, `functional`, or `off`. Host flags still win: `NO_COLOR`, `WISHCRAFT_MOTION`, `WISHCRAFT_SCREEN_READER`, and `PREFER_REDUCED_MOTION`. Deck Motion → Enter writes `powerline.appearance.motion.<event>`.
 
 ## Status bridge for other extensions

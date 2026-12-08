@@ -5,11 +5,16 @@
 // (status-line-renderers.ts): small <=72, medium <120, wide otherwise.
 
 import { visibleWidth } from "@earendil-works/pi-tui";
+import type { FooterFocus } from "../config/types.ts";
 
 export type WidthClass = "small" | "medium" | "wide";
 
 /** Ceiling on the share of the top row the right lane may reserve. */
-const RIGHT_LANE_MAX_SHARE = 0.45;
+const RIGHT_LANE_MAX_SHARE: Record<FooterFocus, number> = {
+  balanced: 0.45,
+  workspace: 0.33,
+  telemetry: 0.65,
+};
 
 export interface LayoutSegment {
   id: string;
@@ -45,6 +50,7 @@ export interface LayoutConfig {
    * the right edge one segment at a time.
    */
   rightAlign?: boolean;
+  focus?: FooterFocus;
 }
 
 export interface LayoutResult {
@@ -57,7 +63,9 @@ export interface LayoutResult {
   /** Max visual row count across rendered secondary segments (>=1). */
   secondaryRowCount: number;
   /** Spaces inserted before the first right-lane segment to reach the right edge. */
-  rightPad: number;
+  rightPad: number | undefined;
+  separatorWidth: number;
+  primaryLineWidths: number[][];
   /** How many of the painted top-row segments belong to the right lane. */
   rightCount: number;
 }
@@ -76,22 +84,14 @@ const RAIL_ID = "signal";
 /** Below this many cells left for everything else, the rail stops reserving. */
 const RAIL_MIN_REMAINDER = 28;
 
-function segmentLineWidth(seg: LayoutSegment): number {
-  let max = 0;
-  for (const line of seg.text.split("\n")) {
-    const w = visibleWidth(line);
-    if (w > max) max = w;
-  }
-  return max;
-}
-
-function segmentHeight(seg: LayoutSegment): number {
-  if (seg.height && seg.height > 1) return seg.height;
-  // ponytail: derive from text so a 3-line rail without an explicit
-  // height still renders as 3 rows. Trailing empty lines are noise from
-  // upstream trims — don't promote them to extra rows.
-  const nonEmpty = seg.text.split("\n").filter((line) => line.length > 0);
-  return Math.max(1, nonEmpty.length);
+function measureSegment(segment: LayoutSegment) {
+  const lines = segment.text.split("\n");
+  const lineWidths = lines.map((line) => visibleWidth(line));
+  const width = lineWidths.reduce((max, cells) => Math.max(max, cells), 0);
+  const height = segment.height && segment.height > 1
+    ? segment.height
+    : Math.max(1, lines.filter((line) => line.length > 0).length);
+  return { width, height, lineWidths };
 }
 
 function laneFor(
@@ -112,68 +112,63 @@ export function computeLaneLayout(
   const cap = Math.max(0, Math.min(width, config.maxWidth));
   const separatorWidth = visibleWidth(config.separator);
   const dropped: LayoutSegment[] = [];
-  const laneWidth = (seg: LayoutSegment): number => segmentLineWidth(seg);
+  const measurements = new Map(segments.map((seg) => [seg, measureSegment(seg)]));
+  const lanes = new Map(segments.map((seg) => [seg, laneFor(seg, config)]));
+  const laneWidth = (seg: LayoutSegment): number => measurements.get(seg)!.width;
   const addedWidth = (used: number, seg: LayoutSegment): number =>
     used === 0 ? laneWidth(seg) : separatorWidth + laneWidth(seg);
-
-  const laneOf = (seg: LayoutSegment): "primary" | "right" | "secondary" | null =>
-    laneFor(seg, config);
-  const candidates = segments.filter((seg) => laneOf(seg) !== null && laneWidth(seg) > 0);
-  dropped.push(...segments.filter((seg) => !candidates.includes(seg)));
+  const candidates = segments.filter((seg) => {
+    if (lanes.get(seg) && laneWidth(seg) > 0) return true;
+    dropped.push(seg);
+    return false;
+  });
 
   // The rail is a stable center-zone element. It is reserved before either side
   // competes, but yields when reserving it would leave no useful left zone.
-  const rail = candidates.find((seg) => seg.id === RAIL_ID && laneOf(seg) === "primary");
+  const rail = candidates.find((seg) => seg.id === RAIL_ID && lanes.get(seg) === "primary");
   const railWidth = rail ? laneWidth(rail) : 0;
-  const reserveRail =
-    railWidth > 0 && cap - (railWidth + separatorWidth) >= RAIL_MIN_REMAINDER
-      ? railWidth + separatorWidth
-      : 0;
+  const reserveRail = railWidth > 0 && cap - (railWidth + separatorWidth) >= RAIL_MIN_REMAINDER;
 
   // The right lane has a stable maximum share, but it does not get priority
   // over the left lane by construction. All top-row segments compete in one
   // priority order inside that zone contract: model/path/git can displace
   // counters, and high-priority operational state can survive chrome.
-  const rightMax = Math.floor(cap * RIGHT_LANE_MAX_SHARE);
+  const hasPrimary = reserveRail || candidates.some(
+    (seg) => seg !== rail && lanes.get(seg) === "primary" && laneWidth(seg) <= cap,
+  );
+  const rightMax = hasPrimary ? Math.floor(cap * RIGHT_LANE_MAX_SHARE[config.focus ?? "balanced"]) : cap;
   const right: LayoutSegment[] = [];
   const primary: LayoutSegment[] = [];
   let rightUsed = 0;
   let primaryUsed = 0;
-  if (rail && reserveRail > 0) primary.push(rail);
-  else if (rail) dropped.push(rail);
+  if (rail && reserveRail) {
+    primary.push(rail);
+    primaryUsed = railWidth;
+  } else if (rail) dropped.push(rail);
 
   const topCandidates = candidates
-    .filter((seg) => seg !== rail && (laneOf(seg) === "primary" || laneOf(seg) === "right"))
+    .filter((seg) => seg !== rail && (lanes.get(seg) === "primary" || lanes.get(seg) === "right"))
     .sort((a, b) => b.priority - a.priority);
   for (const seg of topCandidates) {
-    const lane = laneOf(seg);
-    const widthInLane = addedWidth(lane === "primary" ? primaryUsed : rightUsed, seg);
-    if (lane === "right" && rightUsed + widthInLane > rightMax) {
+    const lane = lanes.get(seg);
+    const nextPrimary = lane === "primary" ? primaryUsed + addedWidth(primaryUsed, seg) : primaryUsed;
+    const nextRight = lane === "right" ? rightUsed + addedWidth(rightUsed, seg) : rightUsed;
+    const boundaryWidth = nextPrimary > 0 && nextRight > 0 ? separatorWidth : 0;
+    if (nextRight > rightMax || nextPrimary + nextRight + boundaryWidth > cap) {
       dropped.push(seg);
-      continue;
-    }
-    const boundaryWidth = rightUsed > 0 ? separatorWidth : 0;
-    const firstRightBoundary = lane === "right" && rightUsed === 0 ? separatorWidth : 0;
-    const totalUsed = reserveRail + primaryUsed + rightUsed + boundaryWidth;
-    if (totalUsed + widthInLane + firstRightBoundary > cap) {
-      dropped.push(seg);
-      continue;
-    }
-    if (lane === "primary") {
+    } else if (lane === "primary") {
       primary.push(seg);
-      primaryUsed += widthInLane;
-    } else if (lane === "right") {
-      right.push(seg);
-      rightUsed += widthInLane;
+      primaryUsed = nextPrimary;
     } else {
-      dropped.push(seg);
+      right.push(seg);
+      rightUsed = nextRight;
     }
   }
 
   const secondary: LayoutSegment[] = [];
   let secondaryUsed = 0;
   const secondaryCandidates = candidates
-    .filter((seg) => laneOf(seg) === "secondary")
+    .filter((seg) => lanes.get(seg) === "secondary")
     .sort((a, b) => b.priority - a.priority);
   for (const seg of secondaryCandidates) {
     const added = addedWidth(secondaryUsed, seg);
@@ -196,12 +191,12 @@ export function computeLaneLayout(
 
   const rightPad =
     config.rightAlign === true && right.length > 0
-      ? Math.max(0, cap - primaryUsed - reserveRail - rightUsed)
-      : 0;
+      ? cap - primaryUsed - rightUsed
+      : undefined;
 
   const topRow = [...primary, ...right];
-  const primaryRowCount = topRow.reduce((m, s) => Math.max(m, segmentHeight(s)), 1);
-  const secondaryRowCount = secondary.reduce((m, s) => Math.max(m, segmentHeight(s)), 1);
+  const primaryRowCount = topRow.reduce((m, s) => Math.max(m, measurements.get(s)!.height), 1);
+  const secondaryRowCount = secondary.reduce((m, s) => Math.max(m, measurements.get(s)!.height), 1);
 
   return {
     primary: topRow,
@@ -211,6 +206,8 @@ export function computeLaneLayout(
     primaryRowCount,
     secondaryRowCount,
     rightPad,
+    separatorWidth,
+    primaryLineWidths: topRow.map((seg) => measurements.get(seg)!.lineWidths),
     rightCount: right.length,
   };
 }

@@ -81,9 +81,47 @@ test("right-align never falls back to negative padding on a tight width", () => 
     secondary: [],
     rightAlign: true,
   });
-  // Only `$0.46` fits; with no left lane to align against it starts at column 0
-  // and never gets a negative or doubled gap.
-  assert.equal(strip(out.topContent), "$0.46");
+  assert.equal(strip(out.topContent), "       $0.46");
+});
+
+test("right-only lanes can use the full terminal without reserving a leading separator", () => {
+  const out = renderPowerlineV2(
+    [{ id: "context", text: "context 95%", priority: 100 }],
+    11,
+    { primary: [], right: ["context"], secondary: [], rightAlign: true },
+  );
+  assert.equal(strip(out.topContent), "context 95%");
+  assert.deepEqual(out.dropped, []);
+});
+
+test("pinned slots keep decorated wide text and multiline rows in the same columns", () => {
+  const out = renderPowerlineV2(
+    [
+      { id: "path", text: "\x1b[36m資料\x1b[0m\nx", priority: 100 },
+      { id: "mode", text: "dev\nops", priority: 90 },
+      { id: "budget", text: "12%\n34%", priority: 80 },
+    ],
+    28,
+    { primary: ["path", "mode"], right: ["budget"], secondary: [], rightAlign: true },
+  );
+  const rows = out.topContent.split("\n").map(strip);
+  assert.deepEqual(rows.map((row) => visibleWidth(row)), [28, 28]);
+  assert.equal(visibleWidth(rows[0]!.split("dev")[0]!), 7);
+  assert.equal(visibleWidth(rows[1]!.split("ops")[0]!), 7);
+  assert.ok(rows[0]!.endsWith("12%"));
+  assert.ok(rows[1]!.endsWith("34%"));
+});
+
+test("telemetry focus preserves wider status metrics while workspace focus protects the left zone", () => {
+  const segments = [
+    { id: "path", text: "workspace-root", priority: 100 },
+    { id: "budget", text: "budget 87% of 25 EUR", priority: 90 },
+  ];
+  const config = { primary: ["path"], right: ["budget"], secondary: [], rightAlign: true };
+  assert.deepEqual(renderPowerlineV2(segments, 40, { ...config, focus: "workspace" }).dropped.map(({ id }) => id), ["budget"]);
+  const telemetry = renderPowerlineV2(segments, 40, { ...config, focus: "telemetry" });
+  assert.deepEqual(telemetry.dropped, []);
+  assert.ok(strip(telemetry.topContent).endsWith("budget 87% of 25 EUR"));
 });
 
 const ctxFor = (ahead: number, behind: number): Parameters<typeof gitSegment.render>[0] =>

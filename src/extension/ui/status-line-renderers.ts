@@ -120,6 +120,7 @@ export function getResponsiveLayout(
     disabledSegments: config.disabledSegments,
     motionTokens: appearance.tokens,
     density: config.appearance.footerDensity ?? "medium",
+    focus: config.appearance.footerFocus ?? "balanced",
     width,
   };
   const parts = buildStatusLineParts(segmentCtx, presetDef, options);

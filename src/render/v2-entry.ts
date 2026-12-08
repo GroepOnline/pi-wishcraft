@@ -15,6 +15,7 @@
 
 import type {
   ChromeDensity,
+  FooterFocus,
   PresetDef,
   SegmentContext,
   SignalSpec,
@@ -52,6 +53,7 @@ export interface StatusLineV2Options {
   /** Status-line spacing density. Compact keeps glyph separators tight;
    * spacious creates a measured lane rhythm. */
   density?: ChromeDensity;
+  focus?: FooterFocus;
   /** Terminal width used for adaptive segment degradation. */
   width?: number;
 }
@@ -242,6 +244,7 @@ export function composeStatusLine(
     separator: styledSeparator(separatorGlyph, options.density, options.motionTokens?.textMuted),
     // Default on: the right lane is the status side of the bar.
     rightAlign: options.rightAlign !== false,
+    ...(options.focus && { focus: options.focus }),
   });
 }
 

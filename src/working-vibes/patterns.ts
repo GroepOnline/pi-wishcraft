@@ -100,19 +100,19 @@ export function indicatorFrame(
   tick: number,
   ascii: boolean,
   tokens: Partial<WishcraftTokens> = {},
-): { frame: string; plain: boolean } {
+): { frame: string; isPlain: boolean } {
   if (style === "orbit") {
-    return { frame: (ascii ? "|/-\\" : "◐◓◑◒")[tick % 4]!, plain: true };
+    return { frame: (ascii ? "|/-\\" : "◐◓◑◒")[tick % 4]!, isPlain: true };
   }
   if (style === "braille") {
-    return { frame: (ascii ? "|/-\\" : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[tick % (ascii ? 4 : 10)]!, plain: true };
+    return { frame: (ascii ? "|/-\\" : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[tick % (ascii ? 4 : 10)]!, isPlain: true };
   }
-  if (!isPatternStyle(style)) return { frame: "", plain: true };
+  if (!isPatternStyle(style)) return { frame: "", isPlain: true };
   const key = `${style}|${ascii}|${tokens.motionHot ?? ""}|${tokens.motionTrail ?? ""}|${tokens.motionDim ?? ""}`;
   let spec = cache.get(key);
   if (!spec) {
     spec = patternFrames(style, tokens, ascii);
     cache.set(key, spec);
   }
-  return { frame: spec.frames[tick % spec.frames.length]!, plain: false };
+  return { frame: spec.frames[tick % spec.frames.length]!, isPlain: false };
 }

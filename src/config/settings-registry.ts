@@ -8,7 +8,7 @@ import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
 import { PRESETS } from "./preset-table.ts";
-import { STRUCTURAL_PRESET_NAMES } from "./types.ts";
+import { FOOTER_FOCUSES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
 import { SIGNAL_INDICATORS } from "./indicator-values.ts";
 import { DEFAULT_WELCOME_ART, WELCOME_ART_THEMES } from "../welcome/welcome-art.ts";
 import { getMotion } from "../motion/catalog.ts";
@@ -130,6 +130,7 @@ export const SETTINGS_REGISTRY = [
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
   { id: "status.separator", path: "powerline.separator", group: "status", label: "Separator", kind: "select", choices: SEPARATORS },
+  { id: "status.footerFocus", path: "powerline.appearance.footerFocus", group: "status", label: "Footer focus", kind: "select", choices: FOOTER_FOCUSES, defaultValue: "balanced", hint: "Room for workspace details or telemetry" },
   { id: "status.footerDensity", path: "powerline.appearance.footerDensity", group: "status", label: "Footer density", kind: "select", choices: CHROME_DENSITIES, hint: "compact · medium · spacious" },
   { id: "status.placement", path: "powerline.placement", group: "status", label: "Placement", kind: "select", choices: ["above", "below"], defaultValue: SETTING_DEFAULTS["powerline.placement"] },
   { id: "status.path.mode", path: "powerline.segmentOptions.path.mode", group: "status", label: "Path mode", kind: "select", choices: ["basename", "abbreviated", "full"] },

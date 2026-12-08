@@ -108,11 +108,11 @@ export function renderActivity(
     // Generated patterns keep their authored cadence; the ordinal spinners keep
     // counting scheduler ticks so they stay in step with the rail's clock.
     const step = isPatternStyle(indicator) ? Math.floor(now / patternInterval(indicator)) : runtime.tick;
-    const { frame, plain } = indicatorFrame(indicator, active ? step : 0, ascii, motionTokens);
+    const { frame, isPlain } = indicatorFrame(indicator, active ? step : 0, ascii, motionTokens);
     const color = active
       ? motionTokens?.motionHot ? ansiForColorValue(motionTokens.motionHot) : getFgAnsiCode("accent")
       : motionTokens?.textMuted ? ansiForColorValue(motionTokens.textMuted) : getFgAnsiCode("sep");
-    return `${plain ? paint(frame || (ascii ? "." : "◦"), color) : frame} ${paint(label, active ? color : "")}`;
+    return `${isPlain ? paint(frame || (ascii ? "." : "◦"), color) : frame} ${paint(label, active ? color : "")}`;
   }
   if (spec.layout === "operator") {
     return renderOperatorSignal(runtime, ascii, width, now, motionTokens);

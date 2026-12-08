@@ -44,6 +44,7 @@ function cleanAppearance(appearance: AppearanceMixConfig): AppearanceMixConfig |
   if (clean.chromeFrame === "rounded") delete clean.chromeFrame;
   if (clean.chromeDensity === "medium") delete clean.chromeDensity;
   if (clean.footerDensity === "medium") delete clean.footerDensity;
+  if (clean.footerFocus === "balanced") delete clean.footerFocus;
   for (const key of Object.keys(clean) as Array<keyof AppearanceMixConfig>) {
     const value = clean[key];
     if (value === undefined || (typeof value === "object" && value !== null && Object.keys(value).length === 0)) delete clean[key];

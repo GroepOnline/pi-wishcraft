@@ -223,15 +223,18 @@ for (const width of WIDTH_PROOF_COLUMNS) {
     options: PRESETS.default.segmentOptions ?? {},
     colors: PRESETS.default.colors ?? {},
   };
-  console.log(`\n## ${width} cols operator preset footer`);
-  console.log(renderStatusLineV2(context, PRESETS.default, signal, width, {
-    separatorStyle: PRESETS.default.separator,
-    signal: lanternwake.signal,
-    motionTokens: lanternwake.tokens,
-    ascii: width < 72,
-    now: 1200,
-    width,
-  }).topContent);
+  for (const focus of ["balanced", "workspace", "telemetry"]) {
+    console.log(`\n## ${width} cols operator preset footer — ${focus}`);
+    console.log(renderStatusLineV2(context, PRESETS.default, signal, width, {
+      separatorStyle: PRESETS.default.separator,
+      signal: lanternwake.signal,
+      motionTokens: lanternwake.tokens,
+      ascii: width < 72,
+      now: 1200,
+      width,
+      focus,
+    }).topContent);
+  }
 }
 
 for (const width of WIDTH_PROOF_COLUMNS) {

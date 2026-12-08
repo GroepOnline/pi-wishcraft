@@ -73,7 +73,7 @@ export interface SetSignalEventOptions {
   maxTicks?: number;
   /** Terminal one-shots return to semantic idle when their final frame completes. */
   settleOnDone?: boolean;
-  animateIdle?: boolean;
+  isIdleAnimated?: boolean;
 }
 
 /**
@@ -121,7 +121,7 @@ export function setSignalEvent(
     const ambientDef = getMotion(defaultMotionFor("idle"));
     if (
       event === "idle" &&
-      options.animateIdle !== false &&
+      options.isIdleAnimated !== false &&
       ambientDef !== undefined &&
       channelsForMotion(ambientDef, policy).includes("ambient")
     ) {

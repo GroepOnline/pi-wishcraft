@@ -22,7 +22,7 @@ export function dispatchSignalEvent(
     settleMotionId: resolved.motion.idle,
     maxTicks: isFiniteEvent(event) ? 6 : undefined,
     settleOnDone: isTerminalEvent(event),
-    animateIdle: resolved.signal.layout !== "operator" && (!config.indicator || config.indicator === "rail"),
+    isIdleAnimated: resolved.signal.layout !== "operator" && (!config.indicator || config.indicator === "rail"),
   });
   rt.railDirty = true;
   rt.tuiRef?.requestRender();
