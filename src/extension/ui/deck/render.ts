@@ -162,7 +162,7 @@ export function renderDeckFrame(
   const rows = lines.length;
   const sideBorder = border("│");
   const sideCell = (edge: "left" | "right", position: number): string => {
-    if (!auroraActive(frameDrive, pulse)) return sideBorder;
+    if (pulse <= 0 || !auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
       position,
       now: visualTick,
@@ -357,7 +357,7 @@ function centerRouteBody(
       body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed }));
       break;
     case "cinema":
-      body.push(...cinemaLines(snapshot, state, width, theme));
+      body.push(...cinemaLines(snapshot, state, width, theme, true));
       break;
     case "signal":
       body.push("Signal lanes");

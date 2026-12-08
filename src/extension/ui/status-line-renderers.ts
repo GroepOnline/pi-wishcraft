@@ -76,6 +76,8 @@ export function getResponsiveLayout(
       rt.layoutParts.options.signal,
       rt.layoutParts.options.ascii,
       width,
+      now,
+      rt.layoutParts.options.motionTokens,
     );
     rt.lastLayoutResult = composeStatusLine(
       rt.layoutParts.parts,

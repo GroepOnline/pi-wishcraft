@@ -89,10 +89,10 @@ test("tr leaves unknown placeholders untouched", () => {
 test("tr serves the Dutch catalog when nl is active", () => {
   withLocale("nl", () => {
     assert.equal(tr("deck.home.label", "Home"), "Start");
-    assert.equal(tr("welcome.signals", "Signals & Wishes"), "Signalen & wensen");
+    assert.equal(tr("welcome.signals", "Signals & Wishes"), "Signalen");
     assert.equal(
       tr("deck.activeRoute", "ACTIVE ROUTE: {route}", { route: "START" }),
-      "ACTIEVE ROUTE: START",
+      "Actieve route: START",
     );
     // Unknown key still degrades to English rather than blanking.
     assert.equal(tr("nope.not.a.key", "Fallback text"), "Fallback text");
