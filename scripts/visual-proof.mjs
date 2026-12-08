@@ -181,17 +181,18 @@ for (const [name, mix, renderOptions] of combinations) {
   const proofData = {
     ...data,
     art: appearance.welcome.lantern ? "lantern" : "normal",
-    animateArt: appearance.welcome.ambient && !renderOptions.reducedMotion,
+    animateArt: false,
     visualTokens: appearance.tokens,
     artFrameMs: 160,
+    ascii: renderOptions.ascii === true,
   };
   for (const width of WIDTH_PROOF_COLUMNS) {
     console.log(`\n## ${width} cols customization proof — ${name}`);
     console.log(signalLine(width, appearance, renderOptions));
     console.log(`\n## ${width} cols welcome customization — ${name}`);
-    console.log(renderWelcomeBox(proofData, width, " proof ").slice(0, 14).join("\n"));
+    console.log(renderWelcomeBox(proofData, width, " proof ").join("\n"));
     console.log(`\n## ${width} cols deck customization — ${name}`);
-    console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, renderOptions.reducedMotion ? 0 : 1200, null, !renderOptions.reducedMotion).slice(0, 14).join("\n"));
+    console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, renderOptions.reducedMotion ? 0 : 1200, null, !renderOptions.reducedMotion).join("\n"));
   }
 }
 setConfig(originalConfig);

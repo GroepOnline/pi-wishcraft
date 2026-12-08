@@ -24,6 +24,8 @@ import type {
 } from "./types.ts";
 import type { MotionEvent } from "../motion/types.ts";
 import { getMotion } from "../motion/catalog.ts";
+import { prefersAsciiGlyphs } from "../motion/policy.ts";
+import type { MotionPolicy } from "../motion/types.ts";
 import { colorOverridesFromTokens, colorSchemeFromTokens, presetColorScheme, resolveTokens } from "./tokens.ts";
 import {
   STRUCTURAL_PRESETS,
@@ -144,6 +146,21 @@ export function resolveAppearanceMix(
     welcome,
     glyphs,
   };
+}
+
+/**
+ * The one effective ASCII decision for every surface: an explicit glyph-mode
+ * or accessibility preference wins, otherwise the host capability decides.
+ * Status line, welcome, auditions and proofs must all use this same policy.
+ */
+export function effectiveAsciiGlyphs(
+  appearance: AppearanceMixConfig = {},
+  layoutPreset: string | undefined,
+  policy: MotionPolicy,
+  nerdFontsAvailable: boolean,
+): boolean {
+  const resolved = resolveAppearanceMix(effectiveAppearanceMix(appearance, layoutPreset));
+  return resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, nerdFontsAvailable);
 }
 
 /**
