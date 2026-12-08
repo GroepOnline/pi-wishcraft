@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   brailleTrace,
   cellDistance,
-  hasWakeAt,
   subCellDistance,
   subCellLevel,
   wakeGlyphAt,
@@ -57,8 +56,8 @@ test("the wake glyph is braille and only appears behind the head", () => {
   const ahead = wakeGlyphAt(8, geometry);
   assert.match(behind, /[\u2801-\u28ff]/);
   assert.equal(ahead, "\u2800", "ahead of the head renders the blank braille cell");
-  assert.equal(hasWakeAt(8, geometry), false);
-  assert.equal(hasWakeAt(3, geometry), true);
+  assert.equal(wakeGlyphAt(8, geometry), "⠀");
+  assert.notEqual(wakeGlyphAt(3, geometry), "⠀");
 });
 
 test("the two sub-columns differ at a moving head — the source of sub-cell motion", () => {
@@ -87,8 +86,8 @@ test("the return leg mirrors the wake", () => {
   const outbound = wakeGlyphAt(4, geometry);
   const returning: WakeGeometry = { ...geometry, movingRight: false };
   // Mirror image: the wake now trails to the right of the same head.
-  assert.equal(hasWakeAt(6, returning), true);
-  assert.equal(hasWakeAt(4, returning), false);
+  assert.notEqual(wakeGlyphAt(6, returning), "⠀");
+  assert.equal(wakeGlyphAt(4, returning), "⠀");
   assert.match(outbound, /[\u2801-\u28ff]/);
   assert.match(wakeGlyphAt(6, returning), /[\u2801-\u28ff]/);
 });

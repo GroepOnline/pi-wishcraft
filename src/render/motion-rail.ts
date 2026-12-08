@@ -22,7 +22,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { cellDistance, hasWakeAt, wakeGlyphAt } from "./rail-wake.ts";
+import { cellDistance, wakeGlyphAt } from "./rail-wake.ts";
 import {
   cellGlyph,
   createRailPalette,
@@ -234,11 +234,10 @@ function renderFlowRail(options: FlowRailOptions): string {
       out.push(paint(head, hot));
       continue;
     }
-    if (hasWakeAt(column, geometry)) {
-      out.push(paint(wakeGlyphAt(column, geometry), railCellColor(Math.max(0.5, distance), palette)));
-      continue;
-    }
-    out.push(paint(options.track, palette.dim));
+    const wake = distance > 0.5 && distance <= trailDepth + 0.5 ? wakeGlyphAt(column, geometry) : "⠀";
+    out.push(wake === "⠀"
+      ? paint(options.track, palette.dim)
+      : paint(wake, railCellColor(distance, palette)));
   }
   return out.join("");
 }

@@ -232,3 +232,9 @@ export function frameMsForFps(fps: number): number {
   if (!(fps > 0)) return FRAME_MS.reduced;
   return Math.max(8, Math.min(1000, Math.round(1000 / fps)));
 }
+
+/** Shared cadence for live powerline and Signal paint. */
+export function activeFrameMs(env = process.env): number {
+  const fps = fpsOverride(env);
+  return fps === null ? FRAME_MS.active : frameMsForFps(fps);
+}

@@ -5,10 +5,8 @@
 
 import { MOTION_CATALOG } from "./catalog.ts";
 import {
-  brailleWakeGlyph,
   frameAt,
   framesOf,
-  isBrailleGeometry,
   sweepMovingRight,
   sweepPhase,
   trailGlyph,
@@ -97,13 +95,7 @@ export function previewStrip(
   for (const cell of cells) {
     if (cell.kind === "head") out += head;
     else if (cell.kind === "trail") {
-      if (flow) {
-        out += wakeGlyphAt(cell.index, wake);
-      } else if (!ascii && isBrailleGeometry(def)) {
-        out += brailleWakeGlyph(cell.index, pos, (1 - cell.distance / (trail + 1)) ** 2.2, 0);
-      } else {
-        out += trailGlyph(cell.step, ascii);
-      }
+      out += flow ? wakeGlyphAt(cell.index, wake) : trailGlyph(cell.step, ascii);
     } else out += ascii ? "-" : "─";
   }
   return out;

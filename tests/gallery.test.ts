@@ -87,11 +87,10 @@ test("every gallery strip keeps the width it was asked for", () => {
   for (const def of MOTION_CATALOG) {
     for (const width of [16, 30]) {
       for (const tick of [0, 1, 3, 7]) {
-        assert.equal(
-          visibleWidth(previewStrip(def, tick, width)),
-          width,
-          `${def.name} at tick ${tick} width ${width}`,
-        );
+        for (const ascii of [false, true]) {
+          assert.equal(visibleWidth(previewStrip(def, tick, width, ascii)), width,
+            `${def.name} at tick ${tick} width ${width}, ASCII ${ascii}`);
+        }
       }
     }
   }

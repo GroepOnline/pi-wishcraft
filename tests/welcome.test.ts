@@ -295,6 +295,7 @@ test("welcome overlay: only the animated lantern holds a continuous clock lease"
     indexSource,
     /const animateArt =\s*artSettings\.art === "lantern"\s*&&\s*artSettings\.animate\s*&&\s*lanternMotion;/,
   );
+  assert.match(indexSource, /const lanternMotion = channelAllowed\("ambient", rt\.motionPolicy\);/);
   assert.match(indexSource, /welcome\.setArt\(artSettings\.art, animateArt\)/);
   assert.match(indexSource, /maxMs: animateArt \? undefined : BOOT_REVEAL_MS/);
 });
