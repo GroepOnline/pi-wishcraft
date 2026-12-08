@@ -1,0 +1,20 @@
+scripts/preview-ansi.mjs
+  h_ff96ab4e26192c 1-20,78-81
+src/surfaces/overlay-components.ts
+  h_ff96ab4e26192c 6-11,13,48-49
+tests/overlay-chrome.test.ts
+  h_ff96ab4e26192c 8,52-62
+tests/preview-ansi.test.ts
+  h_ff96ab4e26192c 18-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5900449d3f19cf4107e2ed8f0e1e6d2d3bd28c5f",
+  "prompts": {},
+  "humans": {
+    "h_ff96ab4e26192c": {
+      "author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
