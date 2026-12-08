@@ -48,6 +48,8 @@ export interface WelcomeData {
   animateArt?: boolean;
   /** Resolved semantic tokens for welcome art gradients. */
   visualTokens?: Partial<WishcraftTokens>;
+  /** ASCII glyph capability: frames, rules and art switch to the ASCII alphabet. */
+  ascii?: boolean;
 }
 
 export interface WelcomeWidget {

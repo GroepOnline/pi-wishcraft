@@ -4,6 +4,7 @@ import { getBoxLayout } from "./layout.ts";
 import { dim, renderWelcomeBox } from "./renderer.ts";
 import type { WelcomeData } from "./types.ts";
 import type { LoadedCounts, RecentSession } from "./types.ts";
+import { resolveGlyphSet } from "../render/glyph-contract.ts";
 import { renderWelcomeArtWithReveal, revealElapsedForArt } from "./banner.ts";
 import { tr } from "../i18n/index.ts";
 import type { WelcomeArtTheme } from "./welcome-art.ts";
@@ -166,6 +167,10 @@ export class WelcomeComponent implements Component {
     this.data.visualTokens = tokens;
   }
 
+  setAscii(ascii: boolean): void {
+    this.data.ascii = ascii;
+  }
+
   /** Arm the OMP-style boot reveal; called when the overlay mounts. */
   armBootReveal(startedAt: number = Date.now()): void {
     this.mountedAt = startedAt;
@@ -191,7 +196,7 @@ export class WelcomeComponent implements Component {
     const countdownVisLen = visibleWidth(countdownText);
     const leftPad = Math.floor((bottomContentWidth - countdownVisLen) / 2);
     const rightPad = bottomContentWidth - countdownVisLen - leftPad;
-    const hChar = "─";
+    const hChar = resolveGlyphSet(this.data.ascii === true).frame.horizontal;
     const bottomLine =
       dim(hChar.repeat(Math.max(0, leftPad))) +
       countdownStyled +
@@ -234,6 +239,6 @@ export class WelcomeComponent implements Component {
     const revealElapsed = revealElapsedForArt(elapsed, this.data.animateArt === true);
     if (revealElapsed === undefined) return undefined;
     const layout = getBoxLayout(termWidth);
-    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens) || undefined;
+    return layout && renderWelcomeArtWithReveal(this.data.art ?? "lantern", layout.leftCol, this.data.animateArt === true, revealElapsed, now, this.data.visualTokens, this.data.ascii) || undefined;
   }
 }

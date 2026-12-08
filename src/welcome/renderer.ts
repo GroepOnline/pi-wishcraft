@@ -1,6 +1,7 @@
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { ansi, colorEnabled, fgOnly, getFgAnsiCode } from "../theme/colors.ts";
 import { tr } from "../i18n/index.ts";
+import { resolveGlyphSet } from "../render/glyph-contract.ts";
 import { fitToWidth, getBoxLayout } from "./layout.ts";
 import type { WelcomeData, WelcomeWidget, WidgetRenderContext } from "./types.ts";
 import { DEFAULT_WELCOME_ART, renderWelcomeArt } from "./welcome-art.ts";
@@ -29,13 +30,15 @@ function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): stri
     now: Date.now(),
     animate: ctx.data.animateArt,
     tokens: ctx.data.visualTokens,
+    ascii: ctx.data.ascii,
   });
 
   return ["", ...art, "", ...SystemWidget.render(ctx)];
 }
 
 function separatorLine(ctx: WidgetRenderContext): string {
-  return ` ${rule("─".repeat(Math.max(1, ctx.width - 2)))}`;
+  const horizontal = resolveGlyphSet(ctx.data.ascii === true).frame.horizontal;
+  return ` ${rule(horizontal.repeat(Math.max(1, ctx.width - 2)))}`;
 }
 
 function buildRightColumn(
@@ -86,12 +89,13 @@ export function renderWelcomeBox(
 
   const { boxWidth, leftCol, rightCol } = layout;
 
-  const hChar = "─";
-  const v = dim("│");
-  const tl = dim("╭");
-  const trCorner = dim("╮");
-  const bl = dim("╰");
-  const br = dim("╯");
+  const frame = resolveGlyphSet(data.ascii === true).frame;
+  const hChar = frame.horizontal;
+  const v = dim(frame.vertical);
+  const tl = dim(frame.topLeft);
+  const trCorner = dim(frame.topRight);
+  const bl = dim(frame.bottomLeft);
+  const br = dim(frame.bottomRight);
 
   const rightWidgets = [
     WhatsNewWidget,
@@ -125,6 +129,7 @@ export function renderWelcomeBox(
         now: Date.now(),
         animate: data.animateArt,
         tokens: data.visualTokens,
+        ascii: data.ascii,
       });
   const rightLines = layout.twoColumn
     ? composedRight

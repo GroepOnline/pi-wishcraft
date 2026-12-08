@@ -1,5 +1,6 @@
 import type { Component } from "@earendil-works/pi-tui";
 import { ansi, emberFlicker, fgOnly } from "../theme/colors.ts";
+import { resolveGlyphSet } from "../render/glyph-contract.ts";
 import { FRAME_MS } from "../motion/design.ts";
 import { centerText, getBoxLayout } from "./layout.ts";
 import { dim } from "./renderer.ts";
@@ -39,11 +40,13 @@ export function renderWelcomeArtWithReveal(
   elapsedMs: number,
   now: number,
   tokens?: Partial<WishcraftTokens>,
+  ascii?: boolean,
 ): string[] {
   const art = renderWelcomeArt(theme, width, {
     now,
     animate: animate || (elapsedMs > 0 && elapsedMs < BOOT_REVEAL_MS),
     tokens,
+    ascii,
   });
   if (elapsedMs <= 0 || elapsedMs >= BOOT_REVEAL_MS) return art;
   const progress = Math.min(1, elapsedMs / BOOT_REVEAL_MS);
@@ -139,6 +142,10 @@ export class WelcomeHeader implements Component {
     this.data.visualTokens = tokens;
   }
 
+  setAscii(ascii: boolean): void {
+    this.data.ascii = ascii;
+  }
+
   /** Arm the boot reveal; the welcome integration calls this at mount. */
   armBootReveal(startedAt: number = Date.now()): void {
     this.mountedAt = startedAt;
@@ -155,9 +162,10 @@ export class WelcomeHeader implements Component {
     const layout = getBoxLayout(termWidth);
     if (!layout) return [];
     const { leftCol, rightCol, twoColumn } = layout;
-    const hChar = "─";
+    const frame = resolveGlyphSet(this.data.ascii === true).frame;
+    const hChar = frame.horizontal;
     const bottomLine = twoColumn
-      ? dim(hChar.repeat(leftCol)) + dim("┴") + dim(hChar.repeat(rightCol))
+      ? dim(hChar.repeat(leftCol)) + dim(frame.teeUp) + dim(hChar.repeat(rightCol))
       : dim(hChar.repeat(rightCol));
 
     const lines = renderWelcomeBox(this.data, termWidth, bottomLine, this.revealArt(termWidth));
@@ -185,6 +193,7 @@ export class WelcomeHeader implements Component {
       elapsed,
       now,
       this.data.visualTokens,
+      this.data.ascii,
     );
     const boxLayout = getBoxLayout(termWidth);
     if (!boxLayout) return undefined;
