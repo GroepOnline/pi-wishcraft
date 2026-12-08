@@ -5,6 +5,7 @@ import {
   CHROME_DENSITIES,
   CHROME_FRAMES,
   type AppearanceMixConfig,
+  type ColorValue,
   type ChromeDensity,
   type ChromeFrame,
   type ThemeLike,
@@ -13,13 +14,16 @@ import {
 import { DEFAULT_TOKENS } from "../../config/tokens.ts";
 import { tr } from "../../i18n/index.ts";
 import type { MotionLevel, MotionPolicy } from "../../motion/types.ts";
-import { prefersAsciiGlyphs } from "../../motion/policy.ts";
+import { channelAllowed, prefersAsciiGlyphs } from "../../motion/policy.ts";
+import { ansiForColorValue } from "../../theme/colors.ts";
+import { rainbow } from "../../theme/theme.ts";
+import { isValidColorValue, THEME_COLOR_NAMES } from "../../config/primitives.ts";
 import { hasNerdFonts } from "../../theme/icons.ts";
 import { renderActivity } from "../../render/motion-rail.ts";
 import { edgeJoin, edgeLine } from "../../render/edge-line.ts";
 import { SIGNAL_INDICATORS, type SignalIndicator } from "../../config/indicator-values.ts";
 import { createSignalRuntime } from "../../signal/controller.ts";
-import { renderWelcomeArt, normalizeWelcomeArt } from "../../welcome/welcome-art.ts";
+import { renderWelcomeArt, normalizeWelcomeArt, DEFAULT_WELCOME_ART } from "../../welcome/welcome-art.ts";
 import { getMotion } from "../../motion/catalog.ts";
 
 const SCENES = [
@@ -67,16 +71,20 @@ function withAccessibility(
 
 function withCandidate(config: AuditionConfig, setting: string, candidate: string): AppearanceMixConfig | null {
   const base = { ...config.appearance };
-  if (setting === "appearance.palette" || setting === "appearance.signalLayout") {
+  if (setting === "appearance.base" || setting === "appearance.palette" || setting === "appearance.signalLayout") {
     if (!isStructuralPresetName(candidate)) return null;
-    return setting === "appearance.palette" ? { ...base, palette: candidate } : { ...base, signalLayout: candidate };
+    const key = setting === "appearance.base" ? "base" : setting === "appearance.palette" ? "palette" : "signalLayout";
+    return { ...base, [key]: candidate };
   }
   if (setting === "appearance.chromeFrame") return isChromeFrame(candidate) ? { ...base, chromeFrame: candidate } : null;
   if (setting === "appearance.chromeDensity") return isChromeDensity(candidate) ? { ...base, chromeDensity: candidate } : null;
   if (setting.startsWith("appearance.token.")) {
     const role = setting.slice("appearance.token.".length);
-    if (!isTokenRole(role)) return null;
-    return { ...base, tokens: { ...base.tokens, [role]: candidate } };
+    if (!isTokenRole(role) || (candidate !== "" && !isValidColorValue(candidate))) return null;
+    const tokens = { ...base.tokens };
+    if (candidate) tokens[role] = candidate;
+    else delete tokens[role];
+    return { ...base, tokens };
   }
   if (setting === "accessibility.contrast" && (candidate === "standard" || candidate === "high")) {
     return withAccessibility(config, { contrast: candidate });
@@ -91,7 +99,12 @@ function withCandidate(config: AuditionConfig, setting: string, candidate: strin
     if (value === null) return null;
     return setting.endsWith("Lantern") ? { ...base, welcomeLantern: value } : { ...base, welcomeAmbient: value };
   }
-  if (setting === "appearance.welcomeMotionId" && getMotion(candidate)) return { ...base, welcomeMotionId: candidate };
+  if (setting === "appearance.welcomeMotionId" && (!candidate || getMotion(candidate))) {
+    const next = { ...base };
+    if (candidate) next.welcomeMotionId = candidate;
+    else delete next.welcomeMotionId;
+    return next;
+  }
   return null;
 }
 
@@ -110,11 +123,11 @@ function railProof(
   const scene = SCENES[sceneIndex % SCENES.length]!;
   const resolved = resolvedFor(mix, config);
   const runtime = createSignalRuntime(0);
-  runtime.active = options.static !== true;
+  runtime.active = options.static !== true && channelAllowed("signal", policy) && !mix.accessibility?.reducedMotion;
   runtime.event = scene.event;
   runtime.activity = scene.label;
   runtime.motionId = resolved.signal.animation;
-  runtime.tick = options.static === true ? 0 : 6;
+  runtime.tick = runtime.active ? 6 : 0;
   const ascii = options.forceAscii ?? (resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()));
   const rail = renderActivity(
     runtime,
@@ -137,17 +150,18 @@ function chromeProof(mix: AppearanceMixConfig, config: AuditionConfig, theme: Th
   return [
     edgeLine(theme, inner, 1, 1, chrome.corners.tl, chrome.corners.tr, undefined, chrome.dividers.horizontal),
     `${side}${" ".repeat(inner)}${side}`,
+    ...(chrome.density === "spacious" ? [`${side}${" ".repeat(inner)}${side}`] : []),
     edgeLine(theme, inner, 1, 1, joinLeft, joinRight, undefined, chrome.dividers.horizontal),
-    `${side}${" ".repeat(inner)}${side}`,
+    ...(chrome.density === "compact" ? [] : [`${side}${" ".repeat(inner)}${side}`]),
     edgeLine(theme, inner, 1, 1, chrome.corners.bl, chrome.corners.br, undefined, chrome.dividers.horizontal),
   ];
 }
 
-function welcomeProof(mix: AppearanceMixConfig, config: AuditionConfig, width: number, artOverride?: string): string[] {
+function welcomeProof(mix: AppearanceMixConfig, config: AuditionConfig, width: number, policy: MotionPolicy, artOverride?: string): string[] {
   const resolved = resolvedFor(mix, config);
   const art = artOverride ? normalizeWelcomeArt(artOverride) : resolved.welcome.lantern ? "lantern" : "normal";
   return renderWelcomeArt(art, Math.min(width, 34), {
-    animate: resolved.welcome.ambient,
+    animate: !artOverride && resolved.welcome.ambient && channelAllowed("ambient", policy) && !mix.accessibility?.reducedMotion,
     tokens: resolved.tokens,
     frameMs: resolved.welcome.motionId ? getMotion(resolved.welcome.motionId)?.generator?.intervalMs : undefined,
     now: 960,
@@ -162,7 +176,7 @@ function motionProof(
   width: number,
   level: MotionLevel,
 ): string {
-  const continuous = level === "full" && !policy.reducedMotion && !policy.screenReader;
+  const continuous = level === "full" && channelAllowed("signal", policy);
   return railProof(mix, config, sceneIndex, policy, width, { static: !continuous });
 }
 
@@ -210,11 +224,10 @@ export function appearanceAudition(
   }
 
   if (setting === "welcome.art") {
-    const art = (name: string) => renderWelcomeArt(normalizeWelcomeArt(name), Math.min(proofWidth, 34), { animate: false, now: 960 }).slice(0, 6);
-    const lines: string[] = [];
-    if (currentValue) lines.push(`${tr("config.audition.now", "Now")}`, ...art(currentValue));
-    lines.push(`${tr("config.audition.try", "Try")}`, ...art(candidate));
-    return lines;
+    return labelNowTry(
+      welcomeProof(config.appearance, config, proofWidth, policy, currentValue || DEFAULT_WELCOME_ART),
+      welcomeProof(config.appearance, config, proofWidth, policy, candidate),
+    );
   }
 
   if (setting === "motion.level" && isMotionLevelCandidate(candidate)) {
@@ -225,7 +238,7 @@ export function appearanceAudition(
     ];
   }
 
-  const candidateMix = withCandidate(config, setting, candidate);
+  const candidateMix = withCandidate(config, setting, candidate.trim());
   if (!candidateMix) return [];
 
   if (setting === "accessibility.reducedMotion") {
@@ -239,8 +252,8 @@ export function appearanceAudition(
 
   if (setting === "appearance.welcomeLantern" || setting === "appearance.welcomeAmbient" || setting === "appearance.welcomeMotionId") {
     return labelNowTry(
-      welcomeProof(config.appearance, config, proofWidth),
-      welcomeProof(candidateMix, config, proofWidth),
+      welcomeProof(config.appearance, config, proofWidth, policy),
+      welcomeProof(candidateMix, config, proofWidth, policy),
     );
   }
 
@@ -251,9 +264,28 @@ export function appearanceAudition(
     );
   }
 
+  if (setting.startsWith("appearance.token.")) {
+    const role = setting.slice("appearance.token.".length);
+    if (!isTokenRole(role)) return [];
+    const sample = (mix: AppearanceMixConfig) => {
+      const value: ColorValue = resolvedFor(mix, config).tokens[role];
+      const text = `${role} · ${value}`;
+      if (policy.noColor) return text;
+      if (value === "rainbow") return rainbow(text);
+      const name = THEME_COLOR_NAMES.find((color) => color === value);
+      if (name) return theme.fg(name, text);
+      const code = ansiForColorValue(value);
+      return code ? `${code}${text}\x1b[39m` : text;
+    };
+    return [
+      `${tr("config.audition.now", "Now")}  ${sample(config.appearance)}`,
+      `${tr("config.audition.try", "Try")}  ${sample(candidateMix)}`,
+    ];
+  }
+
   const asciiCandidate = setting === "accessibility.ascii" ? booleanCandidate(candidate) === true : undefined;
   const now = railProof(config.appearance, config, sceneIndex, policy, proofWidth, {
-    forceAscii: setting === "accessibility.ascii" ? config.accessibility.ascii === true : undefined,
+    forceAscii: config.accessibility.ascii === true ? true : undefined,
   });
   const next = railProof(candidateMix, config, sceneIndex, policy, proofWidth, {
     forceAscii: asciiCandidate === true ? true : undefined,

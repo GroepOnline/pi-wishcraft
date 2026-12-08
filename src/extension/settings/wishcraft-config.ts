@@ -95,11 +95,14 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
             hint = tr("config.confirmReset", "enter remove · esc cancel");
           } else if (picker) {
             body.push(...picker.render(inner));
-            const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", { sceneIndex: scene, policy: rt.motionPolicy, theme, width: inner, currentValue: String(readConfigPath(snapshot.settings, row.item.path) ?? "") });
+            const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", { sceneIndex: scene, policy: rt.motionPolicy, theme, width: inner, currentValue: String(readConfigPath(snapshot.settings, row.item.path) ?? row.item.defaultValue ?? "") });
             body.push(...audition);
             hint = audition.length ? tr("config.audition.keys", "Tab scene · ↑↓ choose · enter save · esc cancel") : tr("config.choose", "↑↓ choose · enter save · esc cancel");
           } else {
             body.push(buffer + "▏");
+            if (row.item.id.startsWith("appearance.")) {
+              body.push(...appearanceAudition(snapshot.powerline, row.item.id, buffer, { sceneIndex: 0, policy: rt.motionPolicy, theme, width: inner }));
+            }
             hint = tr("config.hint.editing", "type=value · enter=save · esc=cancel");
           }
         } else {

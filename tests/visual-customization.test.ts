@@ -7,12 +7,14 @@ import { PRESETS } from "../src/config/presets.ts";
 import { explainSettingValue, getSettingDefinition, SETTINGS_REGISTRY } from "../src/config/settings-registry.ts";
 import { appearanceAudition } from "../src/extension/settings/appearance-audition.ts";
 import { buildPowerlineExportSnippet } from "../src/extension/commands/powerline-export.ts";
+import { config, createRuntimeState, setConfig } from "../src/extension/core/state.ts";
 import { coerceConfigValue } from "../src/extension/settings/config-paths.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 import { edgeJoin, edgeLine } from "../src/render/edge-line.ts";
 import { tokenBackgroundCode, paintSurfaceLine } from "../src/render/surface-paint.ts";
 import { knownKeysFor } from "../src/extension/settings/config-diagnostics-keys.ts";
 import { applyWelcomeSpec } from "../src/extension/welcome/welcome-integration.ts";
+import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 
 const presetNames = Object.keys(PRESETS).filter((name): name is keyof typeof PRESETS => Object.prototype.hasOwnProperty.call(PRESETS, name));
@@ -90,7 +92,7 @@ test("invalid token colors and motion ids explain the accepted domain", () => {
   assert.equal(explainSettingValue(motion, "ember-relay").ok, true);
 });
 
-test("appearanceAudition returns distinct real rail proofs for token changes", () => {
+test("appearanceAudition describes the exact token change", () => {
   const cfg = parsePowerlineConfig({ preset: "minimal" }, presetNames);
   const lines = appearanceAudition(cfg, "appearance.token.primary", "#ff0000", {
     sceneIndex: 0,
@@ -101,7 +103,9 @@ test("appearanceAudition returns distinct real rail proofs for token changes", (
   assert.equal(lines.length, 2);
   assert.match(lines[0]!, /Now/);
   assert.match(lines[1]!, /Try/);
-  assert.ok(stripAnsi(lines[0]!).length > 10);
+  assert.match(stripAnsi(lines[0]!), /primary · /);
+  assert.match(stripAnsi(lines[1]!), /primary · #ff0000/);
+  assert.doesNotMatch(stripAnsi(lines[0]!), /#ff0000/);
 });
 
 test("appearanceAudition renders chrome geometry rather than a swatch", () => {
@@ -171,7 +175,13 @@ test("chrome frame dividers use directional junction glyphs", () => {
   }
 });
 
-test("token surface painting produces real renderer color and stays plain without color", () => {
+test("token surface painting produces real renderer color and stays plain without color", (t) => {
+  const previous = process.env.NO_COLOR;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = previous;
+  });
+  delete process.env.NO_COLOR;
   const code = tokenBackgroundCode("surface", { surface: "#123456" });
   assert.match(code, /48;2;18;52;86/);
   assert.match(paintSurfaceLine("deck", code), /deck/);
@@ -186,6 +196,25 @@ test("accessibility booleans keep their exact semantics", () => {
   assert.equal(parsed.accessibility.reducedMotion, false);
 });
 
+test("saved reduced motion is applied before the first runtime render", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+  setConfig(parsePowerlineConfig({ accessibility: { reducedMotion: true } }, presetNames));
+  const rt = createRuntimeState({});
+  assert.equal(rt.motionPolicy.reducedMotion, true);
+  assert.notEqual(rt.motionPolicy.level, "full");
+});
+
+test("nested accessibility supplies defaults and root preferences override them", () => {
+  const cfg = parsePowerlineConfig({
+    appearance: { accessibility: { ascii: true, reducedMotion: true } },
+    accessibility: { ascii: false },
+  }, presetNames);
+  assert.deepEqual(cfg.accessibility, { ascii: false, reducedMotion: true });
+  assert.deepEqual(cfg.appearance.accessibility, cfg.accessibility);
+  assert.deepEqual(buildPowerlineExportSnippet(cfg).accessibility, { reducedMotion: true });
+});
+
 test("welcome audition shows the existing value and the candidate", () => {
   const cfg = parsePowerlineConfig({ preset: "minimal" }, presetNames);
   const lines = appearanceAudition(cfg, "welcome.art", "meteor", {
@@ -198,6 +227,37 @@ test("welcome audition shows the existing value and the candidate", () => {
   assert.ok(lines.some((line) => line.includes("Now")));
   assert.ok(lines.some((line) => line.includes("Try")));
   assert.ok(lines.length > 8);
+});
+
+test("auditions preview density, structural changes and the selected color role", (t) => {
+  const saved = process.env.NO_COLOR;
+  delete process.env.NO_COLOR;
+  t.after(() => {
+    if (saved === undefined) delete process.env.NO_COLOR;
+    else process.env.NO_COLOR = saved;
+  });
+  const cfg = parsePowerlineConfig({ preset: "minimal" }, presetNames);
+  const options = { sceneIndex: 0, policy: DEFAULT_MOTION_POLICY, theme: { fg: (_color: string, value: string) => value }, width: 48 };
+  const density = appearanceAudition(cfg, "appearance.chromeDensity", "spacious", options);
+  const cutoff = density.indexOf("Try");
+  assert.equal(density.slice(cutoff + 1).length, density.slice(1, cutoff).length + 1);
+  const structural = appearanceAudition(cfg, "appearance.base", "wisp", options);
+  const next = structural.indexOf("Try");
+  assert.ok(next > 1);
+  assert.notDeepEqual(structural.slice(1, next), structural.slice(next + 1));
+  const token = appearanceAudition(cfg, "appearance.token.primary", "#123456", options);
+  assert.match(token.at(-1)!, /primary · #123456/);
+  assert.match(token.at(-1)!, /38;2;18;52;86/);
+});
+
+test("a quiet terminal keeps auditions static even when trying full motion", () => {
+  const cfg = parsePowerlineConfig({ appearance: { base: "lanternwake", welcomeLantern: true } }, presetNames);
+  const options = { sceneIndex: 0, policy: { ...DEFAULT_MOTION_POLICY, level: "off" as const }, theme: { fg: (_color: string, text: string) => text }, width: 48 };
+  const motion = appearanceAudition(cfg, "motion.level", "full", options);
+  assert.equal(motion[0]!.replace("Now", ""), motion[1]!.replace("Try", ""));
+  const ambient = appearanceAudition(cfg, "appearance.welcomeAmbient", "on", options);
+  const next = ambient.indexOf("Try");
+  assert.deepEqual(ambient.slice(1, next), ambient.slice(next + 1));
 });
 
 test("plain auditions do not append the candidate twice", () => {
@@ -220,6 +280,14 @@ test("export omits empty objects and direct default chrome values", () => {
   const snippet = buildPowerlineExportSnippet(cfg);
   assert.equal(snippet.appearance, undefined);
   assert.equal(snippet.accessibility, undefined);
+});
+
+test("export retains chrome overrides that reset a structural preset to defaults", () => {
+  const cfg = parsePowerlineConfig({
+    appearance: { chrome: "wisp", chromeFrame: "rounded", chromeDensity: "medium" },
+  }, presetNames);
+  const snippet = buildPowerlineExportSnippet(cfg);
+  assert.deepEqual(snippet.appearance, { chrome: "wisp", chromeFrame: "rounded", chromeDensity: "medium" });
 });
 
 test("top-level powerline accessibility is a known diagnostics key", () => {

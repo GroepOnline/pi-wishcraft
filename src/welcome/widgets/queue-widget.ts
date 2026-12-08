@@ -1,3 +1,4 @@
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { tr } from "../../i18n/index.ts";
 import type { WelcomeWidget, WidgetRenderContext } from "../types.ts";
 
@@ -12,10 +13,8 @@ export const QueueWidget: WelcomeWidget = {
     if (idea) {
       const singleLine = idea.replace(/\s+/g, " ");
       const nextLabel = "/ideas next";
-      const budget = Math.max(1, ctx.width - prefix.length - 3 - nextLabel.length - 2);
-      const preview = singleLine.length > budget
-        ? `${singleLine.slice(0, Math.max(0, budget - 1))}…`
-        : singleLine;
+      const budget = Math.max(1, ctx.width - visibleWidth(prefix) - 3 - nextLabel.length - 2);
+      const preview = truncateToWidth(singleLine, budget, "…");
       lines.push(
         ` ${prefix}${color("gitClean", preview)} · ${color("model", nextLabel)}`,
       );

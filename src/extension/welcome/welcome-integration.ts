@@ -7,6 +7,7 @@ import {
   getRecentSessions,
   hasSeenVersion,
   normalizeWelcomeArt,
+  WELCOME_ART_THEMES,
   type WelcomeArtTheme,
 } from "../../welcome/index.ts";
 import { BOOT_REVEAL_HEARTBEAT_MS, BOOT_REVEAL_MS, bootRevealActive } from "../../welcome/banner.ts";
@@ -110,7 +111,7 @@ function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
   return {
     art: normalizeWelcomeArt(welcome.art),
     animate: welcome.animateLantern === true,
-    explicitArt: welcome.art !== undefined,
+    explicitArt: WELCOME_ART_THEMES.some((art) => art === welcome.art),
   };
 }
 

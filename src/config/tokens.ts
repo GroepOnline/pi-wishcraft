@@ -105,15 +105,21 @@ export const DEFAULT_TOKENS: WishcraftTokens = {
   motionTrail: "muted",
 };
 
-/** Derive the full legacy color scheme from a token set. */
-export function colorSchemeFromTokens(tokens: WishcraftTokens): Required<ColorScheme> {
-  const derived = {} as Required<ColorScheme>;
+/** Map an explicit token override to the legacy color roles that consume it. */
+export function colorOverridesFromTokens(tokens: Partial<WishcraftTokens>): ColorScheme {
+  const derived: ColorScheme = {};
   for (const [semantic, role] of Object.entries(SEMANTIC_TOKEN_ROLE) as Array<
     [keyof typeof SEMANTIC_TOKEN_ROLE, TokenRole]
   >) {
-    derived[semantic] = tokens[role];
+    const color = tokens[role];
+    if (color !== undefined) derived[semantic] = color;
   }
-  return { ...derived, ...THINKING_COLORS };
+  return derived;
+}
+
+/** Derive the full legacy color scheme from a token set. */
+export function colorSchemeFromTokens(tokens: WishcraftTokens): Required<ColorScheme> {
+  return { ...colorOverridesFromTokens(tokens), ...THINKING_COLORS } as Required<ColorScheme>;
 }
 
 /**

@@ -71,3 +71,22 @@ test("formatPowerlineExport pretty-prints a round-trippable JSON snippet", () =>
   assert.ok(json.includes("\n  "));
   assert.deepEqual(JSON.parse(json), snippet);
 });
+
+test("export restores referenced segments and their formatting without copying unrelated commands", () => {
+  const cfg = parsePowerlineConfig({
+    layout: { left: ["model"], right: ["custom:review", "custom:workspace"] },
+    customItems: [{ id: "review", statusKey: "review-status" }],
+    segments: {
+      workspace: { type: "static", text: "studio" },
+      unused: { type: "command", command: "printf unused" },
+    },
+    segmentOptions: { context: { format: "percent" } },
+  }, PRESET_NAMES);
+  const exported = parsePowerlineConfig(JSON.parse(formatPowerlineExport(buildPowerlineExportSnippet(cfg))), PRESET_NAMES);
+  assert.deepEqual(exported.layout?.right, ["custom:review", "custom:workspace"]);
+  assert.equal(exported.customItems[0]?.statusKey, "review-status");
+  assert.equal(exported.segments.workspace?.type, "static");
+  assert.equal(exported.segments.workspace.text, "studio");
+  assert.equal(exported.segments.unused, undefined);
+  assert.equal(exported.segmentOptions.context?.format, "percent");
+});
