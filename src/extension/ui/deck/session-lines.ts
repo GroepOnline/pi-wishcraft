@@ -12,9 +12,9 @@ import {
 } from "./chrome.ts";
 import type { DeckSessionSnapshot } from "./types.ts";
 
-export function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width: number): string[] {
+export function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width: number, rule?: string): string[] {
   const body: string[] = [];
-  body.push(sectionRule(theme, tr("deck.keys.powerline", "Powerline"), width));
+  body.push(sectionRule(theme, tr("deck.keys.powerline", "Powerline"), width, rule));
   const keys: Array<[string, string]> = [
     [shortcuts.menu ?? "alt+p", tr("deck.home.keyDeck", "deck")],
     [shortcuts.info ?? "alt+i", tr("deck.home.keyInfo", "info")],
@@ -29,7 +29,7 @@ export function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width
   ];
   for (const [key, label] of keys) body.push(field(theme, key, label, width, 18));
   body.push("");
-  body.push(sectionRule(theme, tr("deck.keys.operator", "Operator"), width));
+  body.push(sectionRule(theme, tr("deck.keys.operator", "Operator"), width, rule));
   const operator: Array<[string, string]> = [
     [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
     ["!", tr("deck.home.keyBash", "bash command")],
@@ -40,9 +40,9 @@ export function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width
   return body;
 }
 
-export function shellLines(snapshot: DeckSessionSnapshot, theme: Theme, width: number): string[] {
+export function shellLines(snapshot: DeckSessionSnapshot, theme: Theme, width: number, rule?: string): string[] {
   const body: string[] = [];
-  body.push(sectionRule(theme, tr("deck.shell.mode", "Bash mode"), width));
+  body.push(sectionRule(theme, tr("deck.shell.mode", "Bash mode"), width, rule));
   body.push(
     field(
       theme,
@@ -80,17 +80,17 @@ export function shellLines(snapshot: DeckSessionSnapshot, theme: Theme, width: n
     ),
   );
   body.push("");
-  body.push(sectionRule(theme, tr("deck.shell.keys", "Keys"), width));
+  body.push(sectionRule(theme, tr("deck.shell.keys", "Keys"), width, rule));
   body.push(field(theme, "!", tr("deck.home.keyBash", "bash command"), width, 12));
   body.push(field(theme, "/bash-mode", tr("deck.shell.toggle", "toggle the session"), width, 12));
   return body;
 }
 
-export function usageLines(snapshot: DeckSessionSnapshot, theme: Theme, width: number): string[] {
+export function usageLines(snapshot: DeckSessionSnapshot, theme: Theme, width: number, rule?: string): string[] {
   const body: string[] = [];
   const tone = contextColor(snapshot.contextPercent);
   const barWidth = Math.max(6, Math.min(16, width - 26));
-  body.push(sectionRule(theme, tr("deck.usage.context", "Context"), width));
+  body.push(sectionRule(theme, tr("deck.usage.context", "Context"), width, rule));
   body.push(
     field(
       theme,
@@ -100,7 +100,7 @@ export function usageLines(snapshot: DeckSessionSnapshot, theme: Theme, width: n
     ),
   );
   body.push("");
-  body.push(sectionRule(theme, tr("deck.usage.tokens", "Tokens"), width));
+  body.push(sectionRule(theme, tr("deck.usage.tokens", "Tokens"), width, rule));
   body.push(
     field(theme, tr("deck.usage.input", "in"), formatK(snapshot.usage.input), width),
   );

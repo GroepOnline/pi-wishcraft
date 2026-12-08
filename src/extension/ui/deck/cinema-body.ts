@@ -59,28 +59,28 @@ function kindLabel(kind: CinemaBeatKind): string {
 interface MarkerSpec {
   glyph: string;
   color: ThemeColor;
-  meaning: string;
+  priority: number;
 }
 
 function markerFor(beat: CinemaBeat): MarkerSpec {
   const text = beat.label.toLowerCase();
   if (text.includes("block") || text.includes("deny") || text.includes("error")) {
-    return { glyph: "!", color: "error", meaning: "blocked" };
+    return { glyph: "!", color: "error", priority: 5 };
   }
   if (text.includes("complete") || text.includes("done")) {
-    return { glyph: "*", color: "success", meaning: "complete" };
+    return { glyph: "*", color: "success", priority: 4 };
   }
   switch (beat.kind) {
     case "turn":
-      return { glyph: "T", color: "text", meaning: "turn" };
+      return { glyph: "T", color: "text", priority: 3 };
     case "stream":
-      return { glyph: "s", color: "accent", meaning: "stream" };
+      return { glyph: "s", color: "accent", priority: 1 };
     case "tool":
-      return { glyph: "t", color: "warning", meaning: "tool" };
+      return { glyph: "t", color: "warning", priority: 2 };
     case "idle":
-      return { glyph: "i", color: "dim", meaning: "idle" };
+      return { glyph: "i", color: "dim", priority: 1 };
     default:
-      return { glyph: "e", color: "muted", meaning: "event" };
+      return { glyph: "e", color: "muted", priority: 1 };
   }
 }
 
@@ -90,38 +90,39 @@ function proportionalColumn(at: number, from: number, to: number, width: number)
   return Math.max(0, Math.min(width - 1, position));
 }
 
-interface TimelineCell {
-  glyph: string;
-  color: ThemeColor;
-  priority: number;
-}
-
-/** One proportional time row. Later beats win collisions; structure beats intensity. */
+/** Keep significant beats visible when several events share one terminal cell. */
 function timelineCells(
   beats: readonly CinemaBeat[],
   from: number,
   to: number,
   width: number,
-): TimelineCell[] {
-  const cells: TimelineCell[] = Array.from({ length: width }, () => ({
-    glyph: "·",
-    color: "dim" as ThemeColor,
+  ascii: boolean,
+): MarkerSpec[] {
+  const cells: MarkerSpec[] = Array.from({ length: width }, () => ({
+    glyph: ascii ? "." : "·",
+    color: "dim",
     priority: 0,
   }));
-  const priorityFor = (beat: CinemaBeat): number => {
-    if (beat.kind === "turn") return 3;
-    if (beat.kind === "tool") return 2;
-    return 1;
-  };
   for (const beat of beats) {
     const column = proportionalColumn(beat.at, from, to, width);
     const marker = markerFor(beat);
-    const priority = priorityFor(beat);
-    if (priority >= cells[column]!.priority) {
-      cells[column] = { glyph: marker.glyph, color: marker.color, priority };
-    }
+    if (marker.priority >= cells[column]!.priority) cells[column] = marker;
   }
   return cells;
+}
+
+function timeScale(width: number, span: number): string {
+  const end = spanLabel(span);
+  if (width < end.length + 5) return truncateToWidth(`+${end}`, width);
+  const tail = `+${end}`;
+  const center = `+${spanLabel(span / 2)}`;
+  // Centre the midpoint label over its timeline cell. Leave both ends readable.
+  const middle = Math.round((width - 1) / 2) - Math.floor(center.length / 2);
+  const right = width - tail.length;
+  if (span === 0 || width < 32 || middle < 3 || middle + center.length >= right) {
+    return `0${" ".repeat(right - 1)}${tail}`;
+  }
+  return `0${" ".repeat(middle - 1)}${center}${" ".repeat(right - middle - center.length)}${tail}`;
 }
 
 export function cinemaLines(
@@ -129,6 +130,7 @@ export function cinemaLines(
   state: DeckNavState,
   width: number,
   theme: Theme,
+  { ascii = false, rule }: { ascii?: boolean; rule?: string } = {},
 ): string[] {
   const paint = (color: ThemeColor, text: string) => theme.fg(color, text);
   const beats = snapshot.cinema.beats;
@@ -161,9 +163,9 @@ export function cinemaLines(
   const from = first.at;
   const to = Math.max(last.at, first.at + 1);
   const selected = beats[cursor]!;
-  const inner = Math.max(12, width);
+  const inner = Math.max(1, Math.floor(width));
 
-  const timeline = timelineCells(beats, from, to, inner)
+  const timeline = timelineCells(beats, from, to, inner, ascii)
     .map((cell) => paint(cell.color, cell.glyph))
     .join("");
   const cursorColumn = proportionalColumn(selected.at, from, to, inner);
@@ -174,13 +176,7 @@ export function cinemaLines(
     return " ";
   }).join("");
 
-  const scale = Array.from({ length: inner }, (_, column) => {
-    if (column === 0) return paint("dim", "|");
-    if (column === inner - 1) return paint("dim", "|");
-    if ((inner >= 40 && column % 10 === 0) || (inner < 40 && column % 8 === 0)) return paint("dim", "+");
-    return " ";
-  }).join("");
-  lines.push(scale);
+  lines.push(paint("dim", timeScale(inner, summary.spanMs)));
   lines.push(truncateToWidth(timeline, inner, "", true));
   lines.push(guides);
   lines.push(
@@ -205,7 +201,7 @@ export function cinemaLines(
     )));
   }
   lines.push("");
-  lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner));
+  lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
 
   const start = Math.max(
     0,
@@ -215,7 +211,7 @@ export function cinemaLines(
   for (let i = start; i < end; i++) {
     const beat = beats[i]!;
     const active = i === cursor;
-    const marker = paint(active ? "accent" : "muted", active ? "›" : " ");
+    const marker = paint(active ? "accent" : "muted", active ? (ascii ? ">" : "›") : " ");
     const kind = paint(active ? "accent" : "muted", kindLabel(beat.kind).padEnd(6));
     const evidence = active ? paint("text", beat.label) : beat.label;
     const compact = inner < 42;

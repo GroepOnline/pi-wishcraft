@@ -3,6 +3,7 @@ import test from "node:test";
 import { createSignalRuntime } from "../src/signal/controller.ts";
 import { renderActivity } from "../src/render/motion-rail.ts";
 import { getStructuralPreset } from "../src/config/structural-presets.ts";
+import { resolveAppearanceMix } from "../src/config/appearance.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
@@ -148,4 +149,24 @@ test("cinema timeline is proportional, causal, ASCII-legible, and static", () =>
   assert.match(lines[3] ?? "", /\^/);
   assert.match(lines[4] ?? "", /tool read_file · intensity 90%/);
   assert.deepEqual(render(), lines, "reduced-motion/static output is deterministic");
+});
+
+test("ASCII chrome preserves the blank rails and corners of minimal and borderless frames", () => {
+  for (const chromeFrame of ["minimal", "borderless"] as const) {
+    const inherited = resolveAppearanceMix({ chromeFrame }).chrome;
+    const ascii = resolveAppearanceMix({ chromeFrame, accessibility: { ascii: true } }).chrome;
+    assert.deepEqual(ascii.corners, inherited.corners);
+    assert.equal(ascii.dividers.vertical, inherited.dividers.vertical);
+    assert.equal(ascii.dividers.horizontal, "-");
+  }
+});
+
+test("Cinema labels elapsed time and keeps a block visible when beats share a column", () => {
+  const { snapshot, state } = cinemaFixture();
+  snapshot.cinema = recordBeat(snapshot.cinema, { at: 0, kind: "motion", label: "blocked", intensity: 1 });
+  const lines = cinemaLines(snapshot, state, 32, theme as never, { ascii: true });
+  assert.match(lines[1] ?? "", /^0\s.*\+2s$/);
+  assert.equal(lines[2]?.at(0), "!");
+  assert.match(lines[2] ?? "", /\./);
+  assert.doesNotMatch(lines[2] ?? "", /·/);
 });

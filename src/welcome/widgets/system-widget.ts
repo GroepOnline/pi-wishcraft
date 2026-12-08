@@ -11,9 +11,8 @@ export const SystemWidget: WelcomeWidget = {
     const prefix = dim("• ");
     lines.push(` ${bold(tr("welcome.system", "This session"))}`);
 
-    lines.push(
-      ` ${color("model", data.modelName)} ${dim(`· ${data.providerName}`)}`,
-    );
+    lines.push(` ${color("model", data.modelName)}`);
+    if (data.providerName) lines.push(` ${dim(data.providerName)}`);
 
     if (data.initialContextTokens !== null && data.initialContextTokens > 0) {
       lines.push(
