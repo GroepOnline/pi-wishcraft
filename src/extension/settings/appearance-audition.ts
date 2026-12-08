@@ -162,6 +162,7 @@ function welcomeProof(mix: AppearanceMixConfig, config: AuditionConfig, width: n
   const resolved = resolvedFor(mix, config);
   const art = artOverride ? normalizeWelcomeArt(artOverride) : resolved.welcome.lantern ? "lantern" : "normal";
   return renderWelcomeArt(art, Math.min(width, 34), {
+    ascii: effectiveAsciiGlyphs(mix, config.preset, policy, hasNerdFonts()),
     animate: !artOverride && resolved.welcome.ambient && channelAllowed("ambient", policy) && !mix.accessibility?.reducedMotion,
     tokens: resolved.tokens,
     frameMs: resolved.welcome.motionId ? getMotion(resolved.welcome.motionId)?.generator?.intervalMs : undefined,

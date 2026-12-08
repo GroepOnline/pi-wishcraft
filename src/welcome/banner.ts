@@ -171,8 +171,9 @@ export class WelcomeHeader implements Component {
     const { leftCol, rightCol, twoColumn } = layout;
     const frame = resolveGlyphSet(this.data.ascii === true).frame;
     const hChar = frame.horizontal;
+    const join = frame.teeUp;
     const bottomLine = twoColumn
-      ? dim(hChar.repeat(leftCol)) + dim(frame.teeUp) + dim(hChar.repeat(rightCol))
+      ? dim(hChar.repeat(leftCol)) + dim(join) + dim(hChar.repeat(rightCol))
       : dim(hChar.repeat(rightCol));
 
     const lines = renderWelcomeBox(this.data, termWidth, bottomLine, this.revealArt(termWidth));

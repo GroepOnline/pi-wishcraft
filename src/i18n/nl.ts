@@ -268,6 +268,7 @@ export const NL: Record<string, string> = {
   "deck.cinema.playhead": "{clock} · {label} · intensiteit {pct}%",
   "deck.cinema.timelineLegend": "T beurt · s stream · t tool · i idle · e gebeurtenis · ! geblokkeerd · * klaar · ^ scrub · | live",
   "deck.cinema.timelineLegendCompact": "T beurt · s stream · t tool · i idle · e gebeurtenis · ! blokkade · * klaar",
+  "deck.cinema.timelineLegendMinimal": "T beurt · s stream · t tool · ! geblokkeerd",
   "deck.cinema.reel": "Laatste beats",
   "deck.cinema.kindTool": "tool",
   "deck.cinema.kindTurn": "turn",

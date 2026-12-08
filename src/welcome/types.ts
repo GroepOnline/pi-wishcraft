@@ -52,6 +52,8 @@ export interface WelcomeData {
   artFrameMs?: number;
   /** ASCII glyph capability: frames, rules and art switch to the ASCII alphabet. */
   ascii?: boolean;
+  /** Deterministic art clock for non-interactive proofs; live renders use Date.now(). */
+  artNow?: number;
 }
 
 export interface WelcomeWidget {

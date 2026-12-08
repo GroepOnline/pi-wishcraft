@@ -66,14 +66,14 @@ function tokenColor(
 
 function buildLeftColumn(ctx: WidgetRenderContext, artOverride?: string[]): string[] {
   const art = artOverride ?? renderWelcomeArt(ctx.data.art ?? DEFAULT_WELCOME_ART, ctx.width, {
-    now: Date.now(),
+    now: ctx.data.artNow ?? Date.now(),
     animate: ctx.data.animateArt,
     tokens: ctx.data.visualTokens,
     frameMs: ctx.data.artFrameMs,
     ascii: ctx.data.ascii,
   });
 
-  return ["", ...art, "", ...SystemWidget.render(ctx)];
+  return [...art, "", ...SystemWidget.render(ctx)];
 }
 
 function separatorLine(ctx: WidgetRenderContext): string {
@@ -89,10 +89,10 @@ function buildRightColumn(
   const lines: string[] = [];
 
   lines.push(
-    ` ${ctx.bold(ctx.color("accent", tr("welcome.signals", "Signals")))}`,
+    ` ${ctx.bold(ctx.color("model", tr("welcome.signals", "Signals")))}`,
   );
   lines.push(
-    ` ${ctx.dim(tr("welcome.tagline", "Tab to browse · type to start"))}`,
+    ` ${ctx.dim(ctx.data.ascii === true ? tr("welcome.tagline", "Tab to browse · type to start").replaceAll("·", ".") : tr("welcome.tagline", "Tab to browse · type to start"))}`,
   );
   lines.push(separator);
 
@@ -111,7 +111,6 @@ function buildRightColumn(
     }
   }
 
-  lines.push("");
   return lines;
 }
 
@@ -168,10 +167,10 @@ export function renderWelcomeBox(
   const narrowArt = layout.twoColumn
     ? []
     : artOverride ?? renderWelcomeArt(data.art ?? DEFAULT_WELCOME_ART, rightCtx.width, {
-        now: Date.now(),
+        now: data.artNow ?? Date.now(),
         animate: data.animateArt,
-        tokens: data.visualTokens,
         frameMs: data.artFrameMs,
+        tokens: data.visualTokens,
         ascii: data.ascii,
       });
   const rightLines = layout.twoColumn

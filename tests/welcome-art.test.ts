@@ -42,7 +42,7 @@ test("the lantern theme renders the detailed pixel art (multiple rows)", () => {
 
 test("the lantern falls back to the pi mark when the column is too narrow", () => {
   const lines = renderWelcomeArt("lantern", 10);
-  assert.ok(lines.some((l) => stripAnsi(l).includes("⢀⢤")), "narrow lantern falls back to the braille pi monogram");
+  assert.ok(lines.some((l) => stripAnsi(l).includes("⣿")), "narrow lantern falls back to the braille pi monogram");
 });
 
 test("the animated meteor traverses every visible row in each pass", () => {
@@ -82,6 +82,6 @@ test("NO_COLOR preserves a static, readable silhouette for every art choice", ()
 
 test("the normal theme draws the braille pi monogram", () => {
   const text = renderWelcomeArt("normal", 26).map(stripAnsi).join("\n");
-  assert.ok(text.includes("⢀⢤"), "normal should include the monogram beam");
-  assert.ok(text.includes("⣿"), "normal should include the monogram stems");
+  assert.ok(text.includes("⣀"), "normal should include the monogram beam");
+  assert.ok(text.includes("⣿") || text.includes("⡏"), "normal should include the monogram stems");
 });

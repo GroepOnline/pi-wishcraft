@@ -134,7 +134,20 @@ export function resolveAppearanceMix(
   if (config.welcomeAmbient !== undefined) welcome.ambient = config.welcomeAmbient;
   if (config.welcomeMotionId) welcome.motionId = config.welcomeMotionId;
   const glyphs = cloneGlyphs(getStructuralPreset(glyphName).glyphs);
-  if (config.accessibility?.ascii === true) glyphs.mode = "ascii";
+  if (config.accessibility?.ascii === true || glyphs.mode === "ascii") {
+    glyphs.mode = "ascii";
+    const ascii = (glyph: string, replacement: string) => glyph.trim() ? replacement : glyph;
+    const { tl, tr, bl, br } = chrome.corners;
+    chrome.corners = { tl: ascii(tl, "+"), tr: ascii(tr, "+"), bl: ascii(bl, "+"), br: ascii(br, "+") };
+    const { horizontal, vertical, cross, joinLeft = cross, joinRight = cross } = chrome.dividers;
+    chrome.dividers = {
+      horizontal: ascii(horizontal, "-"),
+      vertical: ascii(vertical, "|"),
+      cross: ascii(cross, "+"),
+      joinLeft: ascii(joinLeft, "+"),
+      joinRight: ascii(joinRight, "+"),
+    };
+  }
 
   return {
     base: baseName,

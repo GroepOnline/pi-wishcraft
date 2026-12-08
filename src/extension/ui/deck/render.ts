@@ -38,7 +38,7 @@ import { shellLines, shortcutLines, usageLines } from "./session-lines.ts";
 import {
   MAX_CENTER_ROWS,
   MAX_RAIL_ROWS,
-  RAIL_MIN_INNER,
+  deckColumns,
   clipBody,
   deckFooter,
   fitFooter,
@@ -63,6 +63,61 @@ function routeHeading(route: DeckRoute): string {
 }
 
 
+
+/** Map one structural chrome cell to ASCII. Anything that is not unicode box
+ * drawing — spaces and empty strings from explicit borderless/minimal frames,
+ * custom glyphs — passes through untouched. */
+function asciiChromeCell(cell: string): string {
+  if ("╭╮╰╯┌┐└┘".includes(cell)) return "+";
+  if ("─━".includes(cell)) return "-";
+  if ("│┃".includes(cell)) return "|";
+  if ("┼╋╬┬┳╦┴┻╩├┣╠┤┫╣".includes(cell)) return "+";
+  return cell;
+}
+
+/** ASCII fallback for deck chrome copy: structural separators and arrows in
+ * labels and legends. User content never passes through here — only tr() copy. */
+export function asciifyDeckCopy(text: string): string {
+  return text
+    .replaceAll("·", ".")
+    .replaceAll("—", "-")
+    .replaceAll("…", "...")
+    .replaceAll("↑", "^")
+    .replaceAll("↓", "v")
+    .replaceAll("←", "<")
+    .replaceAll("→", ">");
+}
+
+/** ASCII fallback for structural glyphs embedded in chrome copy: separators,
+ * activity markers, meters and status marks. Width-neutral except the contract
+ * success mark "ok", which columns absorb through their own truncation. */
+export function asciifyDeckStructure(text: string): string {
+  return asciifyDeckCopy(text)
+    .replaceAll("◌", "o")
+    .replaceAll("●", "*")
+    .replaceAll("▸", ">")
+    .replaceAll("✓", "ok")
+    .replaceAll("×", "x")
+    .replaceAll("█", "#")
+    .replaceAll("░", "-")
+    .replace(/[▏▎▍▌▋▊▉]/g, "#");
+}
+
+function asciiChromeGeometry(chrome: ReturnType<typeof resolveAppearanceMix>["chrome"]): typeof chrome {
+  return {
+    ...chrome,
+    corners: {
+      tl: asciiChromeCell(chrome.corners.tl),
+      tr: asciiChromeCell(chrome.corners.tr),
+      bl: asciiChromeCell(chrome.corners.bl),
+      br: asciiChromeCell(chrome.corners.br),
+    },
+    dividers: Object.fromEntries(
+      Object.entries(chrome.dividers).map(([key, value]) => [key, typeof value === "string" ? asciiChromeCell(value) : value]),
+    ) as typeof chrome.dividers,
+  };
+}
+
 export function renderDeckFrame(
   theme: Theme,
   width: number,
@@ -74,29 +129,30 @@ export function renderDeckFrame(
   anim: DeckAnimFrame | null = null,
   motionAllowed = true,
   hearthOwner?: object,
+  hostAscii = false,
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
-  const inner = Math.max(40, width - 2);
+  const { inner, showRail, showNav, leftW, rightW, centerW } = deckColumns(width);
   const appearance = resolveAppearanceMix(
     effectiveAppearanceMix(config.appearance, config.preset),
   );
   theme = wishcraftSurfaceTheme(theme, appearance.tokens);
-  const chrome = appearance.chrome;
+  const chrome = appearance.glyphs.mode === "ascii" || hostAscii ? asciiChromeGeometry(appearance.chrome) : appearance.chrome;
+  const ascii = appearance.glyphs.mode === "ascii" || hostAscii;
   const surfaceBackground = tokenBackgroundCode("surface", appearance.tokens);
   const raisedBackground = tokenBackgroundCode("surfaceRaised", appearance.tokens);
   const selectionBackground = tokenBackgroundCode("selection", appearance.tokens);
   const vertical = chrome.dividers.vertical;
   const border = (text: string) => theme.fg("borderMuted", text);
   const wrap = (text: string) =>
-    `${border(vertical)}${truncateToWidth(text, inner, "…", true)}${border(vertical)}`;
+    `${border(vertical)}${truncateToWidth(text, inner, ascii ? "..." : "…", true)}${border(vertical)}`;
 
-  // Three columns need room to breathe; below this the rail would collide with
-  // the center pane, so a narrow terminal gets nav + body only.
-  const showRail = inner >= RAIL_MIN_INNER;
-  const showNav = inner >= 62;
-  const leftW = showNav ? Math.max(18, Math.floor(inner * 0.18)) : 0;
-  const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
-  const centerW = Math.max(20, inner - leftW - rightW - (showRail ? 4 : 2));
+  const junctionColumns = chrome.dividers.cross.trim()
+    ? [...(showNav ? [leftW + 1] : []), ...(showRail ? [leftW + centerW + 3] : [])]
+    : [];
+  const junctions = (glyph: string) => new Map(junctionColumns.map((column) => [column, glyph]));
+  const [topJoin, bottomJoin] = chrome.dividers.cross === "╬" ? ["╦", "╩"]
+    : chrome.dividers.cross === "╋" ? ["┳", "┻"] : ascii ? ["+", "+"] : ["┬", "┴"];
 
   const entrance = clamp01(anim?.entrance ?? 1);
   const sweep = clamp01(anim?.sweep ?? 1);
@@ -120,29 +176,33 @@ export function renderDeckFrame(
       }),
   });
 
-  const header = headerLine(theme, snapshot, inner, breathe);
+  const header = ascii
+    ? asciifyDeckStructure(headerLine(theme, snapshot, inner, breathe))
+    : headerLine(theme, snapshot, inner, breathe);
   const lines: string[] = [];
   lines.push(edgeLine(theme, inner, entrance, sweep, chrome.corners.tl, chrome.corners.tr, auroraFor("top"), chrome.dividers.horizontal));
   lines.push(wrap(reveal(header, (entrance - 0.15) / 0.6, inner)));
-  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), auroraFor("top"), chrome.dividers.horizontal));
+  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), auroraFor("top"), chrome.dividers.horizontal, junctions(topJoin)));
 
   let nav = showNav
-    ? navLines(snapshot, state, theme, leftW, state.navMode, pulse)
+    ? navLines(snapshot, state, theme, leftW, state.navMode, pulse, ascii)
     : [];
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
-  const center = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, hearthOwner),
+  const centerRaw = clipBody(
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal, hearthOwner }),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
-  const right = showRail
+  const center = ascii ? centerRaw.map(asciifyDeckStructure) : centerRaw;
+  const rightRaw = showRail
     ? clipBody(
-        rightRail(snapshot, theme, rightW, state.route),
-        MAX_RAIL_ROWS,
+        rightRail(snapshot, theme, rightW, state.route, chrome.dividers.horizontal, ascii),
+        Math.min(MAX_RAIL_ROWS, densityRows),
         (overflow) => theme.fg("dim", tr("deck.moreHidden", "… {n} hidden", { n: overflow })),
       )
     : [];
+  const right = ascii ? rightRaw.map(asciifyDeckStructure) : rightRaw;
 
   // Staggered reveal: the nav column lands first, the body follows, the rail
   // settles last. Three offsets read as one motion instead of three wipes.
@@ -152,25 +212,26 @@ export function renderDeckFrame(
   // A constant body height keeps the modal from resizing on route changes:
   // the frame is a surface, not an accordion. Routes pad into it.
   const rowCount = Math.max(nav.length, center.length, right.length, densityRows);
-  const selectedNavRow = navRowForRoute(state.route);
+  const selectedNavRow = navRowForRoute(state.route, chrome.density !== "compact");
   for (let i = 0; i < rowCount; i++) {
-    const navCell = reveal(padCol(nav[i] ?? "", leftW), navReveal, leftW);
+    const navCell = reveal(padCol(nav[i] ?? "", leftW, ascii ? "..." : "…"), navReveal, leftW);
     const left = i === selectedNavRow
       ? paintSelectionCell(navCell, selectionBackground, surfaceBackground)
       : navCell;
     const sky = snapshot.skyPhase !== undefined && !center[i]
-      ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase))
+      ? theme.fg("dim", meteorRow(centerW, i, snapshot.skyPhase, 16, ascii))
       : "";
-    const mid = reveal(padCol(center[i] || sky, centerW), centerReveal, centerW);
-    const rightCol = showRail
-      ? ` ${reveal(padCol(right[i] ?? "", rightW), railReveal, rightW)}`
-      : "";
-    lines.push(wrap(showNav ? ` ${left} ${mid}${rightCol}` : ` ${mid}${rightCol}`));
+    const mid = reveal(padCol(center[i] || sky, centerW, ascii ? "..." : "…"), centerReveal, centerW);
+    const railCell = reveal(padCol(right[i] ?? "", rightW, ascii ? "..." : "…"), railReveal, rightW);
+    const rightCol = showRail ? `${border(vertical)} ${railCell}` : "";
+    const centerCell = showNav ? ` ${mid}` : mid;
+    const trailing = showRail || showNav ? " " : "";
+    lines.push(wrap(showNav ? ` ${left}${border(vertical)}${centerCell}${rightCol}${trailing}` : ` ${centerCell}${rightCol}${trailing}`));
   }
 
-  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), undefined, chrome.dividers.horizontal));
-  const footer = fitFooter(deckFooter(state), inner);
-  lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, "…", true)), (entrance - 0.3) / 0.6, inner)));
+  lines.push(edgeLine(theme, inner, entrance, 1, chrome.dividers.joinLeft ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "left"), chrome.dividers.joinRight ?? edgeJoin(chrome.dividers.cross, chrome.dividers.horizontal, "right"), undefined, chrome.dividers.horizontal, junctions(bottomJoin)));
+  const footer = fitFooter(ascii ? asciifyDeckCopy(deckFooter(state)) : deckFooter(state), inner);
+  lines.push(wrap(reveal(theme.fg("dim", truncateToWidth(footer, inner, ascii ? "..." : "…", true)), (entrance - 0.3) / 0.6, inner)));
   lines.push(edgeLine(theme, inner, entrance, 1, chrome.corners.bl, chrome.corners.br, auroraFor("bottom"), chrome.dividers.horizontal));
 
   // The aurora is a ring, not two rails: colour the vertical sides of every
@@ -208,6 +269,7 @@ function navLines(
   width: number,
   focused: boolean,
   pulse = 0,
+  ascii = false,
 ): string[] {
   // Focus is explicit text; the single › marker means the active route.
   const navTitle = focused
@@ -223,7 +285,7 @@ function navLines(
     const active = route.id === state.route;
     // Confirm feedback: the active marker flashes in reverse for one beat, so
     // a keypress registers even when the pane's content does not change.
-    const markerGlyph = active ? "›" : " ";
+    const markerGlyph = active ? (ascii ? ">" : "›") : " ";
     // Inverse without padding: the pulse has to read as a flash, not as the
     // label jumping two columns to the right and back for one beat.
     const marker = active && pulse > 0.45
@@ -232,10 +294,12 @@ function navLines(
     let suffix = "";
     if (route.id === "skills") suffix = ` ${snapshot.skillsTotal}`;
     if (route.id === "ideas") suffix = ` ${snapshot.ideaCount}`;
-    const label = theme.fg(active ? "accent" : "muted", route.label);
+    const label = active
+      ? theme.fg("text", theme.bold(route.label))
+      : theme.fg("muted", route.label);
     const tail = suffix ? theme.fg("dim", suffix) : "";
     lines.push(
-      truncateToWidth(`${marker} ${label}${tail}`, width, "…", true),
+      truncateToWidth(`${marker} ${label}${tail}`, width, ascii ? "..." : "…", true),
     );
   }
   return lines;
@@ -250,7 +314,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  hearthOwner?: object,
+  { ascii = false, rule, hearthOwner }: { ascii?: boolean; rule?: string; hearthOwner?: object | undefined } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -258,18 +322,18 @@ function centerRouteBody(
     ? `${routeHeading(state.route)} · ${tr("deck.focus", "focus")}`
     : routeHeading(state.route);
   const title = listFocused
-    ? theme.fg("accent", theme.bold(heading))
+    ? theme.fg("text", theme.bold(heading))
     : theme.fg("muted", heading);
   const body: string[] = [title, ""];
   switch (state.route) {
     case "home":
-      body.push(...homeLines(snapshot, shortcuts, theme, width));
+      body.push(...homeLines(snapshot, shortcuts, theme, width, rule));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: !motionAllowed, owner: hearthOwner }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner }));
       break;
     case "cinema":
-      body.push(...cinemaLines(snapshot, state, width, theme, true));
+      body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule }));
       break;
     case "signal":
       body.push("Signal lanes");
@@ -291,10 +355,10 @@ function centerRouteBody(
       body.push(...guardrailLines(snapshot, theme));
       break;
     case "shell":
-      body.push(...shellLines(snapshot, theme, width));
+      body.push(...shellLines(snapshot, theme, width, rule));
       break;
     case "usage":
-      body.push(...usageLines(snapshot, theme, width));
+      body.push(...usageLines(snapshot, theme, width, rule));
       break;
     case "appearance": {
       body.push(...appearanceLines(snapshot, state, width, theme));
@@ -314,7 +378,7 @@ function centerRouteBody(
       body.push(...motionGalleryLines(snapshot, state, width, composer, tick));
       break;
     case "shortcuts":
-      body.push(...shortcutLines(shortcuts, theme, width));
+      body.push(...shortcutLines(shortcuts, theme, width, rule));
       break;
     case "diagnostics":
       body.push(

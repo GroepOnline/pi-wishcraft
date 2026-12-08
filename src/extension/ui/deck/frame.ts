@@ -25,6 +25,18 @@ export const MAX_RAIL_ROWS = 16;
 /** Below this inner width the Deck drops the rail instead of colliding. */
 export const RAIL_MIN_INNER = 76;
 
+/** Exact column widths shared by the live Deck and renderer proofs. */
+export function deckColumns(width: number) {
+  const inner = Math.max(40, Math.floor(width) - 2);
+  const showRail = inner >= RAIL_MIN_INNER;
+  const showNav = inner >= 62;
+  const leftW = showNav ? Math.max(18, Math.floor(inner * 0.18)) : 0;
+  const rightW = showRail ? Math.max(18, Math.floor(inner * 0.24)) : 0;
+  const columnChrome = 2 + (showNav ? 2 : 0) + (showRail ? 2 : 0);
+  const centerW = Math.max(20, inner - leftW - rightW - columnChrome);
+  return { inner, showRail, showNav, leftW, rightW, centerW };
+}
+
 /**
  * Horizontal reveal used by the entrance and route transitions. Colour codes
  * survive because the slice is ANSI-aware: the pane slides in instead of
@@ -121,10 +133,10 @@ export function deckFooter(state: DeckNavState): string {
 }
 
 /** Row in the navigation column occupied by a route, including section spacing. */
-export function navRowForRoute(route: DeckNavState["route"]): number {
+export function navRowForRoute(route: DeckNavState["route"], hasGroupGap = true): number {
   let row = 1;
   for (const def of localizedRouteDefs()) {
-    if (def.id === "appearance") row++;
+    if (hasGroupGap && def.id === "appearance") row++;
     if (def.id === route) return row;
     row++;
   }

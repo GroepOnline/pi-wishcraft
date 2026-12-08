@@ -38,6 +38,8 @@ import {
   type NavStore,
 } from "./navigation.ts";
 import { searchAppearanceConfig } from "./appearance-search.ts";
+import { prefersAsciiGlyphs } from "../../../motion/index.ts";
+import { hasNerdFonts } from "../../../theme/icons.ts";
 import { applyDeckAppearanceHit, reduceSkillWizard } from "./deck-actions.ts";
 import { applyOverlayQueryKey, isOverlayPrintable } from "../overlay-chrome.ts";
 import type { RuntimeState } from "../../core/types.ts";
@@ -424,6 +426,7 @@ export function createDeckComponent(
         canAnimate ? deckAnimFrame(anim, now) : deckAnimFrame(null, 0),
         canAnimate,
         hearthOwner,
+        prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
       );
     },
     handleInput(data: string) {

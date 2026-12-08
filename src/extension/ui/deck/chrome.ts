@@ -51,11 +51,11 @@ export function field(
 }
 
 /** Sentence-case section label with a hairline that fills the column. */
-export function sectionRule(theme: Theme, label: string, width: number): string {
+export function sectionRule(theme: Theme, label: string, width: number, glyph = "─"): string {
   const head = theme.fg("accent", theme.bold(label));
   const used = visibleWidth(label) + 1;
   if (used >= width) return truncateToWidth(head, width, "…", true);
-  return `${head} ${theme.fg("borderMuted", "─".repeat(width - used))}`;
+  return `${head} ${theme.fg("borderMuted", glyph.repeat(width - used))}`;
 }
 
 export function shortenHome(path: string): string {
@@ -98,9 +98,9 @@ export function headerLine(
   return ` ${padCol(parts, Math.max(0, inner - 2))} `;
 }
 
-export function padCol(text: string, width: number): string {
+export function padCol(text: string, width: number, ellipsis = "…"): string {
   const plain = stripAnsi(text);
-  if (plain.length >= width) return truncateToWidth(text, width, "…", true);
+  if (plain.length >= width) return truncateToWidth(text, width, ellipsis, true);
   return text + " ".repeat(width - plain.length);
 }
 

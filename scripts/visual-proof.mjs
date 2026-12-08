@@ -18,6 +18,7 @@ import { createSignalRuntime } from "../src/signal/controller.ts";
 import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { deckColumns } from "../src/extension/ui/deck/frame.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { config, setConfig } from "../src/extension/core/state.ts";
 
@@ -149,8 +150,13 @@ const data = {
   animateArt: false,
 };
 
-console.log("# Hero art close-up (26 cols)");
-console.log(composeHeroArt(26).lines.join("\n"));
+console.log("# Hero art close-up — batch 4 scale (20/26/52 cols)");
+for (const heroWidth of [20, 26, 52]) {
+  console.log(`\n## ${heroWidth} cols hero art`);
+  console.log(composeHeroArt(heroWidth).lines.join("\n"));
+}
+console.log("\n## 52 cols hero art ascii fallback");
+console.log(composeHeroArt(52, true).lines.join("\n"));
 
 for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols welcome renderer`);
@@ -158,7 +164,7 @@ for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols signal renderer`);
   console.log(signalLine(width));
   console.log(`\n## ${width} cols cinema renderer`);
-  console.log(cinemaLines(deckSnapshot, navState, Math.max(30, width - 24), theme).join("\n"));
+  console.log(cinemaLines(deckSnapshot, navState, deckColumns(width).centerW, theme).join("\n"));
   console.log(`\n## ${width} cols deck renderer`);
   console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).join("\n"));
 }
@@ -185,6 +191,7 @@ for (const [name, mix, renderOptions] of combinations) {
     visualTokens: appearance.tokens,
     artFrameMs: 160,
     ascii: renderOptions.ascii === true,
+    artNow: 960,
   };
   for (const width of WIDTH_PROOF_COLUMNS) {
     console.log(`\n## ${width} cols customization proof — ${name}`);
