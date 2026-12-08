@@ -17,7 +17,7 @@ import {
 } from "../src/extension/contrib/registry.ts";
 import { getAllMotions, getMotion } from "../src/motion/catalog.ts";
 import {
-  SETTING_DEFINITIONS,
+  SETTINGS_REGISTRY,
   explainSettingValue,
   getSettingDefinition,
 } from "../src/config/settings-registry.ts";
@@ -220,7 +220,7 @@ test("contributeSettings validates all setting kinds and feeds deterministic doc
   assert.equal(getContributedSettings().length, 3);
   assert.equal(getContributedSetting("contrib.acme.mode")?.defaultValue, "strict");
 
-  const md = generateSettingsContractMarkdown(SETTING_DEFINITIONS, getContributedSettings());
+  const md = generateSettingsContractMarkdown(SETTINGS_REGISTRY, getContributedSettings());
   assert.match(md, /# Wishcraft Settings Contract/);
   assert.match(md, /## Contributed Settings/);
   assert.match(md, /`contrib\.acme\.enabled`/);
