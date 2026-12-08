@@ -129,6 +129,7 @@ function railProof(
   runtime.event = scene.event;
   runtime.activity = scene.label;
   runtime.motionId = resolved.motion[scene.event] ?? resolved.signal.animation;
+  if (policy.noColor || policy.lowColor || policy.screenReader) return `${runtime.motionId} · ${scene.label}`;
   runtime.tick = runtime.active ? 6 : 0;
   const ascii = options.forceAscii ?? (resolved.glyphs.mode === "ascii" || prefersAsciiGlyphs(policy, hasNerdFonts()));
   const rail = renderActivity(
@@ -309,21 +310,11 @@ export function appearanceAudition(
   const next = railProof(candidateMix, config, sceneIndex, policy, proofWidth, {
     forceAscii: asciiCandidate === true ? true : undefined,
   });
-  if (setting === "appearance.signalLayout" && (policy.noColor || policy.lowColor || policy.screenReader)) {
-    const scene = SCENES[sceneIndex % SCENES.length]!;
-    const sample = (mix: AppearanceMixConfig) => {
-      const resolved = resolvedFor(mix, config);
-      return `${resolved.signal.layout} · ${resolved.motion[scene.event] ?? resolved.signal.animation} · ${scene.label}`;
-    };
-    return [
-      `${tr("config.audition.now", "Now")}  ${sample(config.appearance)}`,
-      `${tr("config.audition.try", "Try")}  ${sample(candidateMix)}`,
-    ];
-  }
   const named = setting === "appearance.palette" || setting === "appearance.signalLayout";
   const name = setting === "appearance.palette" ? paletteAuditionName : signalAuditionName;
-  const nowName = named ? `${name(config.appearance, config)}  ` : "";
-  const tryName = named ? `${name(candidateMix, config)}  ` : "";
+  const delimiter = policy.noColor || policy.lowColor || policy.screenReader ? " · " : "  ";
+  const nowName = named ? `${name(config.appearance, config)}${delimiter}` : "";
+  const tryName = named ? `${name(candidateMix, config)}${delimiter}` : "";
   return [
     `${tr("config.audition.now", "Now")}  ${nowName}${now}`,
     `${tr("config.audition.try", "Try")}  ${tryName}${next}`,

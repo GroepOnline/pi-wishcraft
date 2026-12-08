@@ -162,14 +162,13 @@ export function renderWelcomeBox(
 
   const leftLines = layout.twoColumn ? buildLeftColumn(leftCtx, artOverride) : [];
   const composedRight = buildRightColumn(rightCtx, rightWidgets);
-  // Narrow terminals keep identity through the compact pi monogram instead of
-  // the detailed scene art: it costs a few rows but never displaces or
-  // truncates operator content, unlike a wide scene fighting the text column.
-  const narrowMonogram = layout.twoColumn
+  // Narrow terminals give the selected scene its own rows above the operator content.
+  const narrowArt = layout.twoColumn
     ? []
-    : renderWelcomeArt("normal", rightCtx.width, {
+    : artOverride ?? renderWelcomeArt(data.art ?? DEFAULT_WELCOME_ART, rightCtx.width, {
         now: data.artNow ?? Date.now(),
-        animate: false,
+        animate: data.animateArt,
+        frameMs: data.artFrameMs,
         tokens: data.visualTokens,
         ascii: data.artAscii,
       });
@@ -177,7 +176,7 @@ export function renderWelcomeBox(
     ? composedRight
     : [
         ...composedRight.slice(0, 3),
-        ...narrowMonogram,
+        ...narrowArt,
         ...SystemWidget.render(rightCtx),
         separatorLine(rightCtx),
         ...composedRight.slice(3),

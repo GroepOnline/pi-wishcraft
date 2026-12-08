@@ -179,7 +179,7 @@ export function renderDeckFrame(
   const rows = lines.length;
   const sideBorder = border(vertical);
   const sideCell = (edge: "left" | "right", position: number): string => {
-    if (!auroraActive(frameDrive, pulse)) return sideBorder;
+    if (pulse <= 0 || !auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
       position,
       now: visualTick,

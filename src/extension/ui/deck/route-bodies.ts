@@ -299,7 +299,7 @@ export function guardrailLines(snapshot: DeckSessionSnapshot, theme?: Theme): st
     tr("deck.guard.policy", "Policy: {state} ({n} rules)", {
       state: tr(
         snapshot.policyEnabled ? "common.on" : "common.off",
-        snapshot.policyEnabled ? "Enabled" : "OFF",
+        snapshot.policyEnabled ? "Enabled" : "Off",
       ),
       n: snapshot.policyRuleCount,
     }),

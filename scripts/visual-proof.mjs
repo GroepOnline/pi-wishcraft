@@ -119,7 +119,7 @@ const segmentContext = {
 
 function signalLine(width, appearance = lanternwake, options = {}) {
   const signal = createSignalRuntime(0);
-  signal.event = "assistant.message";
+  signal.event = "streaming";
   signal.motionId = appearance.signal.animation;
   signal.activity = options.reducedMotion ? "state changed" : "streaming";
   signal.active = true;
@@ -151,7 +151,7 @@ for (const indicator of SIGNAL_INDICATORS) {
   console.log(`\n## indicator ${indicator}`);
   for (const width of [56, 120]) {
     const signal = createSignalRuntime(0);
-    signal.event = "assistant.message";
+    signal.event = "streaming";
     signal.motionId = lanternwake.signal.animation;
     signal.activity = "streaming";
     signal.active = true;
@@ -212,7 +212,7 @@ console.log(composeHeroArt(52, true).lines.join("\n"));
 console.log("\n# Operator preset footer proof — adaptive context and priority zones");
 for (const width of WIDTH_PROOF_COLUMNS) {
   const signal = createSignalRuntime(0);
-  signal.event = "assistant.message";
+  signal.event = "streaming";
   signal.motionId = lanternwake.signal.animation;
   signal.activity = "streaming";
   signal.active = true;
@@ -244,9 +244,9 @@ for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols signal renderer`);
   console.log(signalLine(width));
   console.log(`\n## ${width} cols cinema renderer`);
-  console.log(cinemaLines(deckSnapshot, navState, deckColumns(width).centerW, theme).slice(0, 12).join("\n"));
+  console.log(cinemaLines(deckSnapshot, navState, deckColumns(width).centerW, theme).join("\n"));
   console.log(`\n## ${width} cols deck renderer`);
-  console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).slice(0, 18).join("\n"));
+  console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).join("\n"));
 }
 
 

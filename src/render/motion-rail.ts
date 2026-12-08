@@ -22,6 +22,7 @@
  * ---------------------------------------------------------------------------
  */
 
+import { DEFAULT_TOKENS } from "../config/tokens.ts";
 import { cellDistance, hasWakeAt, wakeGlyphAt } from "./rail-wake.ts";
 import {
   cellGlyph,
@@ -226,11 +227,12 @@ function renderOperatorSignal(
   const muted = motionTokens.textMuted ? ansiForColorValue(motionTokens.textMuted) : getFgAnsiCode("sep");
   const event = runtime.event;
   if (event === "error" || event === "policy.deny" || event === "warning") {
-    return paint(`${label}  !`, getFgAnsiCode(event === "warning" ? "warning" : "error"));
+    return paint(`${label}  !`, ansiForColorValue(event === "warning" ? DEFAULT_TOKENS.warning : DEFAULT_TOKENS.error));
   }
-  if (event === "success") return paint(`${label}  ${ascii ? "+" : "✓"}`, getFgAnsiCode("success"));
+  if (event === "success") return paint(`${label}  ${ascii ? "+" : "✓"}`, ansiForColorValue(DEFAULT_TOKENS.success));
   if (!runtime.active || event === "idle") {
-    return `${paint(label, muted)}  ${paint(ascii ? "....." : "·····", muted)}`;
+    const dim = motionTokens.motionDim ? ansiForColorValue(motionTokens.motionDim) : muted;
+    return `${paint(label, muted)}  ${paint(ascii ? "....." : "·····", dim)}`;
   }
 
   const beamWidth = Math.max(14, Math.min(26, Math.round(width * 0.16)));

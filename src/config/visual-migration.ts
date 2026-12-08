@@ -60,7 +60,7 @@ export function migrateVisualSettings(input: unknown): VisualMigrationResult {
     notes.push({
       path: "wishcraft.welcome.motion",
       from: welcome.motion,
-      to: welcome.motion,
+      to: "wishcraft.welcome.animateLantern",
       reason: "legacy motion boolean now maps to the named lantern animation flag",
     });
     welcome.animateLantern = welcome.motion;

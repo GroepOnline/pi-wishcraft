@@ -180,7 +180,7 @@ test("guardrail lists are capped with an overflow count", () => {
   });
 
   const lines = guardrailLines(snapshot);
-  assert.match(lines[0]!, /Policy: OFF \(40 rules\)/);
+  assert.match(lines[0]!, /Policy: Off \(40 rules\)/);
   assert.match(lines.join("\n"), /… 30 more/);
   assert.ok(lines.length <= 14, `guardrail body grew to ${lines.length} lines`);
 

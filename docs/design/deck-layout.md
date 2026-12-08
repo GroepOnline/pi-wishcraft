@@ -99,7 +99,7 @@ so a new route inherits the frame's rhythm instead of inventing its own:
 - **Rail reserved, not racy.** The right rail is a fixed stack: ACTIVITY, ATTENTION
   (only when earned), SKILLS, GUARDRAILS, then one route-specific CONTEXT block.
   Facts already in the center (queue counts, bash state, context %) are not repeated.
-- **Narrow terminals drop the rail.** Below 76 inner columns the Deck renders
+- **Narrow terminals drop the rail.** Below 88 inner columns the Deck renders
   nav + body only instead of letting three columns collide.
 - **Windowed lists.** Appearance, Motion, Skills and Ideas window around the cursor
   and print `… n above/below`, so the frame height never depends on data size.
