@@ -178,13 +178,15 @@ export class WelcomeHeader implements Component {
       termWidth,
       Math.max(minWidth, Math.min(termWidth - 2, maxWidth)),
     );
-    const hChar = "─";
+    const hChar = this.data.artAscii ? "-" : "─";
 
     // Bottom line with column separator (leftCol=26, rightCol=boxWidth-29)
     const leftCol = 26;
     const rightCol = Math.max(1, boxWidth - leftCol - 3);
     const bottomLine =
-      dim(hChar.repeat(leftCol)) + dim("┴") + dim(hChar.repeat(rightCol));
+      boxWidth < minWidth
+        ? dim(hChar.repeat(boxWidth - 2))
+        : dim(hChar.repeat(leftCol)) + dim(this.data.artAscii ? "+" : "┴") + dim(hChar.repeat(rightCol));
 
     const lines = renderWelcomeBox(this.data, termWidth, bottomLine, this.revealArt(termWidth));
     if (lines.length > 0) {

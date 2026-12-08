@@ -163,6 +163,17 @@ test("liveColorScheme uses structural tokens when appearance.base is set", () =>
   assert.equal(live.model, mix.tokens.primary);
 });
 
+test("direct Signal token overrides preserve unrelated legacy colors", () => {
+  const chef = PRESETS.chef;
+  const baseline = liveColorScheme(chef, {}, "chef", getDefaultColors);
+  const custom = liveColorScheme(chef, { tokens: { primary: "#f18d61" } }, "chef", getDefaultColors);
+  assert.equal(custom.model, "#f18d61");
+  assert.equal(custom.path, baseline.path);
+  const accessible = liveColorScheme(chef, { accessibility: { contrast: "high" } }, "chef", getDefaultColors);
+  assert.equal(accessible.separator, "#94a3b8");
+  assert.equal(accessible.model, baseline.model);
+});
+
 test("Threadbound and Vellum keep their lighter inks when the structural layer applies", () => {
   for (const [name, primary, secondary] of [
     ["threadbound", "#a5a7ff", "#b1a3cf"], ["vellum", "#efbc78", "#ca9979"],

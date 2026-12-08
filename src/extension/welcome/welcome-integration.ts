@@ -7,6 +7,7 @@ import {
   getRecentSessions,
   hasSeenVersion,
   normalizeWelcomeArt,
+  WELCOME_ART_THEMES,
   type WelcomeArtTheme,
 } from "../../welcome/index.ts";
 import { BOOT_REVEAL_HEARTBEAT_MS, BOOT_REVEAL_MS, bootRevealActive } from "../../welcome/banner.ts";
@@ -22,7 +23,8 @@ import type { RuntimeState } from "../core/types.ts";
 import { getQueueContext } from "../queue/queue-context.ts";
 import { pickNextReviewIdea } from "../queue/idea-review.ts";
 import { debugLog } from "../core/debug-log.ts";
-import { channelAllowed } from "../../motion/index.ts";
+import { channelAllowed, prefersAsciiGlyphs } from "../../motion/index.ts";
+import { hasNerdFonts } from "../../theme/icons.ts";
 
 /**
  * Three next steps for an operator who has never run Wishcraft before.
@@ -109,7 +111,7 @@ function readWelcomeArtSettings(ctx: any): WelcomeArtSettings {
   return {
     art: normalizeWelcomeArt(welcome.art),
     animate: welcome.animateLantern === true,
-    explicitArt: welcome.art !== undefined,
+    explicitArt: WELCOME_ART_THEMES.some((art) => art === welcome.art),
   };
 }
 
@@ -182,7 +184,7 @@ export function setupWelcomeHeader(rt: RuntimeState, ctx: any) {
     welcomeArtFrameMs(activeResolvedWelcomeAppearance()),
   );
   header.setVisualTokens(activeWelcomeVisualTokens());
-  header.setArtAscii(activeResolvedWelcomeAppearance()?.glyphs.mode === "ascii");
+  header.setArtAscii(activeResolvedWelcomeAppearance()?.glyphs.mode === "ascii" || prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()));
   header.setWhatsNewTitle(panel.title);
   // Mirror the overlay: a blocked panelIndicator channel gets an already
   // elapsed reveal, so the first render is the settled frame. Skipping only
@@ -297,7 +299,7 @@ export function setupWelcomeOverlay(rt: RuntimeState, ctx: any) {
           welcome.setArt(artSettings.art, animateArt);
           welcome.setArtFrameMs(artFrameMs);
           welcome.setVisualTokens(activeWelcomeVisualTokens());
-          welcome.setArtAscii(resolvedWelcomeAppearance?.glyphs.mode === "ascii");
+          welcome.setArtAscii(resolvedWelcomeAppearance?.glyphs.mode === "ascii" || prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()));
           welcome.setWhatsNewTitle(panel.title);
           // Motion off: arm the reveal already elapsed, so the overlay paints
           // its settled frame on the first render and never needs a heartbeat.

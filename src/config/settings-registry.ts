@@ -8,7 +8,7 @@ import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
 import { PRESETS } from "./preset-table.ts";
-import { FOOTER_FOCUSES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
+import { CHROME_DENSITIES, CHROME_FRAMES, FOOTER_FOCUSES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
 import { SIGNAL_INDICATORS } from "./indicator-values.ts";
 import { DEFAULT_WELCOME_ART, WELCOME_ART_THEMES } from "../welcome/welcome-art.ts";
 import { getMotion } from "../motion/catalog.ts";
@@ -82,8 +82,6 @@ const SEPARATORS = [
   "ascii", "dot", "chevron", "star",
 ] as const;
 const STATUS_PRESETS = Object.keys(PRESETS);
-const CHROME_FRAMES = ["rounded", "square", "double", "minimal", "borderless"] as const;
-const CHROME_DENSITIES = ["compact", "medium", "spacious"] as const;
 const TOKEN_ROLES = ["surface", "surfaceRaised", "text", "textMuted", "primary", "secondary", "accent", "success", "warning", "error", "focus", "selection", "motionDim", "motionHot", "motionTrail"] as const;
 const TOKEN_LABELS: Record<(typeof TOKEN_ROLES)[number], string> = {
   surface: "Surface",
@@ -259,11 +257,11 @@ export function explainSettingValue(
   value: unknown,
 ): SettingValidation {
   if (definition.format === "color") {
-    if (typeof value === "string" && isValidColorValue(value)) return { ok: true };
+    if (typeof value === "string" && (!value.trim() || isValidColorValue(value))) return { ok: true };
     return { ok: false, kind: "color", given: value, choices: THEME_COLOR_NAMES };
   }
   if (definition.format === "motionId") {
-    if (typeof value === "string" && getMotion(value)) return { ok: true };
+    if (typeof value === "string" && (!value.trim() || getMotion(value.trim()))) return { ok: true };
     return { ok: false, kind: "motionId", given: value, choices: null };
   }
   if (definition.kind === "toggle") {

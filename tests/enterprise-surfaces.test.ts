@@ -4,9 +4,15 @@ import { createSignalRuntime } from "../src/signal/controller.ts";
 import { SIGNAL_INDICATORS } from "../src/config/indicator-values.ts";
 import { renderActivity } from "../src/render/motion-rail.ts";
 import { getStructuralPreset } from "../src/config/structural-presets.ts";
+import { resolveAppearanceMix } from "../src/config/appearance.ts";
 import { cinemaLines } from "../src/extension/ui/deck/cinema-body.ts";
 import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { config, setConfig } from "../src/extension/core/state.ts";
+import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
+import { deckColumns } from "../src/extension/ui/deck/frame.ts";
+import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
 const theme = {
@@ -196,4 +202,48 @@ test("cinema timeline is proportional, causal, ASCII-legible, and static", () =>
   assert.match(lines[3] ?? "", /\^/);
   assert.match(lines[4] ?? "", /tool read_file · intensity 90%/);
   assert.deepEqual(render(), lines, "reduced-motion/static output is deterministic");
+});
+
+test("ASCII chrome preserves the blank rails and corners of minimal and borderless frames", () => {
+  for (const chromeFrame of ["minimal", "borderless"] as const) {
+    const inherited = resolveAppearanceMix({ chromeFrame }).chrome;
+    const ascii = resolveAppearanceMix({ chromeFrame, accessibility: { ascii: true } }).chrome;
+    assert.deepEqual(ascii.corners, inherited.corners);
+    assert.equal(ascii.dividers.vertical, inherited.dividers.vertical);
+    assert.equal(ascii.dividers.horizontal, "-");
+  }
+});
+
+test("Cinema labels elapsed time and keeps a block visible when beats share a column", () => {
+  const { snapshot, state } = cinemaFixture();
+  snapshot.cinema = recordBeat(snapshot.cinema, { at: 0, kind: "motion", label: "blocked", intensity: 1 });
+  const lines = cinemaLines(snapshot, state, 32, theme as never, { ascii: true });
+  assert.match(lines[1] ?? "", /^0\s.*\+2s$/);
+  assert.equal(lines[2]?.at(0), "!");
+  assert.match(lines[2] ?? "", /\./);
+  assert.doesNotMatch(lines[2] ?? "", /·/);
+});
+
+test("Deck joins match its rendered columns with a gutter on narrow terminals", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "rounded" } });
+  const { snapshot, state } = cinemaFixture();
+  const render = (width: number) =>
+    renderDeckFrame(theme as Parameters<typeof renderDeckFrame>[0], width, snapshot, state, DEFAULT_SHORTCUTS, null, 0, null, false).map(stripAnsi);
+  const width = 120;
+  const { leftW, centerW } = deckColumns(width);
+  const full = render(width);
+  assert.ok(full.every((row) => visibleWidth(row) === width));
+  for (const column of [leftW + 2, leftW + centerW + 4]) {
+    assert.equal(full[2]![column], "┬");
+    assert.equal(full.at(-3)![column], "┴");
+  }
+  assert.match(render(56)[3]!, /^│ Active route/);
+
+  setConfig({ ...config, appearance: { ...config.appearance, accessibility: { ascii: true } } });
+  const ascii = render(width);
+  assert.ok(ascii.every((row) => visibleWidth(row) === width));
+  assert.match(ascii[2]!, /^\+[+-]+\+$/);
+  assert.doesNotMatch(ascii.join("\n"), /[─-╿]/u);
 });

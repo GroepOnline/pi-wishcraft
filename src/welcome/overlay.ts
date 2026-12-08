@@ -211,7 +211,7 @@ export class WelcomeComponent implements Component {
     const countdownVisLen = visibleWidth(countdownText);
     const leftPad = Math.floor((bottomContentWidth - countdownVisLen) / 2);
     const rightPad = bottomContentWidth - countdownVisLen - leftPad;
-    const hChar = "─";
+    const hChar = this.data.artAscii ? "-" : "─";
     const bottomLine =
       dim(hChar.repeat(Math.max(0, leftPad))) +
       countdownStyled +

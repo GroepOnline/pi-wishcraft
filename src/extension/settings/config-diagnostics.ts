@@ -34,6 +34,7 @@ import {
 import {
   getProjectSettingsPath,
   getSettingsPath,
+  mergeSettings,
 } from "./settings-io.ts";
 import { isRecord } from "../../config/primitives.ts";
 import { parsePowerlineConfig } from "../../config/parse.ts";
@@ -358,7 +359,7 @@ export function buildConfigDiagnostics(
     });
   }
 
-  const mergedSettings = { ...globalSettings, ...projectSettings };
+  const mergedSettings = mergeSettings(globalSettings, projectSettings);
   const parsedPowerline = parsePowerlineConfig(
     mergedSettings.powerline,
     Object.keys(PRESETS) as Array<keyof typeof PRESETS>,

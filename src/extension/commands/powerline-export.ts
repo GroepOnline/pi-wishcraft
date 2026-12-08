@@ -2,6 +2,8 @@ import { copyToClipboard } from "@earendil-works/pi-coding-agent";
 import type { SelectItem } from "@earendil-works/pi-tui";
 
 import { getPreset } from "../../config/presets.ts";
+import { effectiveAppearanceMix } from "../../config/appearance.ts";
+import { getStructuralPreset } from "../../config/structural-presets.ts";
 import {
   mergeSegmentsWithCustomItems,
   type PowerlineConfig,
@@ -36,13 +38,18 @@ export interface PowerlineExportSnippet {
   deckSky?: boolean;
   /** User presets are exported with the snippet so a custom active preset remains paste-ready. */
   presets?: PowerlineConfig["presets"];
+  customItems?: PowerlineConfig["customItems"];
+  segments?: PowerlineConfig["segments"];
+  segmentOptions?: PowerlineConfig["segmentOptions"];
 }
 
-function cleanAppearance(appearance: AppearanceMixConfig): AppearanceMixConfig | undefined {
+function cleanAppearance(appearance: AppearanceMixConfig, preset: string): AppearanceMixConfig | undefined {
   const clean: AppearanceMixConfig = { ...appearance };
   delete clean.accessibility;
-  if (clean.chromeFrame === "rounded") delete clean.chromeFrame;
-  if (clean.chromeDensity === "medium") delete clean.chromeDensity;
+  const mix = effectiveAppearanceMix(appearance, preset);
+  const chrome = getStructuralPreset(mix.chrome ?? mix.base ?? "lanternwake").chrome;
+  if (clean.chromeFrame === "rounded" && chrome.frame === "rounded") delete clean.chromeFrame;
+  if (clean.chromeDensity === chrome.density) delete clean.chromeDensity;
   if (clean.footerDensity === "medium") delete clean.footerDensity;
   if (clean.footerFocus === "balanced") delete clean.footerFocus;
   for (const key of Object.keys(clean) as Array<keyof AppearanceMixConfig>) {
@@ -53,7 +60,10 @@ function cleanAppearance(appearance: AppearanceMixConfig): AppearanceMixConfig |
 }
 
 function cleanAccessibility(accessibility: AppearanceAccessibility): AppearanceAccessibility | undefined {
-  const clean = Object.fromEntries(Object.entries(accessibility).filter(([, value]) => value !== undefined)) as AppearanceAccessibility;
+  const clean: AppearanceAccessibility = {};
+  if (accessibility.ascii) clean.ascii = true;
+  if (accessibility.reducedMotion) clean.reducedMotion = true;
+  if (accessibility.contrast === "high") clean.contrast = "high";
   return Object.keys(clean).length > 0 ? clean : undefined;
 }
 
@@ -71,7 +81,7 @@ export function buildPowerlineExportSnippet(
     left: [...merged.leftSegments],
     right: [...merged.rightSegments],
   };
-  if (merged.secondarySegments.length > 0) {
+  if (merged.secondarySegments.length > 0 || presetDef.secondarySegments?.length || cfg.layout?.secondary) {
     layout.secondary = [...merged.secondarySegments];
   }
 
@@ -80,17 +90,24 @@ export function buildPowerlineExportSnippet(
   if (Object.keys(cfg.segmentLabels).length > 0) {
     snippet.segmentLabels = { ...cfg.segmentLabels };
   }
-  if (Object.keys(cfg.segmentOptions).length > 0) {
-    snippet.segmentOptions = structuredClone(cfg.segmentOptions);
-  }
-  const appearance = cleanAppearance(cfg.appearance);
+  const appearance = cleanAppearance(cfg.appearance, cfg.preset);
   if (appearance) snippet.appearance = appearance;
   const accessibility = cleanAccessibility(cfg.accessibility);
   if (accessibility) snippet.accessibility = accessibility;
   if (cfg.indicator && cfg.indicator !== "rail") snippet.indicator = cfg.indicator;
   if (cfg.motionLevel !== "full") snippet.motionLevel = cfg.motionLevel;
   if (cfg.deckSky) snippet.deckSky = true;
-  if (cfg.presets[cfg.preset]) snippet.presets = { [cfg.preset]: cfg.presets[cfg.preset]! };
+  const activePreset = cfg.presets[cfg.preset];
+  if (activePreset) snippet.presets = { [cfg.preset]: activePreset };
+  const referenced = new Set([
+    ...layout.left, ...layout.right, ...(layout.secondary ?? []),
+    ...(activePreset?.left ?? []), ...(activePreset?.right ?? []), ...(activePreset?.secondary ?? []),
+  ]);
+  const customItems = cfg.customItems.filter((item) => referenced.has(`custom:${item.id}`));
+  const segments = Object.fromEntries(Object.entries(cfg.segments).filter(([id]) => referenced.has(`custom:${id}`)));
+  if (customItems.length > 0) snippet.customItems = customItems;
+  if (Object.keys(segments).length > 0) snippet.segments = segments;
+  if (Object.keys(cfg.segmentOptions).length > 0) snippet.segmentOptions = cfg.segmentOptions;
   return snippet;
 }
 

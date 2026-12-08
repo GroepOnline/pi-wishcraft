@@ -28,23 +28,25 @@ export function isMotionLevel(value: unknown): value is MotionLevel {
 /**
  * Build a policy from the host environment, then overlay a saved level.
  * Screen-reader mode always forces off. An explicit WISHCRAFT_MOTION env
- * wins over the saved level.
+ * wins over the saved level. Reduced-motion preferences can lower full motion.
  */
 export function policyFromEnvironment(
   env: NodeJS.ProcessEnv = process.env,
   persistedLevel?: MotionLevel,
+  persistedReducedMotion = false,
 ): MotionPolicy {
   const detected = detectEnvironment(env);
   const fromEnv = motionLevelFromEnv(env);
   let level: MotionLevel = fromEnv ?? persistedLevel ?? "full";
   if (detected.screenReader) level = "off";
+  if (persistedReducedMotion && level === "full") level = "reduced";
   return {
     level,
     toggles: { ...DEFAULT_MOTION_POLICY.toggles },
     noColor: detected.noColor,
     lowColor: detected.lowColor || detected.dumb,
     screenReader: detected.screenReader,
-    reducedMotion: detected.reducedMotion,
+    reducedMotion: detected.reducedMotion || persistedReducedMotion,
   };
 }
 

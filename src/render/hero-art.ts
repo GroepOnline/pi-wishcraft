@@ -23,7 +23,7 @@ function center(line: string, width: number): string {
 }
 
 function asciiMark(width: number): string[] {
-  if (width < 14) {
+  if (width < 16) {
     return [
       "+----+",
       "| || |",
@@ -32,11 +32,11 @@ function asciiMark(width: number): string[] {
     ];
   }
   return [
-    "  +------------+  ",
-    "  |  |      |  |  ",
-    "     |      |     ",
-    "     |      |     ",
-    "  +--+      +--+  ",
+    "+------------+",
+    "|  |      |  |",
+    "   |      |   ",
+    "   |      |   ",
+    "+--+      +--+",
   ];
 }
 
@@ -83,11 +83,8 @@ function piMark(glyphs: GlyphSet, width = 20): string[] {
 
 function beacon(glyphs: GlyphSet, width: number): string[] {
   const mark = piMark(glyphs, width);
-  if (glyphs.alphabet === "ascii") {
-    return ["", ...mark, "", "  ----------  "];
-  }
   const ruleWidth = Math.max(10, Math.min(18, Math.floor(width * 0.42)));
-  const rule = "┄".repeat(ruleWidth);
+  const rule = (glyphs.alphabet === "ascii" ? "-" : "┄").repeat(ruleWidth);
   return ["", ...mark, "", rule];
 }
 

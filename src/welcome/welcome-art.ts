@@ -104,8 +104,7 @@ export function renderWelcomeArt(
     const color = colorEnabled();
     const phase = color && opts.animate ? Math.floor(motionNow / 160) : 3;
     return Array.from({ length: METEOR_HEIGHT }, (_, row) => {
-      let line = meteorRow(width, row, phase, METEOR_HEIGHT);
-      if (opts.ascii) line = line.replace(/✦/g, "*").replace(/✧/g, ".").replace(/·/g, ".").replace(/╱/g, "/");
+      const line = meteorRow(width, row, phase, METEOR_HEIGHT, opts.ascii);
       return color ? rowColor(line, row, meteorGradient) : line;
     });
   }

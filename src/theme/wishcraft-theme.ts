@@ -1,6 +1,7 @@
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import type { ColorValue, TokenRole, WishcraftTokens } from "../config/types.ts";
 import { ansiForColorValue, colorEnabled } from "./colors.ts";
+import { rainbow } from "./theme.ts";
 import { THEME_COLOR_NAMES } from "../config/primitives.ts";
 
 const ROLE_MAP: Partial<Record<ThemeColor, TokenRole>> = {
@@ -23,7 +24,8 @@ function paintColorValue(host: Theme, color: ThemeColor, value: ColorValue, text
   if (isThemeColor(value)) {
     return host.fg(value, text);
   }
-  if (!colorEnabled() || value === "rainbow") return host.fg(color, text);
+  if (!colorEnabled()) return host.fg(color, text);
+  if (value === "rainbow") return rainbow(text);
   const code = ansiForColorValue(value);
   return code ? `${code}${text}\x1b[39m` : host.fg(color, text);
 }

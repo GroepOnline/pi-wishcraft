@@ -16,9 +16,10 @@ export function rightRail(
   theme: Theme,
   width: number,
   route: DeckRoute,
+  rule?: string,
 ): string[] {
   const fit = (text: string) => truncateToWidth(text, width, "…", true);
-  const lines: string[] = [sectionRule(theme, tr("deck.rail.activity", "Activity"), width)];
+  const lines: string[] = [sectionRule(theme, tr("deck.rail.activity", "Activity"), width, rule)];
 
   // Lead with what is happening *now* instead of an undifferentiated list.
   const [latest, ...recent] = snapshot.recentActivity;
@@ -61,7 +62,7 @@ export function rightRail(
   }
   if (alerts.length > 0) {
     lines.push("");
-    lines.push(sectionRule(theme, tr("deck.rail.alerts", "Attention"), width));
+    lines.push(sectionRule(theme, tr("deck.rail.alerts", "Attention"), width, rule));
     for (const alert of alerts) {
       lines.push(theme.fg("warning", fit(`! ${alert}`)));
     }
@@ -70,7 +71,7 @@ export function rightRail(
   lines.push("");
   const healthy = Math.max(0, snapshot.skillsTotal - snapshot.skillsFlagged);
   lines.push(
-    sectionRule(theme, tr("deck.rail.skills", "Skills"), width),
+    sectionRule(theme, tr("deck.rail.skills", "Skills"), width, rule),
   );
   lines.push(
     fit(
@@ -93,7 +94,7 @@ export function rightRail(
   }
 
   lines.push("");
-  lines.push(sectionRule(theme, tr("deck.rail.guardrails", "Guardrails"), width));
+  lines.push(sectionRule(theme, tr("deck.rail.guardrails", "Guardrails"), width, rule));
   lines.push(
     fit(
       `${theme.fg("muted", tr("deck.rail.policy", "policy"))} ${
@@ -111,7 +112,7 @@ export function rightRail(
     lines.push("");
     // The block is titled for what it holds: `CONTEXT` belongs to the context
     // window on Home and Usage, not to an idea-status or ports hint.
-    lines.push(sectionRule(theme, routeContextTitle(route), width));
+    lines.push(sectionRule(theme, routeContextTitle(route), width, rule));
     lines.push(...context.map(fit));
   }
   return lines;

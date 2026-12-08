@@ -38,12 +38,15 @@ export function edgeLine(
   close: string,
   aurora?: EdgeAurora,
   horizontal = "─",
+  junctions?: ReadonlyMap<number, string>,
 ): string {
   const drawn = Math.max(0, Math.min(inner, Math.round(inner * clamp01(entrance))));
   const pad = inner - drawn;
   const leftPad = Math.floor(pad / 2);
   const cells: EdgeCell[] = Array.from({ length: inner }, () => ({ glyph: " ", tone: "border" }));
-  for (let i = 0; i < drawn; i++) cells[leftPad + i] = { glyph: horizontal, tone: "border" };
+  for (let i = leftPad; i < leftPad + drawn; i++) {
+    cells[i] = { glyph: junctions?.get(i) ?? horizontal, tone: "border" };
+  }
   if (sweep < 1 && drawn > 0) {
     const segment = Math.min(SWEEP_SEGMENT, Math.max(2, Math.round(inner * 0.08)));
     const pos = Math.round((inner - segment) * clamp01(sweep));
