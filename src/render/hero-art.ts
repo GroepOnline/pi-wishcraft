@@ -36,20 +36,20 @@ function piMark(glyphs: GlyphSet): string[] {
   // Sub-cell pi monogram: the braille matrix gives the beam, stems and foot
   // serif continuous edges instead of the jagged one-cell box glyph.
   const canvas = createBrailleCanvas(12, 5);
-  canvas.segment(2, 2, 19, 2);
-  canvas.segment(3, 3, 18, 3);
+  canvas.segment({ x0: 2, y0: 2, x1: 19, y1: 2 });
+  canvas.segment({ x0: 3, y0: 3, x1: 18, y1: 3 });
   canvas.dot(1, 3);
   canvas.dot(20, 2);
   canvas.dot(20, 1);
-  canvas.segment(6, 4, 5, 16);
-  canvas.segment(7, 4, 6, 16);
-  canvas.segment(3, 17, 8, 17);
+  canvas.segment({ x0: 6, y0: 4, x1: 5, y1: 16 });
+  canvas.segment({ x0: 7, y0: 4, x1: 6, y1: 16 });
+  canvas.segment({ x0: 3, y0: 17, x1: 8, y1: 17 });
   canvas.dot(3, 16);
   canvas.dot(8, 16);
-  canvas.segment(15, 4, 16, 15);
-  canvas.segment(16, 4, 17, 15);
-  canvas.segment(16, 16, 19, 18);
-  canvas.segment(15, 16, 18, 18);
+  canvas.segment({ x0: 15, y0: 4, x1: 16, y1: 15 });
+  canvas.segment({ x0: 16, y0: 4, x1: 17, y1: 15 });
+  canvas.segment({ x0: 16, y0: 16, x1: 19, y1: 18 });
+  canvas.segment({ x0: 15, y0: 16, x1: 18, y1: 18 });
   return canvas.lines();
 }
 
