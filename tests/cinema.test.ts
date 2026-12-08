@@ -203,7 +203,7 @@ test("locateBeat recovers when the ring evicts the anchored beat", () => {
     !buffer.beats.some((entry) => entry.at === 1_000),
     "the anchor really fell off the ring",
   );
-  const recovered = locateBeat(buffer, 0, 1_000);
+  const recovered = locateBeat(buffer, 2, 1_000);
   assert.equal(
     buffer.beats[recovered]?.at,
     buffer.beats[0]?.at,

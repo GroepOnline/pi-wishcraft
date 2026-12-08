@@ -269,7 +269,7 @@ const CINEMA_BEATS = [
   { at: 5900, kind: "motion", label: "compacting", intensity: 0.75 },
 ];
 
-function cinemaFrame(t, theme, durationMs) {
+function cinemaFrame(t, theme, durationMs, deckWidth = DECK_WIDTH) {
   // Map the reel's whole runtime onto the ten beats, so the last frame reaches
   // the live edge instead of stopping mid-tape at a shorter 620ms stride.
   const index = Math.min(
@@ -285,7 +285,7 @@ function cinemaFrame(t, theme, durationMs) {
     cinemaAnchorAt: beats[index].at,
   };
   const live = { ...snapshot, cinema: { beats, turnBase: 0 } };
-  return renderDeckFrame(theme, DECK_WIDTH, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
+  return renderDeckFrame(theme, deckWidth, live, state, DEFAULT_SHORTCUTS, null, t).join("\n");
 }
 
 /** Hearth reel: the same route with a throughput sweep, so the fire answers. */
@@ -362,7 +362,7 @@ function buildReels({ fps, seconds, baseName, width = DECK_WIDTH }) {
   const hearth = [];
   for (let i = 0; i < count; i++) hearth.push(ansiToHtml(hearthFrame(i * step, theme, deckWidth)));
   const cinema = [];
-  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000)));
+  for (let i = 0; i < count; i++) cinema.push(ansiToHtml(cinemaFrame(i * step, theme, seconds * 1000, deckWidth)));
   const routes = DECK_ROUTES.map((route) => ({ route, html: ansiToHtml(routeStill(route, theme, deckWidth)) }));
   return {
     fps,

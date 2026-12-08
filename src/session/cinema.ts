@@ -166,7 +166,7 @@ export function locateBeat(
   // The anchored beat was evicted: hold the nearest later beat rather than
   // jumping the playhead to an unrelated position.
   const under = beatUnder(buffer, at);
-  return under ? beats.indexOf(under) : fallback;
+  return under ? beats.indexOf(under) : 0;
 }
 
 /** The beat under a playhead: the last beat at or before `at`, or null. */

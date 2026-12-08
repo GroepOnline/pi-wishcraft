@@ -55,7 +55,7 @@ The Deck has exactly the fourteen routes in `DECK_ROUTES`
 | **`Usage`** | `u` | `/usage` | Context pressure plus in / out / cache / cost for the session. |
 | **`Appearance`** | `a` | `/appearance` | Structural bases with a live Signal preview before applying. |
 | **`Motion`** | `m` | `/motion` | Motion gallery, event assignment, composer, live strip. |
-| **`Cinema`** | `v` | `/cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
+| **`Cinema`** | `v` | `/wishcraft cinema` | Braille replay of the session's recorded beats; `↑↓` scrubs, `t` returns to the live edge. |
 | **`Shortcuts`** | `c` | `/shortcuts` | Every powerline binding plus the operator keys. |
 | **`Diagnostics`** | `d` | `/diagnostics` | Config provenance: which settings win, conflicts, unknown keys. |
 

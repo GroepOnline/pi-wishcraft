@@ -31,7 +31,9 @@ export function settleSignal(rt: RuntimeState): void {
   stopSignal(rt.signal, rt.motionScheduler, rt.motionPolicy);
   // The reel records rest as well as work: the gap after a turn is part of the
   // film, and off-screen settling is exactly the boundary an operator scrubs to.
-  rt.cinema = recordMotionBeat(rt.cinema, "idle", undefined, Date.now());
+  if (rt.cinema.beats.length > 0) {
+    rt.cinema = recordMotionBeat(rt.cinema, "idle", undefined, Date.now());
+  }
   rt.railDirty = true;
   rt.tuiRef?.requestRender();
 }
