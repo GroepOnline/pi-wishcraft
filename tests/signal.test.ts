@@ -202,17 +202,16 @@ test("Signal activity uses structural motion and ASCII fallback", () => {
   const rail = stripAnsi(renderActivity(signal, spec, false));
   assert.doesNotMatch(rail, /\n/);
   assert.match(rail, /streaming/);
-  assert.match(rail, /[◇◈◆]/);
+  assert.doesNotMatch(rail, /[◇◈◆]/);
+  assert.match(rail, /^streaming\s+[━─]+╸[·─]*$/, "enterprise default is label first, then a quiet directional beam");
 
   // ASCII is a real one-cell directional comet. Its trail remains behind
   // the head even when the configured motion uses a non-ASCII frame.
-  // Eased sweeps (ember-relay pulses) decelerate near the rail edge, so the
-  // trail may be any depth glyph — what matters is direction: behind the head.
   const asciiRail = stripAnsi(renderActivity(signal, spec, true));
-  assert.match(asciiRail, /o/);
+  assert.match(asciiRail, />/);
   assert.match(asciiRail, /streaming/);
-  const headIndex = asciiRail.indexOf("o");
-  const trailIndex = asciiRail.search(/[=>]/);
+  const headIndex = asciiRail.indexOf(">");
+  const trailIndex = asciiRail.search(/[=-]/);
   assert.notEqual(headIndex, -1, "ASCII head must be present");
   assert.notEqual(trailIndex, -1, "ASCII trail must be present");
   assert.ok(headIndex > trailIndex, "ASCII trail must trail the head");
@@ -292,10 +291,10 @@ test("compact motion moves two heads inward without changing rail width", () => 
   assert.equal(activityRail(signal, false, 120), "─▎━━━━━━━━▎─");
 });
 
-test("idle breathes from the ambient tick, not the wall clock", () => {
+test("idle breathes from the ambient tick in expressive layouts, not the wall clock", () => {
   const signal = createSignalRuntime(0);
   signal.idleAnimated = true;
-  const spec = getStructuralPreset("lanternwake").signal;
+  const spec = getStructuralPreset("threadbound").signal;
   const originalNow = Date.now;
   try {
     Date.now = () => 1;
@@ -505,8 +504,8 @@ function stripAnsi(text: string): string {
   return text.replace(/\x1b\[[0-9;]*m/g, "");
 }
 
-test("rail wake trails the head on both ping-pong legs", () => {
-  const spec = getStructuralPreset("lanternwake").signal;
+test("legacy expressive rail wake trails the head on both ping-pong legs", () => {
+  const spec: SignalSpec = { layout: "fluid", separators: { left: "╾", right: "╼" }, caps: {}, animation: "braille-wave" };
   const signal = createSignalRuntime(0);
   signal.event = "streaming";
   signal.motionId = "braille-wave"; // frames-kind signal motion

@@ -23,11 +23,11 @@ export function homeLines(
   const on = tr("common.on", "on");
   const off = tr("common.off", "off");
   const body = [
-    sectionRule(theme, tr("deck.home.nextIntent", "NEXT INTENT"), width),
+    sectionRule(theme, tr("deck.home.nextIntent", "Next intent"), width),
     theme.fg("text", truncateToWidth(snapshot.nextIntent ?? tr("deck.home.noIntent", "No queued intent"), width, "…", true)),
     theme.fg("dim", `${snapshot.ideaCount} ${tr("deck.home.workload", "ideas")} · ${snapshot.queueCount} ${tr("deck.keys.queue", "queue")}`),
     "",
-    sectionRule(theme, tr("deck.home.currentSession", "CURRENT SESSION"), width),
+    sectionRule(theme, tr("deck.home.currentSession", "Current session"), width),
     field(theme, tr("deck.home.context", "context"), `${usage} ${theme.fg("dim", `${formatK(snapshot.contextTokens)} / ${formatK(snapshot.contextWindow)}`)}`, width),
     field(theme, tr("deck.home.base", "base"), `${appearanceDisplayName(snapshot.appearanceBase)} ${theme.fg("dim", "·")} ${snapshot.signalMotion} ${theme.fg("dim", "·")} ${snapshot.motionLevel}`, width),
     field(
@@ -55,7 +55,7 @@ export function homeLines(
     );
   }
   body.push(
-    sectionRule(theme, tr("deck.home.quickKeys", "QUICK KEYS"), width),
+    sectionRule(theme, tr("deck.home.quickKeys", "Quick keys"), width),
     field(theme, "w", tr("deck.home.studio", "Open Skill Studio"), width),
     field(theme, ",", tr("deck.home.settings", "Change settings"), width),
     field(theme, shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea in editor"), width),

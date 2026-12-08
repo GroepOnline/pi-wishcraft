@@ -50,7 +50,7 @@ export function field(
   return truncateToWidth(`${head}${value}`, width, "…", true);
 }
 
-/** Uppercase section label with a hairline that fills the column. */
+/** Sentence-case section label with a hairline that fills the column. */
 export function sectionRule(theme: Theme, label: string, width: number): string {
   const head = theme.fg("accent", theme.bold(label));
   const used = visibleWidth(label) + 1;
@@ -82,16 +82,17 @@ export function headerLine(
   // Live state gets a breathing marker: a filled dot on the inhale, a hollow
   // one on the exhale. Two glyphs are enough to read as alive at 20 FPS.
   const activityDot = idle ? "" : breathe > 0.5 ? "● " : "◌ ";
+  const includeBranch = inner >= 76;
   const parts = [
-    theme.fg("accent", theme.bold(`◈ ${snapshot.modelLabel}`)),
-    theme.fg("muted", snapshot.branchLabel),
+    theme.fg("accent", theme.bold(snapshot.modelLabel)),
+    ...(includeBranch ? [theme.fg("muted", snapshot.branchLabel)] : []),
     `${theme.fg("muted", tr("deck.header.context", "context"))} ${theme.fg(
       contextColor(snapshot.contextPercent),
       `${snapshot.contextPercent}%`,
     )}`,
     theme.fg(
       idle ? "muted" : "accent",
-      idle ? snapshot.signalActivity : `${activityDot}${theme.bold(snapshot.signalActivity.toUpperCase())}`,
+      idle ? snapshot.signalActivity : `${activityDot}${theme.bold(snapshot.signalActivity)}`,
     ),
   ].join(` ${dot} `);
   return ` ${padCol(parts, Math.max(0, inner - 2))} `;

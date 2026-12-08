@@ -36,14 +36,14 @@ export function skillsWorkbenchLines(
   const selected = rows[cursor];
   if (state.skillCreate) {
     return [
-      "NEW SKILL",
+      "New skill",
       `Name: ${state.skillCreateName}_`,
       "Writes ~/.pi/agent/skills/<name>/SKILL.md from the standard template.",
       "type a name · enter create · esc cancel",
     ];
   }
   const lines = [
-    `WORKBENCH · ${snapshot.skillsTotal} skills · ${snapshot.skillsWarnings} ${
+    `Workbench · ${snapshot.skillsTotal} skills · ${snapshot.skillsWarnings} ${
       snapshot.skillsWarnings === 1 ? "warning" : "warnings"
     }`,
     "↑↓ select · enter insert · n new skill",

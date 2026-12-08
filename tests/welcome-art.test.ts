@@ -10,9 +10,9 @@ import {
 
 const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
-test("WELCOME_ART_THEMES lists the available scenes and defaults to lantern", () => {
+test("WELCOME_ART_THEMES lists the available scenes and defaults to the restrained pi monogram", () => {
   assert.deepEqual([...WELCOME_ART_THEMES], ["lantern", "normal", "meteor"]);
-  assert.equal(DEFAULT_WELCOME_ART, "lantern");
+  assert.equal(DEFAULT_WELCOME_ART, "normal");
 });
 
 test("normalizeWelcomeArt keeps known themes and falls back for anything else", () => {

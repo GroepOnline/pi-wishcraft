@@ -30,7 +30,7 @@ test("fat-band motion paints a one-row topographic rail", () => {
   signal.activity = "streaming";
   signal.active = true;
   signal.tick = 3;
-  const spec = getStructuralPreset("lanternwake").signal;
+  const spec = getStructuralPreset("threadbound").signal;
   const rail = renderActivity(signal, spec, false, 80).replace(/\x1b\[[0-9;]*m/g, "");
   assert.doesNotMatch(rail, /\n/);
   assert.match(rail, /[▁▂▃▄▅▆▇█]/);

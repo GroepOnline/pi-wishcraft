@@ -171,7 +171,7 @@ function composerLines(
   const frameTick = Math.floor(tick / draft.intervalMs);
   const field = COMPOSER_FIELDS[state.composerField] ?? "intervalMs";
   const lines = [
-    `COMPOSER · ${draft.name}`,
+    `Composer · ${draft.name}`,
     composerPreview(draft, frameTick, Math.min(28, width - 2)),
     `Assign to ${draft.assignEvent}`,
     "←→ nudge · ↑↓ field · enter apply · esc back",
@@ -299,7 +299,7 @@ export function guardrailLines(snapshot: DeckSessionSnapshot, theme?: Theme): st
     tr("deck.guard.policy", "Policy: {state} ({n} rules)", {
       state: tr(
         snapshot.policyEnabled ? "common.on" : "common.off",
-        snapshot.policyEnabled ? "ENABLED" : "OFF",
+        snapshot.policyEnabled ? "Enabled" : "Off",
       ),
       n: snapshot.policyRuleCount,
     }),

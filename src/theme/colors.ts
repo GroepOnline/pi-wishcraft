@@ -73,6 +73,34 @@ export function getFgAnsiCode(color: ColorName): string {
   return ansiCodeCache.get(color as string) ?? "";
 }
 
+/** Resolve a token color without requiring the Pi theme object. Hex values are
+ * exact; named semantic colors use the closest terminal tone as a fallback. */
+export function ansiForColorValue(value: string): string {
+  if (!colorEnabled()) return "";
+  if (value.startsWith("#")) {
+    try {
+      const [r, g, b] = hexToRgb(value);
+      return ansi.getFgAnsi(r, g, b);
+    } catch {
+      return "";
+    }
+  }
+  const existing = ansiCodeCache.get(value);
+  if (existing) return existing;
+  const fallback: Record<string, number> = {
+    text: 252,
+    muted: 245,
+    dim: 240,
+    accent: 215,
+    success: 2,
+    warning: 3,
+    error: 1,
+    rainbow: 215,
+  };
+  const code = fallback[value];
+  return code === undefined ? "" : ansi.getFgAnsi256(code);
+}
+
 /** Approximate RGB for a 256-color palette code (greyscale + cube). */
 function ansi256ToRgb(code: number): [number, number, number] {
   if (code >= 232) {

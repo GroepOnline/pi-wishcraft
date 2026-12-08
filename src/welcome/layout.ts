@@ -17,20 +17,14 @@ export function centerText(text: string, width: number): string {
 
 export function getBoxLayout(termWidth: number) {
   const minLayoutWidth = 44;
-  
-  if (termWidth < minLayoutWidth) {
-    return null;
-  }
-  
-  const minWidth = 76;
-  const maxWidth = 96;
-  const boxWidth = Math.min(
-    termWidth,
-    Math.max(minWidth, Math.min(termWidth - 2, maxWidth))
-  );
-  
-  const leftCol = 26;
-  const rightCol = Math.max(1, boxWidth - leftCol - 3);
-  
-  return { boxWidth, leftCol, rightCol };
+  if (!Number.isFinite(termWidth) || termWidth < minLayoutWidth) return null;
+
+  // Enterprise width discipline: never outgrow the terminal or the design's
+  // measure. Narrow terminals become one legible column instead of protecting
+  // decorative art while labels truncate.
+  const boxWidth = Math.max(minLayoutWidth, Math.min(Math.floor(termWidth), 96));
+  const twoColumn = boxWidth >= 76;
+  const leftCol = twoColumn ? 24 : 0;
+  const rightCol = Math.max(1, boxWidth - leftCol - (twoColumn ? 3 : 2));
+  return { boxWidth, leftCol, rightCol, twoColumn };
 }

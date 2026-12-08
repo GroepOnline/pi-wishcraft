@@ -76,6 +76,8 @@ export function getResponsiveLayout(
       rt.layoutParts.options.signal,
       rt.layoutParts.options.ascii,
       width,
+      now,
+      rt.layoutParts.options.motionTokens,
     );
     rt.lastLayoutResult = composeStatusLine(
       rt.layoutParts.parts,
@@ -118,12 +120,13 @@ export function getResponsiveLayout(
     ascii: prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
     layout: config.layout,
     disabledSegments: config.disabledSegments,
+    motionTokens: appearance.tokens,
   };
   const parts = buildStatusLineParts(segmentCtx, presetDef, options);
   rt.layoutParts = { parts, options };
   rt.lastLayoutResult = composeStatusLine(
     parts,
-    renderActivity(rt.signal, options.signal, options.ascii, width),
+    renderActivity(rt.signal, options.signal, options.ascii, width, now, options.motionTokens),
     width,
     options,
   );

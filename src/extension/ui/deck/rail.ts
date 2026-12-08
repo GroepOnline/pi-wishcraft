@@ -18,12 +18,12 @@ export function rightRail(
   route: DeckRoute,
 ): string[] {
   const fit = (text: string) => truncateToWidth(text, width, "…", true);
-  const lines: string[] = [sectionRule(theme, tr("deck.rail.activity", "ACTIVITY"), width)];
+  const lines: string[] = [sectionRule(theme, tr("deck.rail.activity", "Activity"), width)];
 
   // Lead with what is happening *now* instead of an undifferentiated list.
   const [latest, ...recent] = snapshot.recentActivity;
   if (latest) {
-    lines.push(fit(theme.fg("text", `◆ ${latest}`)));
+    lines.push(fit(theme.fg("text", `${latest}`)));
     for (const item of recent.slice(0, 2)) lines.push(theme.fg("dim", fit(`· ${item}`)));
   } else {
     lines.push(theme.fg("muted", tr("deck.rail.noActivity", "No recent activity")));
@@ -61,7 +61,7 @@ export function rightRail(
   }
   if (alerts.length > 0) {
     lines.push("");
-    lines.push(sectionRule(theme, tr("deck.rail.alerts", "ATTENTION"), width));
+    lines.push(sectionRule(theme, tr("deck.rail.alerts", "Attention"), width));
     for (const alert of alerts) {
       lines.push(theme.fg("warning", fit(`! ${alert}`)));
     }
@@ -70,7 +70,7 @@ export function rightRail(
   lines.push("");
   const healthy = Math.max(0, snapshot.skillsTotal - snapshot.skillsFlagged);
   lines.push(
-    sectionRule(theme, tr("deck.rail.skills", "SKILLS"), width),
+    sectionRule(theme, tr("deck.rail.skills", "Skills"), width),
   );
   lines.push(
     fit(
@@ -93,7 +93,7 @@ export function rightRail(
   }
 
   lines.push("");
-  lines.push(sectionRule(theme, tr("deck.rail.guardrails", "GUARDRAILS"), width));
+  lines.push(sectionRule(theme, tr("deck.rail.guardrails", "Guardrails"), width));
   lines.push(
     fit(
       `${theme.fg("muted", tr("deck.rail.policy", "policy"))} ${
@@ -120,11 +120,11 @@ export function rightRail(
 function routeContextTitle(route: DeckRoute): string {
   switch (route) {
     case "ideas":
-      return tr("deck.rail.ideas", "IDEAS");
+      return tr("deck.rail.ideas", "Ideas");
     case "ports":
-      return tr("deck.rail.ports", "PORTS");
+      return tr("deck.rail.ports", "Ports");
     default:
-      return tr("deck.rail.context", "CONTEXT");
+      return tr("deck.rail.context", "Context");
   }
 }
 
