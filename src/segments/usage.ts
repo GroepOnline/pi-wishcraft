@@ -131,11 +131,12 @@ export const contextPctSegment: StatusLineSegment = {
     // Append a compact 8-cell fill bar so usage is scannable at a glance.
     // Filled cells use the semantic color, empty cells use the muted separator.
     // No bar for unknown ("?") — nothing real to fill.
-    const bar = hasKnown
-      ? contextFillBar(contextPercent, (s) => color(ctx, s, ""))
+    const meter = ctx.options.context?.meter ?? (ctx.accessibility?.ascii === true ? "ascii" : "bar");
+    const bar = hasKnown && meter !== "text"
+      ? contextFillBar(contextPercent, (s) => color(ctx, s, ""), meter)
       : "";
     content =
-      percentOnly || !hasKnown ? baseContent : `${baseContent} ${bar}`;
+      percentOnly || !hasKnown || meter === "text" ? baseContent : `${baseContent} ${bar}`;
 
     return { content, visible: true };
   },
@@ -149,6 +150,7 @@ export const contextPctSegment: StatusLineSegment = {
 function contextFillBar(
   percent: number,
   colorFn: (semantic: "context" | "contextWarn" | "contextError") => string,
+  meter: "bar" | "ascii" = "bar",
 ): string {
   let semantic: "context" | "contextWarn" | "contextError";
   if (percent > 90) {
@@ -158,7 +160,7 @@ function contextFillBar(
   } else {
     semantic = "context";
   }
-  return fillBar(percent, semantic, colorFn);
+  return fillBar(percent, semantic, colorFn, meter);
 }
 
 /**
@@ -170,6 +172,7 @@ function fillBar(
   percent: number,
   semantic: "context" | "contextWarn" | "contextError",
   colorFn: (semantic: "context" | "contextWarn" | "contextError") => string,
+  meter: "bar" | "ascii" = "bar",
 ): string {
   const CELLS = 8;
   // Clamp to the bar's cell count: percentages above 100 must not grow the
@@ -180,8 +183,10 @@ function fillBar(
   const filledColor = colorFn(semantic);
   const emptyColor = colorFn("context");
   const reset = colorEnabled() ? ansi.reset : "";
-  const filledRun = filled > 0 ? `${filledColor}${"▓".repeat(filled)}${reset}` : "";
-  const emptyRun = filled < CELLS ? `${emptyColor}${"░".repeat(CELLS - filled)}${reset}` : "";
+  const filledGlyph = meter === "ascii" ? "#" : "▓";
+  const emptyGlyph = meter === "ascii" ? "-" : "░";
+  const filledRun = filled > 0 ? `${filledColor}${filledGlyph.repeat(filled)}${reset}` : "";
+  const emptyRun = filled < CELLS ? `${emptyColor}${emptyGlyph.repeat(CELLS - filled)}${reset}` : "";
   return `${filledRun}${emptyRun}`;
 }
 

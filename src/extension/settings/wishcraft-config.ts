@@ -97,7 +97,9 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
             body.push(...picker.render(inner));
             const audition = appearanceAudition(snapshot.powerline, row.item.id, picker.getSelectedItem()?.value ?? "", { sceneIndex: scene, policy: rt.motionPolicy, theme, width: inner, currentValue: String(readConfigPath(snapshot.settings, row.item.path) ?? row.item.defaultValue ?? "") });
             body.push(...audition);
-            hint = audition.length ? tr("config.audition.keys", "Tab scene · ↑↓ choose · enter save · esc cancel") : tr("config.choose", "↑↓ choose · enter save · esc cancel");
+            hint = audition.length && (row.item.id.startsWith("appearance.") || row.item.id === "signal.indicator")
+              ? tr("config.audition.keys", "Tab scene · ↑↓ choose · enter save · esc cancel")
+              : tr("config.choose", "↑↓ choose · enter save · esc cancel");
           } else {
             body.push(buffer + "▏");
             if (row.item.id.startsWith("appearance.")) {
@@ -135,7 +137,7 @@ export async function showWishcraftConfig(rt: RuntimeState, ctx: ExtensionContex
       handleInput(data) {
         const row = rows[cursor];
         if (data === "\x03") return done(null);
-        if (picker && matchesKey(data, "tab") && row?.item.id.startsWith("appearance.")) scene++;
+        if (picker && matchesKey(data, "tab") && (row?.item.id.startsWith("appearance.") || row?.item.id === "signal.indicator")) scene++;
         else if (picker) picker.handleInput(data);
         else if (mode === "search") {
           if (matchesKey(data, "escape")) { query = ""; filter(row?.item.path); mode = "browse"; }

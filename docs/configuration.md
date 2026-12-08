@@ -213,9 +213,12 @@ The indicator is intentionally separate from the structural appearance motion: i
 | `ascii` | portable `[=]`, `[-]`, `[.]` frames | SSH, basic terminals, and logs |
 | `lantern` | rising block ramp (▁→█) | the signature look, ambient sessions |
 | `braille` | classic braille spinner | compact terminals and log capture |
+| `scanner` | one cell fills from the left and drains again | a fill level that still fits one column |
+| `comet` | a corner block that visits all four corners of one cell | one-cell motion with no glyph noise |
+| `aurora` | a level that swells in place and settles | calm sessions and long tool runs |
 | `motion` | frames from the Motion Catalog (the motion assigned to `thinking`) at that definition's own `generator.intervalMs` | matching the working spinner to the rest of the motion language |
 
- Configure it under `wishcraft.workingIndicatorStyle`; supported values are `dots` (default), `pulse`, `bar`, `ascii`, `lantern`, `braille`, and `motion`. The list in the settings UI is derived from `workingIndicatorStyles()`, so it cannot drift from what the renderer accepts. Motion accessibility settings still apply: reduced/off motion uses a static frame, functional motion alternates two frames, and ASCII glyph mode forces the ASCII set — `motion` falls back to `lantern` when its motion id is unknown.
+ Configure it under `wishcraft.workingIndicatorStyle`; supported values are `dots` (default), `pulse`, `bar`, `ascii`, `lantern`, `braille`, `orbit` (one cell), `scanner` (cell that fills), `comet` (one corner-lit cell), `aurora` (level that swells), `still` (no movement), `weave` (two braille blocks trading light in truecolor), and `motion`. Weave uses the same `motionHot`/`motionTrail` colors as Lanternwake's rail and holds a still frame in ASCII, without color, or below full motion. Open the Deck, press `,` for settings, then search for **Pi working spinner** to compare styles. This is separate from the footer's **Activity indicator**. The list in the settings UI is derived from `workingIndicatorStyles()`, so it cannot drift from what the renderer accepts. Motion accessibility settings still apply: reduced/off motion uses a static frame, functional motion alternates two frames, and ASCII glyph mode forces the ASCII set — `motion` falls back to `lantern` when its motion id is unknown.
 
 ```json
 {
@@ -258,6 +261,8 @@ Quick personality guide:
 - `crucible`: high-contrast heat and decisive transitions; incident/debug mode.
 
 Until `appearance` is set, Signal keeps the layout preset colors. If `preset` itself is a structural name and `appearance` is empty, that name is treated as the base.
+
+`powerline.appearance.footerFocus` controls how much of the top footer row the right lane can use when both lanes have content. Choose `balanced` (45%, the default), `workspace` (33%), or `telemetry` (65%). The right lane can use the full row when it is the only lane with content. Change it live in Settings → Status bar → Footer focus.
 
 Settings from early visual previews can still use `powerline.visual` and `powerline.motionEnabled`. Wishcraft reads those as `powerline.appearance` and `powerline.motionLevel` when the current keys are absent. The old boolean maps to `full` or `off`. `wishcraft.welcome.motion` maps to `wishcraft.welcome.animateLantern` under the same precedence. Migration happens in memory.
 

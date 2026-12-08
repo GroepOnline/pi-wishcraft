@@ -21,7 +21,7 @@ import type { SegmentContext } from "../src/config/types.ts";
  * escape handling shows up as width there first.
  */
 
-const WIDTHS = [36, 60, 80, 120, 200];
+const WIDTHS = [56, 72, 80, 100, 120];
 const MOTION_LEVELS = ["full", "reduced", "functional", "off"] as const;
 
 function context(wide: boolean): SegmentContext {

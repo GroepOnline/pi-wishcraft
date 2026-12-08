@@ -31,7 +31,7 @@ export function shortcutLines(shortcuts: PowerlineShortcuts, theme: Theme, width
   body.push("");
   body.push(sectionRule(theme, tr("deck.keys.operator", "Operator"), width, rule));
   const operator: Array<[string, string]> = [
-    [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea")],
+    [shortcuts.ideaCapture ?? "#", tr("deck.home.keyIdea", "idea in editor")],
     ["!", tr("deck.home.keyBash", "bash command")],
     ["g h · g s · g i · g f", tr("deck.keys.jumps", "jump to Home · Signal · Ideas · Hearth")],
     ["/ · ? · esc", tr("deck.keys.deck", "search · help · close")],

@@ -314,6 +314,7 @@ export function buildSegmentContext(
     customItemsById,
     effectiveCustomItems,
     options: segmentOptions,
+    accessibility: config.accessibility,
     segmentLabels: new Map(Object.entries(config.segmentLabels)),
     tokenBudget:
       options.includeTokenBudget === false

@@ -21,6 +21,10 @@ import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
 import { deckColumns } from "../src/extension/ui/deck/frame.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { config, setConfig } from "../src/extension/core/state.ts";
+import { SIGNAL_INDICATORS } from "../src/config/indicator-values.ts";
+import { workingIndicatorStyles } from "../src/working-vibes/frames.ts";
+import { resolveNativeWorkingIndicator } from "../src/working-vibes/native-indicator.ts";
+import { DEFAULT_MOTION_POLICY } from "../src/motion/types.ts";
 
 // Complete semantic theme contract: every role the renderers may reference,
 // painted as truecolor so the proof shows the real palette rather than
@@ -60,7 +64,7 @@ const theme = {
 // A causal cinema: beats chain turn → stream → tool evidence → completion,
 // so the proof reads as cause and effect, not an equalizer.
 let cinema = createCinemaBuffer();
-const base = Date.UTC(2026, 0, 1, 9) - 90_000;
+const base = new Date(2026, 0, 1, 9, 0, 0).getTime() - 90_000;
 for (const [offset, kind, label, intensity] of [
   [0, "turn", "turn 1", 0.3],
   [8_000, "stream", "streaming burst", 0.55],
@@ -122,11 +126,58 @@ function signalLine(width, appearance = lanternwake, options = {}) {
   signal.tick = options.reducedMotion ? 0 : 8;
   signal.lastTickAt = 1200 - 8 * 62;
   signal.startedAt = 1200 - 8 * 62;
-  return renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
+  const context = options.contextMeter
+    ? {
+        ...segmentContext,
+        options: {
+          ...segmentContext.options,
+          context: { ...segmentContext.options?.context, format: "full", meter: options.contextMeter },
+        },
+      }
+    : segmentContext;
+  return renderStatusLineV2(context, PRESETS.minimal, signal, width, {
     separatorStyle: "slash", signal: appearance.signal,
     motionTokens: appearance.tokens,
     ascii: options.ascii ?? width < 72, now: 1200,
+    density: options.density,
+    width,
   }).topContent;
+}
+
+const fullMotionPolicy = { ...DEFAULT_MOTION_POLICY, level: "full", noColor: false, lowColor: false };
+
+console.log("\n# Activity indicator gallery — every choice the settings list offers");
+for (const indicator of SIGNAL_INDICATORS) {
+  console.log(`\n## indicator ${indicator}`);
+  for (const width of [56, 120]) {
+    const signal = createSignalRuntime(0);
+    signal.event = "streaming";
+    signal.motionId = lanternwake.signal.animation;
+    signal.activity = "streaming";
+    signal.active = true;
+    signal.tick = 4;
+    signal.lastTickAt = 1200 - 4 * 62;
+    signal.startedAt = 0;
+    console.log(renderStatusLineV2(segmentContext, PRESETS.minimal, signal, width, {
+      separatorStyle: "slash",
+      signal: { ...lanternwake.signal, indicator },
+      motionTokens: lanternwake.tokens,
+      ascii: false,
+      now: 1200,
+      width,
+    }).topContent);
+  }
+  if (workingIndicatorStyles().includes(indicator)) {
+    const spec = resolveNativeWorkingIndicator(indicator, fullMotionPolicy, lanternwake);
+    console.log(`spinner frames: ${spec.frames.length} at ${spec.intervalMs}ms · first ${spec.frames[0]}`);
+  }
+}
+
+console.log("\n# Working spinner gallery — the inline style list");
+for (const style of workingIndicatorStyles()) {
+  const spec = resolveNativeWorkingIndicator(style, fullMotionPolicy, lanternwake);
+  const reduced = resolveNativeWorkingIndicator(style, { ...fullMotionPolicy, reducedMotion: true }, lanternwake);
+  console.log(`${style.padEnd(8)} ${String(spec.frames.length).padStart(2)} frames · ${spec.intervalMs}ms · still ${reduced.frames.length} · ${spec.frames.slice(0, 4).join(" ")}`);
 }
 
 const data = {
@@ -158,6 +209,35 @@ for (const heroWidth of [20, 26, 52]) {
 console.log("\n## 52 cols hero art ascii fallback");
 console.log(composeHeroArt(52, true).lines.join("\n"));
 
+console.log("\n# Operator preset footer proof — adaptive context and priority zones");
+for (const width of WIDTH_PROOF_COLUMNS) {
+  const signal = createSignalRuntime(0);
+  signal.event = "streaming";
+  signal.motionId = lanternwake.signal.animation;
+  signal.activity = "streaming";
+  signal.active = true;
+  signal.tick = 8;
+  signal.lastTickAt = 1200 - 8 * 62;
+  signal.startedAt = 1200 - 8 * 62;
+  const context = {
+    ...segmentContext,
+    options: PRESETS.default.segmentOptions ?? {},
+    colors: PRESETS.default.colors ?? {},
+  };
+  for (const focus of ["balanced", "workspace", "telemetry"]) {
+    console.log(`\n## ${width} cols operator preset footer — ${focus}`);
+    console.log(renderStatusLineV2(context, PRESETS.default, signal, width, {
+      separatorStyle: PRESETS.default.separator,
+      signal: lanternwake.signal,
+      motionTokens: lanternwake.tokens,
+      ascii: width < 72,
+      now: 1200,
+      width,
+      focus,
+    }).topContent);
+  }
+}
+
 for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(`\n## ${width} cols welcome renderer`);
   console.log(renderWelcomeBox(data, width, " proof ").join("\n"));
@@ -178,6 +258,8 @@ const combinations = [
   ["ascii fallback", { accessibility: { ascii: true } }, { ascii: true }],
   ["reduced motion", { accessibility: { reducedMotion: true } }, { reducedMotion: true }],
   ["custom tokens", { tokens: { primary: "#ff5f87", secondary: "#5fd7ff", accent: "#ffd75f", motionHot: "#ff5f87", motionTrail: "#875faf" } }, {}],
+  ["compact footer density", {}, { density: "compact" }],
+  ["ascii context meter", {}, { ascii: true, contextMeter: "ascii" }],
 ];
 const originalConfig = { ...config, appearance: { ...config.appearance } };
 for (const [name, mix, renderOptions] of combinations) {

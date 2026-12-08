@@ -209,6 +209,6 @@ export function getIcons(): IconSet {
   return cachedIcons;
 }
 
-export function getSeparatorChars(): SeparatorChars {
-  return hasNerdFonts() ? NERD_SEPARATORS : ASCII_SEPARATORS;
+export function getSeparatorChars(forceAscii = false): SeparatorChars {
+  return forceAscii || !hasNerdFonts() ? ASCII_SEPARATORS : NERD_SEPARATORS;
 }

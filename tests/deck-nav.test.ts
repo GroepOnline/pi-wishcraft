@@ -267,7 +267,7 @@ test("a beat inserted before the cursor keeps the selected beat selected", () =>
 test("an empty cinema keeps ↑↓ in the center and follows the first live beats", () => {
   const h = makeHarness("cinema", DEFAULT_MOTION_POLICY, undefined, createCinemaBuffer());
   h.component.handleInput(DOWN);
-  assert.match(h.frame(), /ACTIVE ROUTE: CINEMA/i, "↓ does not fall through to route navigation");
+  assert.match(h.frame(), /Active route: Cinema/, "↓ does not fall through to route navigation");
   h.rt.cinema = recordBeat(h.rt.cinema, { at: 1_000, kind: "turn", label: "turn 1", intensity: 0.3 });
   h.rt.cinema = recordBeat(h.rt.cinema, { at: 2_000, kind: "tool", label: "tool read_file", intensity: 0.9 });
   assert.match(caption(h.frame()), /tool read_file/, "the unscrubbed playhead follows the live edge");

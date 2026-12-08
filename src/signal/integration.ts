@@ -4,7 +4,7 @@ import type { AppearanceMixConfig } from "../config/types.ts";
 import { config } from "../extension/core/state.ts";
 import type { RuntimeState } from "../extension/core/types.ts";
 import { recordMotionBeat } from "./cinema.ts";
-import { setSignalEvent, stopSignal } from "./controller.ts";
+import { setSignalEvent } from "./controller.ts";
 
 export function dispatchSignalEvent(
   rt: RuntimeState,
@@ -12,7 +12,9 @@ export function dispatchSignalEvent(
   event: MotionEvent,
   activity?: string,
 ): void {
-  rt.cinema = recordMotionBeat(rt.cinema, event, activity, Date.now());
+  if (event !== "idle" || rt.cinema.beats.length > 0) {
+    rt.cinema = recordMotionBeat(rt.cinema, event, activity, Date.now());
+  }
   const resolved = resolveAppearanceMix(
     effectiveAppearanceMix(appearance, config.preset),
   );
@@ -22,18 +24,14 @@ export function dispatchSignalEvent(
     settleMotionId: resolved.motion.idle,
     maxTicks: isFiniteEvent(event) ? 6 : undefined,
     settleOnDone: isTerminalEvent(event),
+    isIdleAnimated: resolved.signal.layout !== "operator" && (!config.indicator || config.indicator === "rail"),
   });
   rt.railDirty = true;
   rt.tuiRef?.requestRender();
 }
 
 export function settleSignal(rt: RuntimeState): void {
-  stopSignal(rt.signal, rt.motionScheduler, rt.motionPolicy);
-  // The reel records rest as well as work: the gap after a turn is part of the
-  // film, and off-screen settling is exactly the boundary an operator scrubs to.
-  rt.cinema = recordMotionBeat(rt.cinema, "idle", undefined, Date.now());
-  rt.railDirty = true;
-  rt.tuiRef?.requestRender();
+  dispatchSignalEvent(rt, config.appearance, "idle");
 }
 
 function isFiniteEvent(event: MotionEvent): boolean {

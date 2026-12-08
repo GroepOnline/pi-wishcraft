@@ -8,7 +8,7 @@ import {
   mergeSegmentsWithCustomItems,
   type PowerlineConfig,
 } from "../../config/powerline-config.ts";
-import type { AppearanceMixConfig, AppearanceAccessibility, StatusLineSegmentId } from "../../config/types.ts";
+import type { AppearanceMixConfig, AppearanceAccessibility, StatusLineSegmentId, StatusLineSegmentOptions } from "../../config/types.ts";
 import { config } from "../core/state.ts";
 import { showSelectOverlay } from "../ui/menu-views.ts";
 
@@ -28,6 +28,8 @@ export interface PowerlineExportSnippet {
   };
   /** Included only when at least one label is configured. */
   segmentLabels?: Record<string, string>;
+  /** Included only when operator segment formatting differs from preset defaults. */
+  segmentOptions?: StatusLineSegmentOptions;
   /** Enterprise visual mix and direct token/chrome/signal/welcome overrides. */
   appearance?: AppearanceMixConfig;
   accessibility?: AppearanceAccessibility;
@@ -37,8 +39,8 @@ export interface PowerlineExportSnippet {
   /** User presets are exported with the snippet so a custom active preset remains paste-ready. */
   presets?: PowerlineConfig["presets"];
   customItems?: PowerlineConfig["customItems"];
+  customItemsAuto?: boolean;
   segments?: PowerlineConfig["segments"];
-  segmentOptions?: PowerlineConfig["segmentOptions"];
 }
 
 function cleanAppearance(appearance: AppearanceMixConfig, preset: string): AppearanceMixConfig | undefined {
@@ -48,6 +50,8 @@ function cleanAppearance(appearance: AppearanceMixConfig, preset: string): Appea
   const chrome = getStructuralPreset(mix.chrome ?? mix.base ?? "lanternwake").chrome;
   if (clean.chromeFrame === "rounded" && chrome.frame === "rounded") delete clean.chromeFrame;
   if (clean.chromeDensity === chrome.density) delete clean.chromeDensity;
+  if (clean.footerDensity === "medium") delete clean.footerDensity;
+  if (clean.footerFocus === "balanced") delete clean.footerFocus;
   for (const key of Object.keys(clean) as Array<keyof AppearanceMixConfig>) {
     const value = clean[key];
     if (value === undefined || (typeof value === "object" && value !== null && Object.keys(value).length === 0)) delete clean[key];
@@ -102,6 +106,7 @@ export function buildPowerlineExportSnippet(
   const customItems = cfg.customItems.filter((item) => referenced.has(`custom:${item.id}`));
   const segments = Object.fromEntries(Object.entries(cfg.segments).filter(([id]) => referenced.has(`custom:${id}`)));
   if (customItems.length > 0) snippet.customItems = customItems;
+  if (cfg.customItemsAuto) snippet.customItemsAuto = true;
   if (Object.keys(segments).length > 0) snippet.segments = segments;
   if (Object.keys(cfg.segmentOptions).length > 0) snippet.segmentOptions = cfg.segmentOptions;
   return snippet;

@@ -55,7 +55,9 @@ import { drivePhase } from "../motion/drive.ts";
 import type { MotionDef } from "../motion/types.ts";
 import type { SignalRuntime } from "../signal/controller.ts";
 import type { SignalSpec, WishcraftTokens } from "../config/types.ts";
-import { ansiForColorValue, getFgAnsiCode } from "../theme/colors.ts";
+import { ansiForColorValue, colorEnabled, getFgAnsiCode } from "../theme/colors.ts";
+import { weaveInk } from "../theme/weave-ink.ts";
+import { indicatorFrame, isPatternStyle, patternInterval } from "../working-vibes/patterns.ts";
 
 /** Undulation period of the wake ripple, in milliseconds. */
 const WAKE_RIPPLE_MS = 1250;
@@ -101,20 +103,23 @@ export function renderActivity(
 ): string {
   const label = runtime.activity || "ready";
   if (spec.indicator === "text") return label;
+  const indicator = spec.indicator ?? "rail";
+  if (indicator !== "rail") {
+    const active = runtime.active && runtime.event !== "idle";
+    // Generated patterns keep their authored cadence; the ordinal spinners keep
+    // counting scheduler ticks so they stay in step with the rail's clock.
+    const step = isPatternStyle(indicator) ? Math.floor(now / patternInterval(indicator)) : runtime.tick;
+    const { frame, isPlain } = indicatorFrame(indicator, active ? step : 0, ascii, motionTokens);
+    const color = active
+      ? motionTokens?.motionHot ? ansiForColorValue(motionTokens.motionHot) : getFgAnsiCode("accent")
+      : motionTokens?.textMuted ? ansiForColorValue(motionTokens.textMuted) : getFgAnsiCode("sep");
+    return `${isPlain ? paint(frame || (ascii ? "." : "◦"), color) : frame} ${paint(label, active ? color : "")}`;
+  }
   if (spec.layout === "operator") {
     return renderOperatorSignal(runtime, ascii, width, now, motionTokens);
   }
-  if (!runtime.active || runtime.event === "idle") {
-    const compactIdle = ascii || spec.indicator === "orbit" || spec.indicator === "braille";
-    if (compactIdle) {
-      const dim = getFgAnsiCode("sep");
-      const mark = ascii
-        ? "."
-        : runtime.idleAnimated
-          ? ["◌", "○", "◦", "○"][Math.floor(runtime.tick / 12) % 4]
-          : "◦";
-      return paint(`${mark} ${label}`, dim);
-    }
+  if (ascii && (!runtime.active || runtime.event === "idle")) {
+    return paint(`. ${label}`, getFgAnsiCode("sep"));
   }
   const track = ascii ? "-" : "─";
   // A footer rail is state indication, not a hero animation. Keep it readable
@@ -126,15 +131,6 @@ export function renderActivity(
   const def = getMotion(runtime.motionId);
   const direction = def?.generator?.direction === "reverse" ? "reverse" : "forward";
   const ease = def?.generator?.ease ?? "linear";
-  if (spec.indicator === "orbit" || spec.indicator === "braille") {
-    const frames = ascii
-      ? "|/-\\"
-      : spec.indicator === "orbit"
-        ? "◐◓◑◒"
-        : "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
-    const hot = getFgAnsiCode("accent");
-    return paint(frames[runtime.tick % frames.length]! + " " + label, hot);
-  }
   const intervalMs = effectiveIntervalMs({
     channel: runtime.active ? "signal" : "ambient",
     preview: false,
@@ -219,11 +215,7 @@ function renderRailBody(
   return rail;
 }
 
-/**
- * Enterprise default: typography first, causality second, ornament nowhere.
- * The state word is the primary read; the beam only says direction, position
- * and completion. Legacy expressive layouts below remain available opt-in.
- */
+/** Cross the two light threads without repainting the geometry of the track. */
 function renderOperatorSignal(
   runtime: SignalRuntime,
   ascii: boolean,
@@ -232,50 +224,35 @@ function renderOperatorSignal(
   motionTokens: Partial<Pick<WishcraftTokens, "text" | "textMuted" | "motionHot" | "motionTrail" | "motionDim">> = {},
 ): string {
   const label = runtime.activity || "ready";
-  const dim = motionTokens.motionDim ? ansiForColorValue(motionTokens.motionDim) : getFgAnsiCode("sep");
-  const trailColor = motionTokens.motionTrail ? ansiForColorValue(motionTokens.motionTrail) : getFgAnsiCode("path");
-  const hotColor = runtime.event === "error" || runtime.event === "policy.deny"
-    ? ansiForColorValue(DEFAULT_TOKENS.error)
-    : runtime.event === "warning"
-      ? ansiForColorValue(DEFAULT_TOKENS.warning)
-      : runtime.event === "success"
-        ? ansiForColorValue(DEFAULT_TOKENS.success)
-        : motionTokens.motionHot
-          ? ansiForColorValue(motionTokens.motionHot)
-          : getFgAnsiCode("accent");
-  if (!runtime.active || runtime.event === "idle") {
-    const muted = motionTokens.textMuted ? ansiForColorValue(motionTokens.textMuted) : dim;
+  const muted = motionTokens.textMuted ? ansiForColorValue(motionTokens.textMuted) : getFgAnsiCode("sep");
+  const event = runtime.event;
+  if (event === "error" || event === "policy.deny" || event === "warning") {
+    return paint(`${label}  !`, ansiForColorValue(event === "warning" ? DEFAULT_TOKENS.warning : DEFAULT_TOKENS.error));
+  }
+  if (event === "success") return paint(`${label}  ${ascii ? "+" : "✓"}`, ansiForColorValue(DEFAULT_TOKENS.success));
+  if (!runtime.active || event === "idle") {
+    const dim = motionTokens.motionDim ? ansiForColorValue(motionTokens.motionDim) : muted;
     return `${paint(label, muted)}  ${paint(ascii ? "....." : "·····", dim)}`;
   }
 
-  const beamWidth = Math.max(10, Math.min(18, Math.round(width * 0.12)));
+  const beamWidth = Math.max(14, Math.min(26, Math.round(width * 0.16)));
+  const track = ascii ? "-" : "─";
+  if (!colorEnabled()) return `${label}  ${track.repeat(beamWidth)}`;
   const intervalMs = effectiveIntervalMs({
     channel: "signal",
     preview: false,
     intervalMs: getMotion(runtime.motionId)?.generator?.intervalMs,
   });
-  const phase = railPhase(runtime, intervalMs, now);
-  const span = Math.max(1, beamWidth - 1);
-  const pos = Math.floor(phase) % (span * 2);
-  const head = pos <= span ? pos : span * 2 - pos;
-  const forward = pos <= span;
-  const rest = ascii ? "." : "·";
-  const track = ascii ? "-" : "─";
-  const headGlyph = runtime.event === "policy.deny" || runtime.event === "error"
-    ? "!"
-    : ascii
-      ? forward ? ">" : "<"
-      : "╸";
-  const cells: string[] = [];
+  const span = beamWidth - 1;
+  const cycle = runtime.busySince === undefined
+    ? railPhase(runtime, intervalMs, now) / (2 * span)
+    : phaseAt(now - runtime.busySince, 2400);
+  const inkAt = weaveInk(cycle, motionTokens);
+  let rail = "";
   for (let column = 0; column < beamWidth; column++) {
-    const distance = forward ? head - column : column - head;
-    if (column === head) cells.push(paint(headGlyph, hotColor));
-    else if (distance > 0 && distance <= 4) {
-      cells.push(paint(ascii ? "=" : "━", trailColor));
-    } else if (distance > 0) cells.push(paint(track, trailColor));
-    else cells.push(paint(rest, dim));
+    rail += paint(track, inkAt(column / span));
   }
-  return `${paint(label, runtime.event === "policy.deny" || runtime.event === "error" ? hotColor : motionTokens.text ? ansiForColorValue(motionTokens.text) : "")}  ${cells.join("")}`;
+  return `${paint(label, motionTokens.text ? ansiForColorValue(motionTokens.text) : "")}  ${rail}`;
 }
 
 interface FlowRailOptions {

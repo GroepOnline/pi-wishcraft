@@ -46,6 +46,23 @@ test("layout: low-priority segments are dropped when width is tight", () => {
 });
 
 
+test("layout: left-lane operational state outranks lower-priority right counters", () => {
+  const withRight: LayoutConfig = {
+    primary: ["model", "git"],
+    right: ["cost"],
+    secondary: [],
+    separator: " | ",
+    maxWidth: 25,
+  };
+  const out = computeLaneLayout(segments([
+    ["model", "gpt-5.6", 10_000],
+    ["git", "main", 9_000],
+    ["cost", "$0.46", 1_000],
+  ]), 20, withRight);
+  assert.deepEqual(out.primary.map((s) => s.id), ["model", "git"]);
+  assert.ok(out.dropped.some((s) => s.id === "cost"));
+});
+
 test("layout: width 40 produces the small-width class", () => {
   const out = computeLaneLayout(segments([
     ["model", "grok-4.6", 10],
@@ -133,4 +150,28 @@ test("layout: a very narrow terminal still drops the rail rather than the model"
   ]), 20, withRail);
   assert.equal(out.primary.map((s) => s.id).join(","), "model");
   assert.ok(out.dropped.some((s) => s.id === "signal"));
+});
+
+test("layout: canonical narrow tiers keep critical state whole and bounded", () => {
+  const withRight: LayoutConfig = {
+    primary: ["model", "path", "signal"],
+    right: ["context", "cost", "time"],
+    secondary: ["queue"],
+    separator: " | ",
+    maxWidth: 120,
+  };
+  const input = segments([
+    ["model", "GPT-5.6", 10_000],
+    ["path", "~/groeponline/pi-wishcraft", 9_000],
+    ["signal", "stream", 5_000],
+    ["context", "47% 94k/200k", 1_000],
+    ["cost", "$0.46", 900],
+    ["time", "15:23", 800],
+    ["queue", "3 ideas", 500],
+  ]);
+  for (const width of [56, 72, 80, 100, 120]) {
+    const out = computeLaneLayout(input, width, { ...withRight, maxWidth: width });
+    assert.ok(out.primary.some((s) => s.id === "model"), `model missing at ${width}`);
+    assert.ok(!out.primary.concat(out.secondary).some((s) => s.text.includes("…")), `mid-segment truncation at ${width}`);
+  }
 });

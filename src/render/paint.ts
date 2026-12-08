@@ -10,6 +10,7 @@ export interface PaintedLane {
   text: string;
   bg: string;
   fg: string;
+  lineWidths?: number[];
 }
 
 export interface PaintedLayout {
@@ -19,8 +20,9 @@ export interface PaintedLayout {
   widthClass: "small" | "medium" | "wide";
   primaryRowCount?: number;
   secondaryRowCount?: number;
-  /** Width the top row is aligned against (right alignment). */
-  alignWidth?: number;
+  /** Gap before the pinned right lane, including any boundary separator. */
+  rightPad?: number | undefined;
+  separatorWidth?: number;
   /** How many top-row segments belong to the right lane. */
   rightCount?: number;
 }
@@ -33,38 +35,26 @@ export function paintLane(lane: PaintedLane): string {
 
 export function paintLayout(layout: PaintedLayout, separator: string): string {
   const rows = layout.primaryRowCount ?? 1;
-  const sepPad = " ".repeat(visibleWidth(separator));
-  // Right alignment turns the unused tail of the top row into one gap, so the
-  // right lane sits on the edge instead of trailing the left lane. The pad is
-  // measured from the painted strings, so the separator is never counted twice.
+  const sepPad = " ".repeat(layout.separatorWidth ?? visibleWidth(separator));
   const laneBreak = layout.primary.length - (layout.rightCount ?? 0);
-  const laneWidth = (lanes: PaintedLane[]): number =>
-    lanes.reduce((sum, lane, i) => {
-      const w = Math.max(
-        ...lane.text.split("\n").map((line) => visibleWidth(line)),
-      );
-      return sum + (i === 0 ? w : visibleWidth(separator) + w);
-    }, 0);
-  const rightPad =
-    (layout.alignWidth ?? 0) > 0 && laneBreak > 0 && laneBreak < layout.primary.length
-      ? " ".repeat(
-          Math.max(
-            0,
-            layout.alignWidth! -
-              laneWidth(layout.primary.slice(0, laneBreak)) -
-              visibleWidth(separator) -
-              laneWidth(layout.primary.slice(laneBreak)),
-          ),
-        )
-      : "";
+  const zonePad = layout.rightPad === undefined ? undefined : " ".repeat(layout.rightPad);
+  const slots = layout.primary.map((lane) => {
+    const lines = lane.text.split("\n");
+    if (rows === 1) return { lane, lines, lineWidths: [], width: 0 };
+    const lineWidths = lane.lineWidths ?? lines.map((line) => visibleWidth(line));
+    const width = lineWidths.reduce((max, cells) => Math.max(max, cells), 0);
+    return { lane, lines, lineWidths, width };
+  });
   const out: string[] = [];
   for (let r = 0; r < rows; r++) {
     const rowOut: string[] = [];
-    for (let i = 0; i < layout.primary.length; i++) {
-      if (i > 0 && r === 0) rowOut.push(separator);
-      if (i > 0 && r > 0) rowOut.push(sepPad);
-      if (i === laneBreak && r === 0 && rightPad) rowOut.push(rightPad);
-      rowOut.push(paintLaneRow(layout.primary[i]!, r));
+    for (const [i, { lane, lines, lineWidths, width }] of slots.entries()) {
+      if (i === laneBreak && zonePad !== undefined) rowOut.push(zonePad);
+      else if (i > 0) rowOut.push(r === 0 ? separator : sepPad);
+      rowOut.push(paintLane({ ...lane, text: lines[r] ?? "" }));
+      if (i < slots.length - 1 || zonePad !== undefined) {
+        rowOut.push(" ".repeat(width - (lineWidths[r] ?? 0)));
+      }
     }
     // One coalescing pass per row: a per-cell rail writes the same colour 20
     // times, and this is the last point where the string is still ours.

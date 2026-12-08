@@ -14,7 +14,7 @@ import {
   type MotionScheduler,
 } from "../motion/index.ts";
 import type { TpsDrive } from "../motion/drive.ts";
-import { DURATION_MS, FRAME_MS, fpsOverride, frameMsForFps } from "../motion/design.ts";
+import { DURATION_MS, FRAME_MS, activeFrameMs } from "../motion/design.ts";
 import { stripControlChars } from "../tools/text.ts";
 
 export interface SignalRuntime {
@@ -22,6 +22,8 @@ export interface SignalRuntime {
   motionId: string;
   tick: number;
   startedAt: number;
+  /** The operator glow carries its phase across consecutive busy events. */
+  busySince?: number;
   /** Clock reading of the last scheduler heartbeat; lets renderers
    * interpolate between ticks. Unset while ticks are driven by hand. */
   lastTickAt?: number;
@@ -44,8 +46,7 @@ export interface SignalRuntime {
 
 /** Paint cadence for the live rail, honouring the environment override. */
 function signalFrameMs(): number {
-  const fps = fpsOverride();
-  return fps === null ? FRAME_MS.active : frameMsForFps(fps);
+  return activeFrameMs();
 }
 
 /** Create an idle Signal runtime with no active scheduler lease. */
@@ -71,6 +72,7 @@ export interface SetSignalEventOptions {
   maxTicks?: number;
   /** Terminal one-shots return to semantic idle when their final frame completes. */
   settleOnDone?: boolean;
+  isIdleAnimated?: boolean;
 }
 
 /**
@@ -91,6 +93,11 @@ export function setSignalEvent(
   runtime.motionId = options.motionId ?? defaultMotionFor(event);
   runtime.tick = 0;
   runtime.startedAt = Date.now();
+  if (event === "idle" || event === "success" || event === "error" || event === "warning" || event === "policy.deny") {
+    runtime.busySince = undefined;
+  } else {
+    runtime.busySince ??= runtime.startedAt;
+  }
   runtime.lastTickAt = undefined;
   runtime.lastFrameAt = undefined;
   runtime.activity = options.activity ?? activityForEvent(event);
@@ -113,6 +120,7 @@ export function setSignalEvent(
     const ambientDef = getMotion(defaultMotionFor("idle"));
     if (
       event === "idle" &&
+      options.isIdleAnimated !== false &&
       ambientDef !== undefined &&
       channelsForMotion(ambientDef, policy).includes("ambient")
     ) {

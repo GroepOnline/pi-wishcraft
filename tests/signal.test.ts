@@ -188,6 +188,21 @@ test("idle animation honors the ambient toggle and survives subscription failure
   assert.equal(signal.release, null);
 });
 
+test("operator glow keeps its color phase across busy events and does not tick at rest", () => {
+  const { scheduler } = schedulerHarness();
+  const signal = createSignalRuntime(0);
+  const { signal: spec, tokens } = getStructuralPreset("lanternwake");
+  setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "thinking", { activity: "busy" });
+  const now = signal.startedAt + 650;
+  const before = renderActivity(signal, spec, false, 80, now, tokens);
+  setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "streaming", { activity: "busy" });
+  assert.equal(renderActivity(signal, spec, false, 80, now, tokens), before);
+  assert.notEqual(renderActivity(signal, spec, false, 80, now + 33, tokens), before);
+  setSignalEvent(signal, scheduler, DEFAULT_MOTION_POLICY, "idle", { isIdleAnimated: false });
+  assert.equal(scheduler.activeCount, 0);
+  assert.equal(signal.busySince, undefined);
+});
+
 test("Signal activity uses structural motion and ASCII fallback", () => {
   const signal = createSignalRuntime(0);
   signal.event = "streaming";
@@ -203,18 +218,8 @@ test("Signal activity uses structural motion and ASCII fallback", () => {
   assert.doesNotMatch(rail, /\n/);
   assert.match(rail, /streaming/);
   assert.doesNotMatch(rail, /[◇◈◆]/);
-  assert.match(rail, /^streaming\s+[━─]+╸[·─]*$/, "enterprise default is label first, then a quiet directional beam");
-
-  // ASCII is a real one-cell directional comet. Its trail remains behind
-  // the head even when the configured motion uses a non-ASCII frame.
-  const asciiRail = stripAnsi(renderActivity(signal, spec, true));
-  assert.match(asciiRail, />/);
-  assert.match(asciiRail, /streaming/);
-  const headIndex = asciiRail.indexOf(">");
-  const trailIndex = asciiRail.search(/[=-]/);
-  assert.notEqual(headIndex, -1, "ASCII head must be present");
-  assert.notEqual(trailIndex, -1, "ASCII trail must be present");
-  assert.ok(headIndex > trailIndex, "ASCII trail must trail the head");
+  assert.match(rail, /^streaming\s+─+$/, "the glow should not push the label or replace track glyphs");
+  assert.match(stripAnsi(renderActivity(signal, spec, true)), /^streaming\s+-+$/);
 });
 
 test("Signal rail clips multi-column frames and enforces its width bounds", () => {

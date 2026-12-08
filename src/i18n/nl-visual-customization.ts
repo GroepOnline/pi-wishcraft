@@ -2,6 +2,8 @@
 export const NL_VISUAL_CUSTOMIZATION: Record<string, string> = {
   "validation.color": "\"{label}\" verwacht een themakleur, #rrggbb of rainbow. Gegeven: \"{given}\".",
   "validation.motionId": "\"{label}\" verwacht een id uit de bewegingscatalogus. Gegeven: \"{given}\".",
+  "setting.status.footerFocus.label": "Footerfocus",
+  "setting.status.footerFocus.hint": "Ruimte voor werkruimtegegevens of telemetrie",
   "setting.appearance.token.surfaceRaised.hint": "themakleur, #hex of rainbow · leeg = paletstandaard",
   "setting.appearance.token.text.hint": "themakleur, #hex of rainbow · leeg = paletstandaard",
   "setting.appearance.token.textMuted.hint": "themakleur, #hex of rainbow · leeg = paletstandaard",

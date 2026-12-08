@@ -22,6 +22,12 @@ test("v3 separator chars exist in both font sets", () => {
   assert.equal(ASCII_SEPARATORS.doubleLeft, ">");
 });
 
+test("accessibility ascii forces deliberate ascii separators", () => {
+  assert.equal(getSeparator("powerline", true).left, ">");
+  assert.equal(getSeparator("powerline-thin", true).left, "|");
+  assert.ok(!getSeparator("rounded", true).left.includes("\uE0B6"));
+});
+
 test("v3 separator defs resolve to non-empty tokens", () => {
   for (const style of ["blunt", "rounded", "diamond", "double"] as const) {
     const def = getSeparator(style);

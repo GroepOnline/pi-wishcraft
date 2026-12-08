@@ -8,7 +8,7 @@ import { tr } from "../i18n/index.ts";
 import { MOTION_LEVELS } from "../motion/accessibility.ts";
 import { workingIndicatorStyles } from "../working-vibes/frames.ts";
 import { PRESETS } from "./preset-table.ts";
-import { CHROME_DENSITIES, CHROME_FRAMES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
+import { CHROME_DENSITIES, CHROME_FRAMES, FOOTER_FOCUSES, STRUCTURAL_PRESET_NAMES } from "./types.ts";
 import { SIGNAL_INDICATORS } from "./indicator-values.ts";
 import { DEFAULT_WELCOME_ART, WELCOME_ART_THEMES } from "../welcome/welcome-art.ts";
 import { getMotion } from "../motion/catalog.ts";
@@ -124,10 +124,12 @@ export const SETTINGS_REGISTRY = [
   { id: "accessibility.contrast", path: "powerline.accessibility.contrast", group: "interface", label: "Contrast", kind: "select", choices: ["standard", "high"], hint: "high increases separation across visual surfaces" },
   { id: "accessibility.ascii", path: "powerline.accessibility.ascii", group: "interface", label: "ASCII glyphs", kind: "toggle", hint: "on = force ASCII; off = automatic glyph detection" },
   { id: "accessibility.reducedMotion", path: "powerline.accessibility.reducedMotion", group: "interface", label: "Reduce motion", kind: "toggle", hint: "on = continuous loops become static state changes" },
-  { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: SIGNAL_INDICATORS, defaultValue: "rail", hint: "Active work: sweeping rail, orbit spinner, dot spinner or just text" },
+  { id: "signal.indicator", path: "powerline.indicator", group: "status", label: "Activity indicator", kind: "select", choices: SIGNAL_INDICATORS, defaultValue: "rail", hint: "Active work: rail, orbit, braille, scanner, comet, aurora or text" },
   { id: "motion.level", path: "powerline.motionLevel", group: "status", label: "Motion level", kind: "select", choices: MOTION_LEVELS, defaultValue: SETTING_DEFAULTS["powerline.motionLevel"], hint: "full · reduced · functional · off" },
   { id: "status.rpcWidth", path: "powerline.rpcWidth", group: "status", label: "RPC dialog width", kind: "number", min: 20, max: 400, defaultValue: SETTING_DEFAULTS["powerline.rpcWidth"], hint: "Columns an RPC host draws dialogs at (20-400)" },
   { id: "status.separator", path: "powerline.separator", group: "status", label: "Separator", kind: "select", choices: SEPARATORS },
+  { id: "status.footerFocus", path: "powerline.appearance.footerFocus", group: "status", label: "Footer focus", kind: "select", choices: FOOTER_FOCUSES, defaultValue: "balanced", hint: "Room for workspace details or telemetry" },
+  { id: "status.footerDensity", path: "powerline.appearance.footerDensity", group: "status", label: "Footer density", kind: "select", choices: CHROME_DENSITIES, hint: "compact · medium · spacious" },
   { id: "status.placement", path: "powerline.placement", group: "status", label: "Placement", kind: "select", choices: ["above", "below"], defaultValue: SETTING_DEFAULTS["powerline.placement"] },
   { id: "status.path.mode", path: "powerline.segmentOptions.path.mode", group: "status", label: "Path mode", kind: "select", choices: ["basename", "abbreviated", "full"] },
   { id: "status.path.maxLength", path: "powerline.segmentOptions.path.maxLength", group: "status", label: "Path max length", kind: "number", min: 0, hint: "0 = unlimited" },
@@ -136,7 +138,8 @@ export const SETTINGS_REGISTRY = [
   { id: "status.git.hostIcons", path: "powerline.segmentOptions.git.hostIcon", group: "status", label: "Git host icons", kind: "toggle" },
   { id: "status.git.aheadBehind", path: "powerline.segmentOptions.git.showAheadBehind", group: "status", label: "Git ahead/behind", kind: "toggle" },
   { id: "status.git.latestCommit", path: "powerline.segmentOptions.git.showCommit", group: "status", label: "Git latest commit", kind: "toggle" },
-  { id: "status.context.format", path: "powerline.segmentOptions.context.format", group: "status", label: "Context format", kind: "select", choices: ["full", "percent"] },
+  { id: "status.context.format", path: "powerline.segmentOptions.context.format", group: "status", label: "Context format", kind: "select", choices: ["adaptive", "full", "percent"] },
+  { id: "status.context.meter", path: "powerline.segmentOptions.context.meter", group: "status", label: "Context meter", kind: "select", choices: ["bar", "text", "ascii"], hint: "bar = graphical cells · text = numbers only · ascii = portable cells" },
   { id: "status.cacheRead.format", path: "powerline.segmentOptions.cache_read.format", group: "status", label: "Cache-read format", kind: "select", choices: ["tokens", "percent", "both", "request", "session-request"] },
   { id: "status.cost.display", path: "powerline.segmentOptions.cost.subscriptionDisplay", group: "status", label: "Cost display", kind: "select", choices: ["subscription", "reported-cost", "both"] },
   { id: "status.cost.currency", path: "powerline.segmentOptions.cost.currency", group: "status", label: "Currency", kind: "text" },
@@ -163,7 +166,7 @@ export const SETTINGS_REGISTRY = [
   { id: "deck.sky", path: "powerline.deckSky", group: "vibes", label: "Deck night sky", kind: "toggle", hint: "Paint shooting stars in unused panel space" },
   { id: "welcome.art", path: "wishcraft.welcome.art", group: "vibes", label: "Welcome scene", kind: "select", choices: WELCOME_ART_THEMES, defaultValue: DEFAULT_WELCOME_ART },
   { id: "welcome.lanternMotion", path: "wishcraft.welcome.animateLantern", group: "vibes", label: "Animate wishcraft lantern", kind: "toggle", hint: "flicker on the lantern" },
-  { id: "vibes.indicatorStyle", path: "wishcraft.workingIndicatorStyle", group: "vibes", label: "Working indicator", kind: "select", choices: workingIndicatorStyles(), defaultValue: SETTING_DEFAULTS["wishcraft.workingIndicatorStyle"], hint: "frame style for Pi's own working spinner while the agent runs" },
+  { id: "vibes.indicatorStyle", path: "wishcraft.workingIndicatorStyle", group: "vibes", label: "Pi working spinner", kind: "select", choices: workingIndicatorStyles(), defaultValue: SETTING_DEFAULTS["wishcraft.workingIndicatorStyle"], hint: "separate from the footer · weave trades light between two dots; still does not animate" },
   { id: "vibes.color", path: "powerline.workingVibes.color", group: "vibes", label: "Vibe text color", kind: "text", hint: "pi theme color, #hex, or rainbow · empty = default" },
   { id: "skills.inline", path: "wishcraft.inlineSkills", group: "skills", label: "Inline expand /command and $skill", kind: "toggle", hint: "needs a restart to take effect", restartRequired: true },
   { id: "skills.readHints", path: "wishcraft.readHints", group: "skills", label: "Read hints", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.readHints"], hint: "off = no continuation hint after partial reads" },

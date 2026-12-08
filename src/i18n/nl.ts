@@ -44,6 +44,8 @@ export const NL: Record<string, string> = {
   "setting.motion.level.label": "Bewegingsniveau",
   "setting.motion.level.hint": "full · reduced · functional · off",
   "setting.status.separator.label": "Scheidingsteken",
+  "setting.status.footerDensity.label": "Footerdichtheid",
+  "setting.status.context.meter.label": "Contextmeter",
   "setting.status.placement.label": "Positie",
   "setting.status.path.mode.label": "Padweergave",
   "setting.status.path.maxLength.label": "Max. padlengte",
@@ -92,9 +94,9 @@ export const NL: Record<string, string> = {
   "setting.welcome.enabled.hint": "aan = overlay bij start, uit = geen welkom",
   "setting.welcome.lanternMotion.label": "Lantaarn animeren",
   "setting.welcome.lanternMotion.hint": "flakeren op de lantaarn",
-  "setting.vibes.indicatorStyle.label": "Werk-indicator",
+  "setting.vibes.indicatorStyle.label": "Pi-werkspinner",
   "setting.vibes.indicatorStyle.hint":
-    "framestijl zolang de agent aan het werk is",
+    "los van de footer · weave laat twee lichtdraden kruisen; still beweegt niet",
   "setting.vibes.color.label": "Vibe-tekstkleur",
   "setting.vibes.color.hint":
     "pi-themakleur, #hex of rainbow · leeg = standaard",
@@ -443,4 +445,6 @@ export const NL: Record<string, string> = {
   "cmd.wishcraft.desc":
     "Wishcraft Deck · get/set/unset een instelling · settings/setup/doctor",
   "cmd.signalDisabled": "Signal-UI staat uit",
+  "setting.status.footerDensity.hint": "compact · medium · ruim",
+  "setting.status.context.meter.hint": "balk = grafisch · tekst = alleen cijfers · ascii = overdraagbaar",
 };

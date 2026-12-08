@@ -9,6 +9,7 @@
 // against real presets; the adapter exists so consumers can opt in via a
 // single import swap once that is done.
 
+import type { FooterFocus } from "../config/types.ts";
 import { computeLaneLayout, type LayoutSegment, type WidthClass } from "./layout.ts";
 import { paintLayout, paintSecondary, type PaintedLane } from "./paint.ts";
 
@@ -21,8 +22,9 @@ export interface V2LaneConfig {
   secondary: string[];
   /** Separator between painted lanes; styled separators carry ANSI. */
   separator?: string;
-  /** Pin the secondary lane to the right edge of the terminal. */
+  /** Pin the top row’s right lane to the edge of the terminal. */
   rightAlign?: boolean;
+  focus?: FooterFocus;
 }
 
 export interface V2RenderResult {
@@ -55,18 +57,23 @@ export function renderPowerlineV2(
     secondary: config.secondary,
     separator,
     maxWidth: width,
+    ...(config.focus && { focus: config.focus }),
     ...(config.rightAlign === true ? { rightAlign: true } : {}),
   });
 
   const painted = {
-    primary: layout.primary.map(toPainted),
+    primary: layout.primary.map((segment, index) => ({
+      ...toPainted(segment),
+      lineWidths: layout.primaryLineWidths[index]!,
+    })),
     secondary: layout.secondary.map(toPainted),
     dropped: [] as PaintedLane[],
     widthClass: layout.widthClass,
     primaryRowCount: layout.primaryRowCount,
     secondaryRowCount: layout.secondaryRowCount,
     rightCount: layout.rightCount,
-    alignWidth: config.rightAlign === true ? width : 0,
+    rightPad: layout.rightPad,
+    separatorWidth: layout.separatorWidth,
   };
 
   return {

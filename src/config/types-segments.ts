@@ -130,7 +130,7 @@ export interface StatusLineSegmentOptions {
     subscriptionDisplay?: "subscription" | "reported-cost" | "both";
     currency?: CostCurrencyCode;
   };
-  context?: SegmentFormatOption & { format?: "full" | "percent" };
+  context?: SegmentFormatOption & { format?: "full" | "percent" | "adaptive"; meter?: "bar" | "text" | "ascii" };
   cache_read?: SegmentFormatOption & {
     format?: "tokens" | "percent" | "both" | "request" | "session-request";
   };

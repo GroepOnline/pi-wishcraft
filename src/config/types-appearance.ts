@@ -108,6 +108,9 @@ export type ChromeFrame = (typeof CHROME_FRAMES)[number];
 export const CHROME_DENSITIES = ["compact", "medium", "spacious"] as const;
 export type ChromeDensity = (typeof CHROME_DENSITIES)[number];
 
+export const FOOTER_FOCUSES = ["balanced", "workspace", "telemetry"] as const;
+export type FooterFocus = (typeof FOOTER_FOCUSES)[number];
+
 export interface ChromeSpec {
   frame: ChromeFrame;
   corners: { tl: string; tr: string; bl: string; br: string };
@@ -213,6 +216,9 @@ export interface AppearanceMixConfig {
   /** Direct chrome overrides, independent of the chrome preset layer. */
   chromeFrame?: ChromeFrame;
   chromeDensity?: ChromeDensity;
+  /** Status-line spacing density; independent of panel chrome density. */
+  footerDensity?: ChromeDensity;
+  footerFocus?: FooterFocus;
   /** Direct welcome-surface overrides. */
   welcomeLantern?: boolean;
   welcomeAmbient?: boolean;

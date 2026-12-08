@@ -6,7 +6,7 @@ Activates automatically. Toggle with `/signal` (alias `/powerline`). Switch layo
 
 Use `/cd <path>` to continue the current conversation from another working directory. It supports relative paths, absolute paths, `~`, `~/...`, and directory completions. With no argument, `/cd` prints the current Pi session directory. The command switches into a cwd-updated session file so Pi tools and the footer path segment agree after the change.
 
-On Deck Home press `w` to open Skill Studio and `,` for settings. **Activity indicator** switches between the sweeping rail, orbit, braille and plain text. In plain text mode, idle shows only `ready`; the other modes show a small marker next to the label. **Deck night sky** fills empty space without covering text; **Welcome scene → meteor** uses the same star field at startup.
+On Deck Home press `w` to open Skill Studio and `,` for settings. **Activity indicator** switches between the sweeping rail, orbit, braille, scanner, comet, aurora and plain text; the same names pick the matching Pi working spinner. In plain text mode, idle shows only `ready`; the other modes show a small marker next to the label. **Deck night sky** fills empty space without covering text; **Welcome scene → meteor** uses the same star field at startup.
 
 `/signal pulse success|warning|error` shows a visual event without submitting a model prompt. An RPC client can send the slash command via Pi's prompt command; the output is a widget update. If Signal is disabled or the agent is streaming or compacting, the pulse is rejected rather than queued.
 

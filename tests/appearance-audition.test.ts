@@ -24,3 +24,14 @@ test("signal-layout audition uses the live event motion, not the layout signatur
   assert.match(lines[1] ?? "", /woven · ember-relay · edit/);
   assert.doesNotMatch(lines[1] ?? "", /stitch-travel/);
 });
+
+test("spinner picker compares the real native choices even when ASCII is forced", () => {
+  const lines = appearanceAudition(
+    { preset: "lanternwake", appearance: { accessibility: { ascii: true } }, motionLevel: "full", accessibility: { ascii: true } },
+    "vibes.indicatorStyle",
+    "still",
+    { sceneIndex: 0, policy: DEFAULT_MOTION_POLICY, theme, width: 40, currentValue: "orbit" },
+  );
+  assert.equal(lines[1], "orbit  -  \\  |  /");
+  assert.equal(lines[3], "still  .");
+});

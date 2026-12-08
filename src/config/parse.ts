@@ -19,6 +19,7 @@ import { normalizeDisabledSegments, normalizeLayout } from "./segment-ids.ts";
 import { normalizeSegmentOptions, mergeSegmentOptionSources } from "./segment-options.ts";
 import {
   CHROME_DENSITIES,
+  FOOTER_FOCUSES,
   CHROME_FRAMES,
   type AppearanceAccessibility,
   type AppearanceMixConfig,
@@ -252,6 +253,11 @@ function normalizeAppearance(value: unknown): AppearanceMixConfig {
   if (typeof value.chromeDensity === "string" && isChromeDensity(value.chromeDensity)) {
     result.chromeDensity = value.chromeDensity;
   }
+  if (typeof value.footerDensity === "string" && isChromeDensity(value.footerDensity)) {
+    result.footerDensity = value.footerDensity;
+  }
+  const footerFocus = FOOTER_FOCUSES.find((focus) => focus === value.footerFocus);
+  if (footerFocus) result.footerFocus = footerFocus;
   if (typeof value.welcomeLantern === "boolean") result.welcomeLantern = value.welcomeLantern;
   if (typeof value.welcomeAmbient === "boolean") result.welcomeAmbient = value.welcomeAmbient;
   if (typeof value.welcomeMotionId === "string" && getMotion(value.welcomeMotionId.trim())) result.welcomeMotionId = value.welcomeMotionId.trim();

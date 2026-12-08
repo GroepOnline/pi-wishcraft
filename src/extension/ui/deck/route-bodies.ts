@@ -46,14 +46,14 @@ export function appearanceRailPreview(
   const selected = STRUCTURAL_PRESET_NAMES[state.selectedAppearance];
   if (!selected) return null;
   const frameTick = Math.floor(tick / 90);
-  const spec = getStructuralPreset(selected).signal;
+  const { signal: spec, tokens } = getStructuralPreset(selected);
   const runtime = createSignalRuntime(0);
   runtime.event = "streaming";
   runtime.motionId = spec.animation;
   runtime.activity = appearanceDisplayName(selected);
   runtime.active = true;
   runtime.tick = frameTick;
-  return renderActivity(runtime, spec, false, Math.max(24, width), 0);
+  return renderActivity(runtime, spec, false, Math.max(24, width), 0, tokens);
 }
 
 export function appearanceLines(

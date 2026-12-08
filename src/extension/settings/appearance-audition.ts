@@ -25,6 +25,8 @@ import { SIGNAL_INDICATORS, type SignalIndicator } from "../../config/indicator-
 import { createSignalRuntime } from "../../signal/controller.ts";
 import { renderWelcomeArt, normalizeWelcomeArt, DEFAULT_WELCOME_ART } from "../../welcome/welcome-art.ts";
 import { getMotion } from "../../motion/catalog.ts";
+import { workingIndicatorStyles, type WorkingIndicatorStyle } from "../../working-vibes/frames.ts";
+import { resolveNativeWorkingIndicator } from "../../working-vibes/native-indicator.ts";
 
 const SCENES = [
   { path: "src/", label: "edit", event: "streaming" },
@@ -216,6 +218,22 @@ export function appearanceAudition(
 ): string[] {
   const proofWidth = Math.max(20, Math.min(width, 48));
 
+  if (setting === "vibes.indicatorStyle") {
+    const styles = workingIndicatorStyles();
+    const next = styles.find(style => style === candidate);
+    if (!next) return [];
+    const current = styles.find(style => style === currentValue) ?? "dots";
+    const appearance = resolvedFor(config.appearance, config);
+    const sample = (style: WorkingIndicatorStyle): string => {
+      const { frames } = resolveNativeWorkingIndicator(style, policy, appearance);
+      const samples = style === "weave" && frames.length > 1
+        ? [0, 1, 2, 3].map(quarter => frames[Math.floor(quarter * frames.length / 4)])
+        : frames.slice(0, 6);
+      return `${style}  ${samples.join("  ")}`;
+    };
+    return labelNowTry([sample(current)], [sample(next)]);
+  }
+
   if (setting === "signal.indicator") {
     if (!isSignalIndicator(candidate)) return [];
     const sample = (indicator: SignalIndicator) => railProof(config.appearance, { ...config, indicator }, sceneIndex, policy, proofWidth);
@@ -272,7 +290,7 @@ export function appearanceAudition(
     const sample = (mix: AppearanceMixConfig) => {
       const value: ColorValue = resolvedFor(mix, config).tokens[role];
       const text = `${role} · ${value}`;
-      if (policy.noColor) return text;
+      if (policy.noColor || policy.screenReader || policy.lowColor) return text;
       if (value === "rainbow") return rainbow(text);
       const name = THEME_COLOR_NAMES.find((color) => color === value);
       if (name) return theme.fg(name, text);
