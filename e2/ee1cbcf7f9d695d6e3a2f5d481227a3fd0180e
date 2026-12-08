@@ -1,0 +1,24 @@
+src/render/cinema-band.ts
+  h_1ef368c051bbc1 91-92,99
+src/session/cinema.ts
+  h_1ef368c051bbc1 36-37,56,77-80
+src/signal/cinema.ts
+  h_1ef368c051bbc1 69,74,77,79
+tests/cinema-band.test.ts
+  h_1ef368c051bbc1 10-11,74-82
+tests/cinema.test.ts
+  h_1ef368c051bbc1 137,141,151-164
+tests/deck.test.ts
+  h_1ef368c051bbc1 22,332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e2ee1cbcf7f9d695d6e3a2f5d481227a3fd0180e",
+  "prompts": {},
+  "humans": {
+    "h_1ef368c051bbc1": {
+      "author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
