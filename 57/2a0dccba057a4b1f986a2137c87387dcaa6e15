@@ -1,0 +1,52 @@
+docs/design/deck-layout.md
+  h_ff96ab4e26192c 49-60
+scripts/preview.mjs
+  h_ff96ab4e26192c 167-183,186,188-217,219,221-222,347-349,352,440
+src/extension/settings/appearance-audition.ts
+  h_ff96ab4e26192c 40-42,44,49
+src/extension/ui/deck/cinema-body.ts
+  h_ff96ab4e26192c 94-99
+src/extension/ui/deck/component.ts
+  h_ff96ab4e26192c 42,79,206-207,426
+src/extension/ui/deck/frames.ts
+  h_ff96ab4e26192c 14-15,66-70
+src/extension/ui/deck/hearth-body.ts
+  h_ff96ab4e26192c 62,67-69,71-92,98,111-112,114-116,120-122,124,126-127,129,159-160,198
+src/extension/ui/deck/home-body.ts
+  h_ff96ab4e26192c 61
+src/extension/ui/deck/navigation.ts
+  h_ff96ab4e26192c 45,48-49,73,124-127,137
+src/extension/ui/deck/render.ts
+  h_ff96ab4e26192c 76,121,242,341,354
+src/extension/ui/deck/types.ts
+  h_ff96ab4e26192c 8,135-136
+src/i18n/nl.ts
+  h_ff96ab4e26192c 167
+src/render/braille-canvas.ts
+  h_ff96ab4e26192c 158-166,168-186
+src/session/cinema.ts
+  h_ff96ab4e26192c 150,155-161,173,175-189
+tests/appearance-audition.test.ts
+  h_ff96ab4e26192c 1-25
+tests/braille-canvas.test.ts
+  h_ff96ab4e26192c 76-79
+tests/cinema.test.ts
+  h_ff96ab4e26192c 326-354
+tests/deck-nav.test.ts
+  h_ff96ab4e26192c 80,260-296
+tests/deck.test.ts
+  h_ff96ab4e26192c 355-366,372,394,411,453-459,484-529
+tests/welcome-art.test.ts
+  h_ff96ab4e26192c 55-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "572a0dccba057a4b1f986a2137c87387dcaa6e15",
+  "prompts": {},
+  "humans": {
+    "h_ff96ab4e26192c": {
+      "author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+src/motion/meteor.ts
+  h_ff96ab4e26192c 3
+src/render/braille-canvas.ts
+  h_ff96ab4e26192c 35,46-53,57-67,126-127,185
+src/render/lantern3d.ts
+  h_ff96ab4e26192c 123,176
+tests/braille-canvas.test.ts
+  h_ff96ab4e26192c 47,73,77,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be580586140b19d8054d768b50eb543796bca093",
+  "prompts": {},
+  "humans": {
+    "h_ff96ab4e26192c": {
+      "author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}

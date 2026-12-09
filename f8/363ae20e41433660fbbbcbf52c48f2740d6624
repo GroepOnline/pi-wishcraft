@@ -1,0 +1,22 @@
+src/extension/ui/deck/frames.ts
+  h_ff96ab4e26192c 15-16,38,63-80,85,92
+src/extension/ui/deck/navigation.ts
+  h_ff96ab4e26192c 48
+src/render/braille-canvas.ts
+  h_ff96ab4e26192c 172-177,182,184,186,188,190
+tests/braille-canvas.test.ts
+  h_ff96ab4e26192c 80-83
+tests/deck-nav.test.ts
+  h_ff96ab4e26192c 297-330
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8363ae20e41433660fbbbcbf52c48f2740d6624",
+  "prompts": {},
+  "humans": {
+    "h_ff96ab4e26192c": {
+      "author": "MisterWanted <chef-gh@chefgroep.nl>"
+    }
+  }
+}
