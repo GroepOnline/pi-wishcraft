@@ -71,7 +71,7 @@ test("status segment context consumes cached token budget without filesystem rea
   );
 });
 
-function runSignalOneShotSettle(): void {
+function runSignalOneShotSettle(expectedFrameMs?: number): void {
   let callback: (() => void) | null = null;
   let now = 0;
   const timer: RenderScheduler = {
@@ -99,6 +99,12 @@ function runSignalOneShotSettle(): void {
   assert.equal(signal.activity, "done");
   assert.equal(signal.active, true);
 
+  if (expectedFrameMs !== undefined) {
+    assert.equal(scheduler.nextDelay(), expectedFrameMs, "first paint honors the configured cadence");
+    now = expectedFrameMs - 1;
+    callback?.();
+    assert.equal(signal.lastFrameAt, undefined, "no paint before the configured cadence");
+  }
   now += 1000;
   callback?.();
 
@@ -126,7 +132,7 @@ test("terminal Signal one-shots settle under a slow WISHCRAFT_MOTION_FPS paint",
   const original = process.env.WISHCRAFT_MOTION_FPS;
   process.env.WISHCRAFT_MOTION_FPS = "5";
   try {
-    runSignalOneShotSettle();
+    runSignalOneShotSettle(200);
   } finally {
     if (original === undefined) {
       delete process.env.WISHCRAFT_MOTION_FPS;

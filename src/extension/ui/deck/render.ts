@@ -130,6 +130,7 @@ export function renderDeckFrame(
   motionAllowed = true,
   hearthOwner?: object,
   hostAscii = false,
+  ambientMotionAllowed = motionAllowed && snapshot.motionLevel === "full",
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const { inner, showRail, showNav, leftW, rightW, centerW } = deckColumns(width);
@@ -157,7 +158,7 @@ export function renderDeckFrame(
   const entrance = clamp01(anim?.entrance ?? 1);
   const sweep = clamp01(anim?.sweep ?? 1);
   const pulse = clamp01(anim?.pulse ?? 0);
-  const breathe = anim?.breathe ?? 0;
+  const breathe = ambientMotionAllowed ? anim?.breathe ?? 0 : 0;
 
   // The frame's own light: every border cell is sampled from a drifting field,
   // so the edge of the window breathes with the session instead of sitting
@@ -165,7 +166,7 @@ export function renderDeckFrame(
   const auroraRamp = motionRampPalette("accent", "sep");
   const frameDrive = hearthDrive(snapshot);
   const auroraFor = (edge: "top" | "bottom"): EdgeAurora => ({
-    active: pulse > 0 && auroraActive(frameDrive, pulse),
+    active: ambientMotionAllowed && pulse > 0 && auroraActive(frameDrive, pulse),
     code: (position) =>
       auroraCode(auroraRamp, {
         position,
@@ -190,7 +191,7 @@ export function renderDeckFrame(
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const centerRaw = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal, hearthOwner }),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal, hearthOwner, ambientMotionAllowed }),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -239,7 +240,7 @@ export function renderDeckFrame(
   const rows = lines.length;
   const sideBorder = border(vertical);
   const sideCell = (edge: "left" | "right", position: number): string => {
-    if (pulse <= 0 || !auroraActive(frameDrive, pulse)) return sideBorder;
+    if (!ambientMotionAllowed || pulse <= 0 || !auroraActive(frameDrive, pulse)) return sideBorder;
     const code = auroraCode(auroraRamp, {
       position,
       now: visualTick,
@@ -314,7 +315,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  { ascii = false, rule, hearthOwner }: { ascii?: boolean; rule?: string; hearthOwner?: object | undefined } = {},
+  { ascii = false, rule, hearthOwner, ambientMotionAllowed = motionAllowed && snapshot.motionLevel === "full" }: { ascii?: boolean; rule?: string; hearthOwner?: object | undefined; ambientMotionAllowed?: boolean } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -330,7 +331,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, shortcuts, theme, width, rule));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner, motion: ambientMotionAllowed }));
       break;
     case "cinema":
       body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule }));

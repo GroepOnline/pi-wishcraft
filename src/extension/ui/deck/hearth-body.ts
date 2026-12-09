@@ -156,6 +156,8 @@ export interface HearthRenderOptions {
   now?: number;
   /** Force the monochrome lantern (ASCII hosts, or motion level off). */
   ascii?: boolean;
+  /** Disable decorative rotation, flicker and particles, but keep the throughput readout. */
+  motion?: boolean;
   /** Stable identity of the owning Deck instance; omit only for a singleton preview. */
   owner?: object;
 }
@@ -170,7 +172,10 @@ export function hearthLines(
   width: number,
   options: HearthRenderOptions = {},
 ): string[] {
-  const now = options.now ?? Date.now();
+  const motion = options.motion !== false;
+  const owner = options.owner ?? fallbackOwner;
+  const now = motion ? options.now ?? Date.now() : 0;
+  if (!motion || options.ascii) runtimes.delete(owner);
   const pane = Math.max(20, width);
   const drive = hearthDrive(snapshot);
   const flare = clamp01((snapshot.tps?.outRate ?? 0) / 120);
@@ -194,12 +199,14 @@ export function hearthLines(
       flare,
       now,
     });
-    const embers = renderEmberCells(
-      fieldAt(now, cols * 2, LANTERN_ROWS * 4, drive, options.owner ?? fallbackOwner),
-      cols,
-      LANTERN_ROWS,
-    );
-    for (const line of paintCells(overlayCells(lantern, embers), ramp)) {
+    const cells = motion
+      ? overlayCells(lantern, renderEmberCells(
+          fieldAt(now, cols * 2, LANTERN_ROWS * 4, drive, owner),
+          cols,
+          LANTERN_ROWS,
+        ))
+      : lantern;
+    for (const line of paintCells(cells, ramp)) {
       lines.push(centreLine(line, pane));
     }
   }

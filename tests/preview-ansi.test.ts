@@ -23,3 +23,16 @@ test("preview maps basic and bright SGR colors onto the 16-color palette", () =>
   assert.match(ansiToHtml("\x1b[102mbright bg"), /background:rgb\(0,255,0\)">bright bg/);
   assert.match(ansiToHtml("\x1b[31mred\x1b[39mplain"), /<\/span>plain$/);
 });
+
+test("indexed ANSI colors 0..15 match their basic and bright foreground/background equivalents", () => {
+  for (let index = 0; index < 16; index++) {
+    const fg = index < 8 ? 30 + index : 90 + index - 8;
+    const bg = index < 8 ? 40 + index : 100 + index - 8;
+    assert.equal(ansiToHtml("\x1b[38;5;" + index + "mink"), ansiToHtml("\x1b[" + fg + "mink"));
+    assert.equal(ansiToHtml("\x1b[48;5;" + index + "mink"), ansiToHtml("\x1b[" + bg + "mink"));
+  }
+});
+
+test("SGR color parameters equal to reset codes remain color parameters", () => {
+  assert.match(ansiToHtml("\x1b[1;38;2;39;0;22;48;2;27;49;0mink"), /color:rgb\(39,0,22\);background:rgb\(27,49,0\);font-weight:600">ink/);
+});

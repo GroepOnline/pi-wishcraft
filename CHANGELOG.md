@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix indexed ANSI colors in the preview, honor ambient motion accessibility for Hearth and the Deck aurora, resume interrupted Deck gestures, preserve contributed route keyboard handling, and keep Cinema beat identity stable through late turn renumbering.
+
 ## [1.37.0] - 2026-12-08
 
 - Lanternwake's activity rail crosses two light threads along fixed terminal cells instead of swapping block glyphs: each thread carries a short tail, they brighten as they meet, and the phase survives a move from thinking to streaming. The optional Weave spinner borrows the same three motion colors and hands light between two fixed braille blocks. Footer and Pi working spinner now share one indicator vocabulary: orbit, braille, scanner (a cell that fills), comet (corner-lit cell) and aurora (level that swells), each with a still frame under reduced motion and ASCII fallbacks. The footer honors its rail, orbit, braille and text choices. The separate Pi working spinner adds compact orbit and still styles with a frame preview in settings.
