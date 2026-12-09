@@ -15,6 +15,7 @@ import {
   PRESET_NAMES,
   setConfig,
 } from "../core/state.ts";
+import type { RuntimeState } from "../core/types.ts";
 import {
   checkPeerRuntime,
   formatPeerGuardWarning,
@@ -30,6 +31,12 @@ import {
 export interface ActivationDeps {
   readStashedPromptHistory: () => string[];
   dismissWelcome: (rt: unknown, ctx: unknown) => void;
+  registerIdeasTool?: (
+    pi: ExtensionAPI,
+    rt: RuntimeState,
+    settings: Record<string, unknown>,
+  ) => boolean;
+  registerEntryRenderers?: (pi: ExtensionAPI) => boolean;
 }
 
 export default function powerlineFooter(
@@ -63,4 +70,6 @@ export default function powerlineFooter(
   registerCommands(pi, rt);
   setupInlineInvocation(pi, rt);
   setupHooks(pi, rt, process.cwd());
+  deps.registerIdeasTool?.(pi, rt, startupSettings);
+  deps.registerEntryRenderers?.(pi);
 }

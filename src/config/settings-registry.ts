@@ -64,6 +64,7 @@ export const SETTING_DEFAULTS = {
   "wishcraft.motion.keywords": true,
   "wishcraft.hooksEnabled": true,
   "wishcraft.repairsEnabled": true,
+  "wishcraft.ideasToolEnabled": false,
   "wishcraft.workingIndicatorStyle": "dots",
 } as const satisfies Record<string, SettingValue>;
 
@@ -71,7 +72,7 @@ export const SETTING_GROUPS = [
   { id: "status", title: "Status bar" },
   { id: "vibes", title: "Welcome & vibes" },
   { id: "skills", title: "Skills" },
-  { id: "harness", title: "Hooks & repairs (harness)" },
+  { id: "harness", title: "Hooks, repairs & tools (harness)" },
   { id: "shortcuts", title: "Shortcuts" },
   { id: "shell", title: "Shell & bash mode" },
   { id: "interface", title: "Interface" },
@@ -173,6 +174,7 @@ export const SETTINGS_REGISTRY = [
   { id: "harness.hooks", path: "wishcraft.hooksEnabled", group: "harness", label: "Hooks enabled", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.hooksEnabled"], hint: "gate for configured preToolUse / postToolUse / sessionStart hooks" },
   { id: "harness.repairs", path: "wishcraft.repairsEnabled", group: "harness", label: "Tool-input repairs", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.repairsEnabled"], hint: "null-for-optional, auto-link, json-array, path aliases" },
   { id: "harness.policy", path: "wishcraft.policyEnabled", group: "harness", label: "Policy engine", kind: "toggle", hint: "gate for wishcraft.policy deny/inject rules" },
+  { id: "harness.ideasTool", path: "wishcraft.ideasToolEnabled", group: "harness", label: "Ideas LLM tool", kind: "toggle", defaultValue: SETTING_DEFAULTS["wishcraft.ideasToolEnabled"], hint: "opt-in wishcraft_ideas tool for listing, adding, and updating queued ideas", restartRequired: true },
   { id: "budget.dailyTokens", path: "wishcraft.tokenBudget.daily", group: "harness", label: "Daily token budget", kind: "number", min: 0, hint: "colours the cost segment; never blocks. 0 = off" },
   { id: "shortcut.menu", path: "powerlineShortcuts.menu", group: "shortcuts", label: "Menu", kind: "text", hint: "e.g. alt+p" },
   { id: "shortcut.info", path: "powerlineShortcuts.info", group: "shortcuts", label: "Info", kind: "text" },
