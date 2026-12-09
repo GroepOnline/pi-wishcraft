@@ -66,7 +66,7 @@ export function createCinemaBuffer(): CinemaBuffer {
  * late (a tool result resolving after the next turn started) is inserted at
  * its wall-clock position instead of printing the reel out of order.
  */
-export function recordBeat(buffer: CinemaBuffer, beat: CinemaBeat): CinemaBuffer {
+export function recordBeat(buffer: CinemaBuffer, beat: Omit<CinemaBeat, "sequence">): CinemaBuffer {
   if (!Number.isFinite(beat.at)) return buffer;
   const sequence = buffer.nextSequence ?? buffer.beats.reduce((max, entry) => Math.max(max, (entry.sequence ?? -1) + 1), 0);
   const next: CinemaBeat = {

@@ -417,8 +417,8 @@ test("the baseline is a repo-only artifact and stays out of the tarball", () => 
   }
   assert.equal(result.status, 0, result.stderr);
   const packedOutput = JSON.parse(result.stdout) as
-    | Array<{ files: Array<{ path: string }> }>
-    | Record<string, { files: Array<{ path: string }> }>;
+    | { files: { path: string }[] }[]
+    | Record<string, { files: { path: string }[] }>;
   const packed = Array.isArray(packedOutput)
     ? packedOutput[0]
     : Object.values(packedOutput)[0];

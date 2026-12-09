@@ -118,7 +118,7 @@ export function buildDeckSessionSnapshot(
     recentActivity: deckRecentActivity(rt, queue.leadingText),
     nextIntent: queue.leadingText,
     motionLevel: config.motionLevel,
-    ambientMotionAllowed: channelAllowed("ambient", rt.motionPolicy),
+    isAmbientMotionAllowed: channelAllowed("ambient", rt.motionPolicy),
     policySummary: describePolicy(rt.motionPolicy),
     usage,
     tps: deckTps(usage),

@@ -24,12 +24,22 @@ test("preview maps basic and bright SGR colors onto the 16-color palette", () =>
   assert.match(ansiToHtml("\x1b[31mred\x1b[39mplain"), /<\/span>plain$/);
 });
 
-test("indexed ANSI colors 0..15 match their basic and bright foreground/background equivalents", () => {
+test("indexed ANSI colors 0..15 match the xterm palette and their basic/bright equivalents", () => {
+  const expected = [
+    [0, 0, 0], [205, 0, 0], [0, 205, 0], [205, 205, 0],
+    [0, 0, 238], [205, 0, 205], [0, 205, 205], [229, 229, 229],
+    [127, 127, 127], [255, 0, 0], [0, 255, 0], [255, 255, 0],
+    [92, 92, 255], [255, 0, 255], [0, 255, 255], [255, 255, 255],
+  ];
   for (let index = 0; index < 16; index++) {
     const fg = index < 8 ? 30 + index : 90 + index - 8;
     const bg = index < 8 ? 40 + index : 100 + index - 8;
-    assert.equal(ansiToHtml("\x1b[38;5;" + index + "mink"), ansiToHtml("\x1b[" + fg + "mink"));
-    assert.equal(ansiToHtml("\x1b[48;5;" + index + "mink"), ansiToHtml("\x1b[" + bg + "mink"));
+    const indexedFg = ansiToHtml("\x1b[38;5;" + index + "mink");
+    const indexedBg = ansiToHtml("\x1b[48;5;" + index + "mink");
+    assert.equal(indexedFg, ansiToHtml("\x1b[" + fg + "mink"));
+    assert.equal(indexedBg, ansiToHtml("\x1b[" + bg + "mink"));
+    assert.match(indexedFg, new RegExp("color:rgb\\(" + expected[index].join(",") + "\\)"));
+    assert.match(indexedBg, new RegExp("background:rgb\\(" + expected[index].join(",") + "\\)"));
   }
 });
 

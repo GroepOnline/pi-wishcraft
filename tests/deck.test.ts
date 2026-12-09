@@ -550,7 +550,7 @@ test("the hearth route burns inside the frame at every width", () => {
 test("a runtime ambient-policy denial gates hearth motion even when the render argument is omitted", () => {
   const live = {
     ...snapshot,
-    ambientMotionAllowed: false,
+    isAmbientMotionAllowed: false,
     tps: { outRate: 80, inRate: 20, spark: [1, 2, 3], ttftMs: 400 },
   };
   const state = { ...navState, route: "hearth" as const };

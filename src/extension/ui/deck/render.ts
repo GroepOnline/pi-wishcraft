@@ -130,7 +130,7 @@ export function renderDeckFrame(
   motionAllowed = true,
   hearthOwner?: object,
   hostAscii = false,
-  ambientMotionAllowed = motionAllowed && (snapshot.ambientMotionAllowed ?? snapshot.motionLevel === "full"),
+  ambientMotionAllowed = motionAllowed && (snapshot.isAmbientMotionAllowed ?? snapshot.motionLevel === "full"),
 ): string[] {
   const visualTick = motionAllowed ? tick : 0;
   const { inner, showRail, showNav, leftW, rightW, centerW } = deckColumns(width);
@@ -315,7 +315,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  { isAscii: ascii = false, rule, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed = motionAllowed && (snapshot.ambientMotionAllowed ?? snapshot.motionLevel === "full") }: { isAscii?: boolean; rule?: string; hearthOwner?: object | undefined; isAmbientMotionAllowed?: boolean } = {},
+  { isAscii: ascii = false, rule, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed = motionAllowed && (snapshot.isAmbientMotionAllowed ?? snapshot.motionLevel === "full") }: { isAscii?: boolean; rule?: string; hearthOwner?: object | undefined; isAmbientMotionAllowed?: boolean } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
