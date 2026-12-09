@@ -169,3 +169,34 @@ export interface CustomPresetConfig {
   /** Semantic design tokens; `colors` entries still win over derived values. */
   tokens?: Partial<WishcraftTokens>;
 }
+
+/** Opt-in Pi 1.0+ runtime toggles parsed from wishcraft settings. */
+export interface IdeasToolRuntimeConfig {
+  ideasToolEnabled: boolean;
+}
+
+/** Structured payload for `wishcraft:idea` custom session entries. */
+export interface WishcraftIdeaEntryData {
+  id?: string;
+  text?: string;
+  reviewStatus?: "idea" | "in-progress" | "done" | string;
+  tags?: string[];
+  target?: string;
+}
+
+/** Structured payload for `wishcraft:repair` custom session entries. */
+export interface WishcraftRepairEntryData {
+  tool?: string;
+  repairs?: string[];
+  summary?: string;
+  detail?: string;
+}
+
+/** Structured payload for `wishcraft:bash` custom session entries. */
+export interface WishcraftBashEntryData {
+  command?: string;
+  exitCode?: number;
+  durationMs?: number;
+  cwd?: string;
+  outputPreview?: string;
+}
