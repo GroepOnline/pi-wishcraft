@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-09
+
 - Fix indexed ANSI colors in the preview, honor ambient motion accessibility for Hearth and the Deck aurora, resume interrupted Deck gestures, preserve contributed route keyboard handling, and keep Cinema beat identity stable through late turn renumbering.
 
 ## [1.38.0] - 2026-12-09
