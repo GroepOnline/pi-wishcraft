@@ -5,7 +5,8 @@
  * Compares the `ExtensionAPI` surface declared in the installed upstream
  * `types.d.ts` against actual usage in `src/` and `index.ts`.
  * Exits 0 by default (even if `node_modules` is absent); pass `--strict`
- * to fail if upstream types are missing or any critical API is unavailable.
+ * to fail if upstream types are missing, a critical API is unavailable, or
+ * `src/` calls a method or subscribes to an event absent upstream.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -154,9 +155,11 @@ function main() {
 
   const surface = parseExtensionApiSurface(readFileSync(typesPath, "utf8"));
   const upstreamMethodSet = new Set(surface.methods);
+  const upstreamEventSet = new Set(surface.events);
   const usedMethodNames = [...usage.usedMethods.keys()].sort();
   const missingCritical = CRITICAL_APIS.filter((api) => !upstreamMethodSet.has(api));
   const unknownUsed = usedMethodNames.filter((api) => !upstreamMethodSet.has(api));
+  const unknownEvents = usage.usedEvents.filter((event) => !upstreamEventSet.has(event));
   const unusedMethods = surface.methods.filter((api) => !usage.usedMethods.has(api));
 
   console.log(
@@ -173,18 +176,23 @@ function main() {
   );
   console.log(`  unused ExtensionAPI methods (${unusedMethods.length}): ${unusedMethods.join(", ")}`);
 
-  if (missingCritical.length > 0 || unknownUsed.length > 0) {
+  if (missingCritical.length > 0 || unknownUsed.length > 0 || unknownEvents.length > 0) {
     if (missingCritical.length > 0) {
       console.error(`  missing critical upstream APIs: ${missingCritical.join(", ")}`);
     }
     if (unknownUsed.length > 0) {
       console.error(`  src calls absent from upstream ExtensionAPI: ${unknownUsed.join(", ")}`);
     }
+    if (unknownEvents.length > 0) {
+      console.error(`  src events absent from upstream ExtensionAPI: ${unknownEvents.join(", ")}`);
+    }
     if (strict) {
       process.exit(1);
     }
   } else {
-    console.log("  parity status: OK (all critical and used ExtensionAPI methods present)");
+    console.log(
+      "  parity status: OK (all critical and used ExtensionAPI methods and events present)",
+    );
   }
 }
 

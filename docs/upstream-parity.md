@@ -5,14 +5,14 @@
 ## Version & Dependency Policy
 
 - **`peerDependencies`:** `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`, and `@earendil-works/pi-ai` are declared as `"*"` so any compatible Pi host runtime can load Wishcraft without peer conflicts.
-- **`devDependencies`:** Pinned to `^1.5.0` (verified in `bun.lock`) for deterministic TypeScript type-checking (`tsc --noEmit`) and local parity audits.
+- **`devDependencies`:** Declared as `^1.5.0` and resolved to `1.5.0` in `bun.lock` for deterministic TypeScript type-checking (`tsc --noEmit`) and local parity audits.
 - **No silent Pi core rewrites:** Wishcraft only integrates through documented `ExtensionAPI`, `ExtensionContext.ui`, and settings surfaces.
 
 ## Covered Upstream Surfaces
 
 | Surface | Upstream API | Status | Wishcraft Entry Points |
 | --- | --- | --- | --- |
-| Lifecycle & hooks | `ExtensionAPI.on(...)` | Adopted | `src/extension/session/activate.ts`, `src/extension/hooks/index.ts`, `src/extension/policy/` |
+| Lifecycle & hooks | `ExtensionAPI.on(...)` | Adopted | `src/extension/session/activate.ts`, `src/extension/hooks/index.ts`, `src/extension/hooks/policy-engine.ts`, `src/extension/hooks/policy-config.ts` |
 | Slash commands | `ExtensionAPI.registerCommand` | Adopted | `src/extension/commands/commands.ts`, `queue-commands.ts`, `vibe-command.ts` |
 | Keyboard shortcuts | `ExtensionAPI.registerShortcut` | Adopted | `src/extension/commands/commands.ts` (`menu`, `info`, configurable bindings) |
 | Prompt delivery | `ExtensionAPI.sendUserMessage` | Adopted | `src/extension/queue/queue-integration.ts` |
@@ -20,7 +20,7 @@
 | Transcript entry renderers | `ExtensionAPI.registerEntryRenderer` / `registerMessageRenderer` | Tracked | Monitored for custom status/mission cards in v1.5+ |
 | Custom editors | `ctx.ui.setEditorComponent` | Adopted | `src/extension/ui/custom-editor.ts`, `bash-mode/editor.ts` |
 | Themes & colors | `ctx.ui.theme` / Pi `Theme` tokens | Adopted | `src/theme/`, `src/config/structural-presets.ts`, `src/extension/contrib/appearance.ts` |
-| Settings | `getSettingsPath` / `ExtensionAPI.getSettings` | Adopted | `src/config/settings-registry.ts`, `src/extension/settings/` |
+| Settings | Wishcraft settings JSON and registry | Adopted | `src/extension/settings/settings-io.ts`, `src/config/settings-registry.ts` |
 
 ## Parity Audit Workflow
 
@@ -30,7 +30,7 @@ Run the automated audit script anytime `devDependencies` are bumped or before cu
 bun scripts/upstream-audit.mjs
 ```
 
-For CI or strict verification (exits non-zero if `node_modules` types are missing or any critical `ExtensionAPI` method used by `src/` is absent from upstream types):
+For CI or strict verification (exits non-zero if `node_modules` types are missing, a critical `ExtensionAPI` method is absent from upstream types, or any `ExtensionAPI` method or event used by `src/` is absent from upstream types):
 
 ```bash
 bun scripts/upstream-audit.mjs --strict
@@ -40,8 +40,8 @@ bun scripts/upstream-audit.mjs --strict
 
 1. Reads declared versions in `package.json` and installed versions in `node_modules/@earendil-works/pi-coding-agent/package.json`.
 2. Parses `export interface ExtensionAPI` from `node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts` (gracefully reporting a warning and exiting `0` if `node_modules` is absent unless `--strict` is set).
-3. Scans `src/` and `index.ts` for `pi.<method>(` calls, `pi.on("<event>"` subscriptions, and key UI/theme/settings surfaces (`setEditorComponent`, `theme`, `getSettings`).
-4. Prints a concise summary of adopted vs. available upstream `ExtensionAPI` methods and flags any critical API drift.
+3. Scans `src/` and `index.ts` for `pi.<method>(` calls, `pi.on("<event>"` subscriptions, and key UI/theme/settings surfaces (`setEditorComponent`, `theme`, `settings`).
+4. Prints a concise summary of adopted vs. available upstream `ExtensionAPI` methods and events and flags any critical API or event drift.
 
 ### Upstream Upgrade Checklist
 

@@ -9,7 +9,7 @@
  */
 
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 
 import type { PowerlineQueueItem } from "../../../queue/types.ts";
 
@@ -32,6 +32,7 @@ export interface MissionPromoteOptions {
 
 const MAX_TITLE_CHARS = 80;
 const MAX_SLUG_CHARS = 40;
+const MAX_COLLISION_ATTEMPTS = 1000;
 
 /** Derive a concise single-line title from raw idea text. */
 export function extractMissionTitle(text: string): string {
@@ -59,6 +60,12 @@ export function slugifyMissionTitle(
     .slice(0, maxLength)
     .replace(/-+$/g, "");
   return slug || "mission";
+}
+
+/** Sanitize an idea ID so it is safe to embed in a single filename. */
+export function sanitizeMissionId(id: string): string {
+  const cleaned = id.replace(/[^a-zA-Z0-9_-]/g, "");
+  return cleaned || "idea";
 }
 
 /** Return true when `<cwd>/.pi/missions` exists and is a directory. */
@@ -112,11 +119,44 @@ export function formatMissionBrief(
   ].join("\n");
 }
 
+function assertPathWithinDir(dir: string, candidate: string): void {
+  const rel = relative(dir, candidate);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) {
+    throw new Error(`Resolved mission path escapes inbox directory: ${candidate}`);
+  }
+}
+
+function writeUniqueMissionFile(
+  inboxDir: string,
+  baseName: string,
+  content: string,
+): string {
+  const resolvedInbox = resolve(inboxDir);
+  for (let attempt = 1; attempt <= MAX_COLLISION_ATTEMPTS; attempt += 1) {
+    const filename =
+      attempt === 1 ? `${baseName}.md` : `${baseName}-${attempt}.md`;
+    const filePath = resolve(resolvedInbox, filename);
+    assertPathWithinDir(resolvedInbox, filePath);
+    try {
+      writeFileSync(filePath, content, { encoding: "utf-8", flag: "wx" });
+      return filePath;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code;
+      if (code === "EEXIST") continue;
+      throw error;
+    }
+  }
+  throw new Error(
+    `Could not allocate a unique mission file for ${baseName} after ${MAX_COLLISION_ATTEMPTS} attempts`,
+  );
+}
+
 /**
  * Promote an idea to `pi-missions`.
  *
- * - If `.pi/missions` exists (or `forceCreateInbox` is true), writes
- *   `.pi/missions/inbox/<slug>-<id>.md` and returns `mode: "inbox-file"`.
+ * - If `.pi/missions` exists (or `forceCreateInbox` is true), writes a unique
+ *   `.pi/missions/inbox/<slug>-<id>.md` file (appending `-2`, `-3`, ... rather
+ *   than overwriting existing files) and returns `mode: "inbox-file"`.
  * - Otherwise returns `mode: "prompt-handoff"` with a ready-to-run brief and
  *   `/mission` command so `/ideas` can hand off cleanly without mutating the
  *   workspace.
@@ -130,13 +170,13 @@ export function promoteIdeaToMission(
   const missionsPresent = hasPiMissionsDir(cwd);
 
   if (missionsPresent || options.forceCreateInbox) {
-    const inboxDir = join(cwd, ".pi", "missions", "inbox");
+    const resolvedCwd = resolve(cwd);
+    const inboxDir = resolve(resolvedCwd, ".pi", "missions", "inbox");
     mkdirSync(inboxDir, { recursive: true });
     const slug = slugifyMissionTitle(item.text);
-    const filename = `${slug}-${item.id}.md`;
-    const filePath = join(inboxDir, filename);
-    writeFileSync(filePath, brief, "utf-8");
-    const relPath = relative(cwd, filePath) || filePath;
+    const safeId = sanitizeMissionId(item.id);
+    const filePath = writeUniqueMissionFile(inboxDir, `${slug}-${safeId}`, brief);
+    const relPath = relative(resolvedCwd, filePath) || filePath;
     return {
       promotedPath: filePath,
       mode: "inbox-file",
@@ -152,6 +192,6 @@ export function promoteIdeaToMission(
     mode: "prompt-handoff",
     brief,
     command,
-    message: `No .pi/missions directory found; loaded mission brief for ${item.id} into editor`,
+    message: `No .pi/missions directory found; loaded mission brief (${command}) for ${item.id} into editor`,
   };
 }

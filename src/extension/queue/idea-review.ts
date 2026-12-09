@@ -69,7 +69,7 @@ export function buildIdeaPickerItems(
 }
 
 export interface BuildIdeaActionItemsOptions {
-  /** Include the `[m] Promote to pi-missions` handoff action. */
+  /** Include the `Promote to pi-missions` handoff action. */
   includeMissionPromote?: boolean;
 }
 
@@ -94,7 +94,7 @@ export function buildIdeaActionItems(
   if (options?.includeMissionPromote) {
     items.push({
       value: "mission",
-      label: "[m] Promote to pi-missions",
+      label: "Promote to pi-missions",
       description: "Write to .pi/missions/inbox or load mission brief",
     });
   }
@@ -263,9 +263,21 @@ async function chooseIdeaReviewAction(
   }
 
   if (selected.value === "mission") {
-    const result = promoteIdeaToMission(item, ctx.cwd ?? process.cwd());
+    let result: ReturnType<typeof promoteIdeaToMission>;
+    try {
+      result = promoteIdeaToMission(item, ctx.cwd ?? process.cwd());
+    } catch (error) {
+      ctx.ui.notify(
+        `Could not promote idea ${item.id}: ${error instanceof Error ? error.message : String(error)}`,
+        "error",
+      );
+      return;
+    }
     if (result.mode === "prompt-handoff" && typeof ctx.ui.setEditorText === "function") {
-      ctx.ui.setEditorText(result.brief);
+      const handoffText = result.command
+        ? `${result.command}\n\n${result.brief}`
+        : result.brief;
+      ctx.ui.setEditorText(handoffText);
     }
     const existingTags = item.tags ?? [];
     const nextTags = existingTags.includes("mission")
