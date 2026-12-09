@@ -1,0 +1,31 @@
+tests/deck.test.ts
+  s_bfa31dfd07282b::t_f6fa49338c69ac 553
+src/extension/ui/deck/render.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 133,318
+src/extension/ui/deck/session-snapshot.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 121
+src/session/cinema.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 69
+tests/audit-gate.test.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 420-421
+tests/preview-ansi.test.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 27-33,37-42
+src/extension/ui/deck/types.ts
+  s_bfa31dfd07282b::t_3aa427e743256a 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1262bc37b284aef161a5d9070204c7affac97d9d",
+  "prompts": {},
+  "sessions": {
+    "s_bfa31dfd07282b": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "almond-kettle",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
