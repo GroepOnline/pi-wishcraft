@@ -1,0 +1,64 @@
+CHANGELOG.md
+  s_bfa31dfd07282b::t_e9e0101e405f7c 7-12
+bash-mode/editor-dispatch.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-382
+src/extension/queue/mission-promote.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-197
+src/extension/ui/entry-renderers.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-234
+tests/mission-promote.test.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-368
+src/extension/ui/custom-editor.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1,19-24,163-164,171-178,184-192,226-229,235
+bash-mode/completion.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 2-8
+scripts/upstream-audit.mjs
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-199
+bash-mode/completion-sources.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-248
+docs/upstream-parity.md
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-51
+src/config/types-runtime.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 172-202
+src/extension/session/activate.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 18,34-39,73-74
+src/extension/tools/ideas-tool.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-264
+index.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 4-5,21-22
+scripts/check-file-size.mjs
+  s_bfa31dfd07282b::t_e9e0101e405f7c 40-41
+src/extension/queue/idea-review.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 32,71-79,82,93-101,123-124,244-245,265-291,293
+  s_bfa31dfd07282b::t_db5b54b1a1b7c1 292,294
+tests/pi-1-0-integrations.test.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-273
+package.json
+  s_bfa31dfd07282b::t_e9e0101e405f7c 3
+src/i18n/nl.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 17,112,114,116-118
+src/config/settings-registry.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 67,75,177
+ROADMAP.md
+  s_bfa31dfd07282b::t_e9e0101e405f7c 3,9-13,15,17-19,21,23-25,29-31
+src/extension/ui/custom-editor-helpers.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 1-350
+bash-mode/editor.ts
+  s_bfa31dfd07282b::t_e9e0101e405f7c 21-31,38-120,131,136-139,183-186,212-223,225-232,236-258,260,262-269,273,277-284,307-309,348-350,355-360
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a58b1e422ca7801b2105a5f42661c0aaa25b2c57",
+  "prompts": {},
+  "sessions": {
+    "s_bfa31dfd07282b": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "almond-kettle",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
