@@ -3,7 +3,7 @@
  * The Deck and the preview server both read this; nothing here touches ctx.ui.
  */
 
-import { MOTION_CATALOG } from "./catalog.ts";
+import { getAllMotions } from "./catalog.ts";
 import {
   brailleWakeGlyph,
   frameAt,
@@ -38,7 +38,7 @@ export function motionMatchesQuery(def: MotionDef, query: string): boolean {
 
 export function filterMotions(
   query: string,
-  catalog: readonly MotionDef[] = MOTION_CATALOG,
+  catalog: readonly MotionDef[] = getAllMotions(),
 ): MotionDef[] {
   return catalog.filter((def) => motionMatchesQuery(def, query));
 }

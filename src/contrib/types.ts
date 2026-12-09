@@ -12,7 +12,7 @@ export interface ContributedDeckRoute {
 export interface ContributedSignalSource {
   id: string;
   label: string;
-  /** Called on each Signal repaint; must not throw. */
+  /** Called on each Signal repaint; must return synchronously and never throw. */
   render?: (ctx: unknown) => string | null;
 }
 
@@ -33,18 +33,42 @@ export interface ContributedRecipeOrAction {
 
 export type ContributedSettingKind = "toggle" | "select" | "number" | "text";
 
-export interface ContributedSetting {
+export interface ContributedSettingBase {
   /** Namespaced dotted key, e.g. "contrib.acme.enabled". */
   key: string;
   label: string;
   description?: string;
   group?: string;
-  kind: ContributedSettingKind;
-  defaultValue: boolean | number | string;
-  choices?: readonly string[];
+}
+
+export interface ContributedToggleSetting extends ContributedSettingBase {
+  kind: "toggle";
+  defaultValue: boolean;
+}
+
+export interface ContributedTextSetting extends ContributedSettingBase {
+  kind: "text";
+  defaultValue: string;
+}
+
+export interface ContributedSelectSetting extends ContributedSettingBase {
+  kind: "select";
+  choices: readonly string[];
+  defaultValue: string;
+}
+
+export interface ContributedNumberSetting extends ContributedSettingBase {
+  kind: "number";
+  defaultValue: number;
   min?: number;
   max?: number;
 }
+
+export type ContributedSetting =
+  | ContributedToggleSetting
+  | ContributedTextSetting
+  | ContributedSelectSetting
+  | ContributedNumberSetting;
 
 export type ContributionResult<T> =
   | { ok: true; value: T }

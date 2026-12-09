@@ -28,6 +28,7 @@ export {
   channelsForEvent,
   defaultMotionFor,
   eventUsesChannel,
+  getAllMotions,
   getMotion,
   isContinuous,
 } from "./catalog.ts";

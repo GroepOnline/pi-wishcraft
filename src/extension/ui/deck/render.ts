@@ -2,7 +2,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { meteorRow } from "../../../motion/meteor.ts";
 import { clamp01 } from "../../../motion/design.ts";
-import { MOTION_CATALOG } from "../../../motion/catalog.ts";
+import { getAllMotions } from "../../../motion/catalog.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
 import { effectiveAppearanceMix, resolveAppearanceMix } from "../../../config/appearance.ts";
 import { wishcraftSurfaceTheme } from "../../../theme/wishcraft-theme.ts";
@@ -389,7 +389,7 @@ function centerRouteBody(
       );
       body.push(snapshot.policySummary);
       body.push(`Preset: ${config.preset} · base ${snapshot.appearanceBase}`);
-      body.push(`Catalog: ${MOTION_CATALOG.length} motions`);
+      body.push(`Catalog: ${getAllMotions().length} motions`);
       body.push("");
       // Config half of the diagnosis: which settings.json wins, which keys
       // are shadowed or typos, which stored values are being discarded.
