@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-09
+
 - **Extension Contract v1.4:** Added a typed contribution registry (`src/contrib/`) for custom motions, recipes/actions, and settings with automatic docgen and zero-cycle catalog wiring.
 - **Pi 1.0+ Integrations:** Added the opt-in `wishcraft_ideas` LLM tool (`wishcraft.ideasToolEnabled`, default `false`) for listing, adding, and updating queued ideas, plus structured `registerEntryRenderer` cards for `wishcraft:idea`, `wishcraft:repair`, and `wishcraft:bash` entries with terminal escape sanitization.
 - **`pi-missions` Handoff & Upstream Parity:** Added zero-dependency `Promote to pi-missions` handoff in `/ideas` (safe `.pi/missions/inbox/` brief export or prompt handoff), `scripts/upstream-audit.mjs`, `docs/upstream-parity.md`, and a refreshed `ROADMAP.md`.
