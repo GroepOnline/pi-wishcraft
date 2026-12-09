@@ -1,6 +1,8 @@
 import powerlineFooter from "./src/extension/session/activate.ts";
 import { readPersistedStashHistory } from "./src/extension/history/stash-history.ts";
 import { dismissWelcome } from "./src/extension/welcome/welcome-control.ts";
+import { registerIdeasTool } from "./src/extension/tools/ideas-tool.ts";
+import { registerEntryRenderers } from "./src/extension/ui/entry-renderers.ts";
 
 export {
   parseBashModeSettings,
@@ -16,5 +18,7 @@ export default function entry(pi: Parameters<typeof powerlineFooter>[0]) {
   return powerlineFooter(pi, {
     readStashedPromptHistory: readPersistedStashHistory,
     dismissWelcome: (rt, ctx) => dismissWelcome(rt as never, ctx),
+    registerIdeasTool,
+    registerEntryRenderers,
   });
 }

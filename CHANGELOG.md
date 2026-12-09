@@ -4,6 +4,12 @@
 
 - Fix indexed ANSI colors in the preview, honor ambient motion accessibility for Hearth and the Deck aurora, resume interrupted Deck gestures, preserve contributed route keyboard handling, and keep Cinema beat identity stable through late turn renumbering.
 
+## [1.38.0] - 2026-12-09
+
+- **Extension Contract v1.4:** Added a typed contribution registry (`src/contrib/`) for custom motions, recipes/actions, and settings with automatic docgen and zero-cycle catalog wiring.
+- **Pi 1.0+ Integrations:** Added the opt-in `wishcraft_ideas` LLM tool (`wishcraft.ideasToolEnabled`, default `false`) for listing, adding, and updating queued ideas, plus structured `registerEntryRenderer` cards for `wishcraft:idea`, `wishcraft:repair`, and `wishcraft:bash` entries with terminal escape sanitization.
+- **`pi-missions` Handoff & Upstream Parity:** Added zero-dependency `Promote to pi-missions` handoff in `/ideas` (safe `.pi/missions/inbox/` brief export or prompt handoff), `scripts/upstream-audit.mjs`, `docs/upstream-parity.md`, and a refreshed `ROADMAP.md`.
+- **Zero Grandfathered Source Files:** Split the final three oversized modules (`bash-mode/editor.ts`, `bash-mode/completion.ts`, `src/extension/ui/custom-editor.ts`) below the 450-line ceiling and cleared the file-size allowlist to 0 entries, alongside the bespoke architecture diagram in `README.md`.
 ## [1.37.0] - 2026-12-08
 
 - Lanternwake's activity rail crosses two light threads along fixed terminal cells instead of swapping block glyphs: each thread carries a short tail, they brighten as they meet, and the phase survives a move from thinking to streaming. The optional Weave spinner borrows the same three motion colors and hands light between two fixed braille blocks. Footer and Pi working spinner now share one indicator vocabulary: orbit, braille, scanner (a cell that fills), comet (corner-lit cell) and aurora (level that swells), each with a still frame under reduced motion and ASCII fallbacks. The footer honors its rail, orbit, braille and text choices. The separate Pi working spinner adds compact orbit and still styles with a frame preview in settings.

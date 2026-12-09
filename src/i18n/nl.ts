@@ -14,7 +14,7 @@ export const NL: Record<string, string> = {
   "group.status": "Statusbalk",
   "group.vibes": "Welkom & vibes",
   "group.skills": "Skills",
-  "group.harness": "Hooks & herstel (harness)",
+  "group.harness": "Hooks, herstel & tools (harness)",
   "group.shortcuts": "Sneltoetsen",
   "group.shell": "Shell & bash-modus",
   "group.interface": "Interface",
@@ -109,14 +109,13 @@ export const NL: Record<string, string> = {
 
   // ── Harness ─────────────────────────────────────────────────────────────
   "setting.harness.hooks.label": "Hooks actief",
-  "setting.harness.hooks.hint":
-    "schakelaar voor preToolUse / postToolUse / sessionStart hooks",
+  "setting.harness.hooks.hint": "schakelaar voor preToolUse / postToolUse / sessionStart hooks",
   "setting.harness.repairs.label": "Tool-input herstel",
-  "setting.harness.repairs.hint":
-    "null-for-optional, auto-link, json-array, pad-aliasen",
+  "setting.harness.repairs.hint": "null-for-optional, auto-link, json-array, pad-aliasen",
   "setting.harness.policy.label": "Beleidsengine",
-  "setting.harness.policy.hint":
-    "schakelaar voor wishcraft.policy regels (deny/inject)",
+  "setting.harness.policy.hint": "schakelaar voor wishcraft.policy regels (deny/inject)",
+  "setting.harness.ideasTool.label": "Ideeën LLM-tool",
+  "setting.harness.ideasTool.hint": "opt-in wishcraft_ideas tool voor ideeën lezen, toevoegen en bijwerken",
   "setting.budget.dailyTokens.label": "Dagelijks tokenbudget",
   "setting.budget.dailyTokens.hint":
     "kleurt de kostenweergave; blokkeert nooit. 0 = uit",

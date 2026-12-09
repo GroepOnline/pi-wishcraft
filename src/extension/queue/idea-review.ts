@@ -29,6 +29,7 @@ export type IdeaSelectOverlay = (
   maxVisible: number,
 ) => Promise<SelectItem | null>;
 import { getQueueContext } from "./queue-context.ts";
+import { promoteIdeaToMission } from "./mission-promote.ts";
 import {
   deliverQueueItem,
   requestQueueRender,
@@ -67,10 +68,18 @@ export function buildIdeaPickerItems(
   }));
 }
 
-export function buildIdeaActionItems(item: PowerlineQueueItem): SelectItem[] {
+export interface BuildIdeaActionItemsOptions {
+  /** Include the `Promote to pi-missions` handoff action. */
+  includeMissionPromote?: boolean;
+}
+
+export function buildIdeaActionItems(
+  item: PowerlineQueueItem,
+  options?: BuildIdeaActionItemsOptions,
+): SelectItem[] {
   const review = ideaReviewStatusOf(item);
   const tagSummary = item.tags?.length ? item.tags.join(", ") : "none";
-  return [
+  const items: SelectItem[] = [
     {
       value: "send",
       label: "Send to current session",
@@ -81,6 +90,15 @@ export function buildIdeaActionItems(item: PowerlineQueueItem): SelectItem[] {
       label: "Run with skill X",
       description: "Insert skill body plus this idea into the editor",
     },
+  ];
+  if (options?.includeMissionPromote) {
+    items.push({
+      value: "mission",
+      label: "Promote to pi-missions",
+      description: "Write to .pi/missions/inbox or load mission brief",
+    });
+  }
+  items.push(
     {
       value: "status",
       label: `Set status (${review})`,
@@ -102,7 +120,8 @@ export function buildIdeaActionItems(item: PowerlineQueueItem): SelectItem[] {
       description: "Mark delivery sent and review done",
     },
     { value: "cancel", label: "Cancel" },
-  ];
+  );
+  return items;
 }
 
 export function buildReviewStatusItems(
@@ -222,8 +241,8 @@ async function chooseIdeaReviewAction(
     ctx,
     `Idea ${item.id}`,
     buildStashPreview(item.text, 72),
-    buildIdeaActionItems(item),
-    8,
+    buildIdeaActionItems(item, { includeMissionPromote: true }),
+    9,
   );
   if (!selected || selected.value === "cancel") return;
 
@@ -240,6 +259,36 @@ async function chooseIdeaReviewAction(
 
   if (selected.value === "skill") {
     await pickSkillForIdea(ctx, item, selectOverlay);
+    return;
+  }
+
+  if (selected.value === "mission") {
+    let result: ReturnType<typeof promoteIdeaToMission>;
+    try {
+      result = promoteIdeaToMission(item, ctx.cwd ?? process.cwd());
+    } catch (error) {
+      ctx.ui.notify(
+        `Could not promote idea ${item.id}: ${error instanceof Error ? error.message : String(error)}`,
+        "error",
+      );
+      return;
+    }
+    if (result.mode === "prompt-handoff" && typeof ctx.ui.setEditorText === "function") {
+      const handoffText = result.command
+        ? `${result.command}\n\n${result.brief}`
+        : result.brief;
+      ctx.ui.setEditorText(handoffText);
+    }
+    const existingTags = item.tags ?? [];
+    const nextTags = existingTags.includes("mission")
+      ? existingTags
+      : [...existingTags, "mission"];
+    rt.queueStore.update(item.id, {
+      reviewStatus: "in-progress",
+      tags: nextTags,
+    });
+    ctx.ui.notify(result.message, "info");
+    requestQueueRender(rt);
     return;
   }
 

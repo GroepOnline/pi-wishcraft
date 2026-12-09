@@ -37,17 +37,8 @@ export const SCAN_DIRS = ["src", "bash-mode", "queue"];
 // inventory, re-measured on the tree this gate was added to). The number is
 // the recorded line count the growth ceiling is computed from. Do not add
 // entries for new files — a new file over the limit should be split before it
-// lands, not exempted.
-export const GRANDFATHERED = new Map([
-  // src/extension/ui/deck/component.ts split into anim/frames/navigation/
-  // ports-probe at the motion-core upgrade; the entry is gone on purpose.
-  // bash-mode/editor.ts — editor class + bracketed-paste handling; split pending.
-  ["bash-mode/editor.ts", 470],
-  // bash-mode/completion.ts — completion engine; split pending.
-  ["bash-mode/completion.ts", 451],
-  // src/extension/ui/custom-editor.ts — editor component; split pending (1 line over when the gate landed).
-  ["src/extension/ui/custom-editor.ts", 451],
-]);
+// lands, not exempted. All previously grandfathered modules have been split.
+export const GRANDFATHERED = new Map();
 
 /** Line count the way `wc -l` reports it (trailing newline is a terminator). */
 export function countLines(content) {
