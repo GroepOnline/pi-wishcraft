@@ -157,7 +157,7 @@ export interface HearthRenderOptions {
   /** Force the monochrome lantern (ASCII hosts, or motion level off). */
   ascii?: boolean;
   /** Disable decorative rotation, flicker and particles, but keep the throughput readout. */
-  motion?: boolean;
+  isMotionAllowed?: boolean;
   /** Stable identity of the owning Deck instance; omit only for a singleton preview. */
   owner?: object;
 }
@@ -172,7 +172,7 @@ export function hearthLines(
   width: number,
   options: HearthRenderOptions = {},
 ): string[] {
-  const motion = options.motion !== false;
+  const motion = options.isMotionAllowed !== false;
   const owner = options.owner ?? fallbackOwner;
   const now = motion ? options.now ?? Date.now() : 0;
   if (!motion || options.ascii) runtimes.delete(owner);

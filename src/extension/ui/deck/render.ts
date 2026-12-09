@@ -191,7 +191,7 @@ export function renderDeckFrame(
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const centerRaw = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { ascii, rule: chrome.dividers.horizontal, hearthOwner, ambientMotionAllowed }),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { isAscii: ascii, rule: chrome.dividers.horizontal, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed }),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -315,7 +315,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  { ascii = false, rule, hearthOwner, ambientMotionAllowed = motionAllowed && snapshot.motionLevel === "full" }: { ascii?: boolean; rule?: string; hearthOwner?: object | undefined; ambientMotionAllowed?: boolean } = {},
+  { isAscii: ascii = false, rule, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed = motionAllowed && snapshot.motionLevel === "full" }: { isAscii?: boolean; rule?: string; hearthOwner?: object | undefined; isAmbientMotionAllowed?: boolean } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -331,7 +331,7 @@ function centerRouteBody(
       body.push(...homeLines(snapshot, shortcuts, theme, width, rule));
       break;
     case "hearth":
-      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner, motion: ambientMotionAllowed }));
+      body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner, isMotionAllowed: ambientMotionAllowed }));
       break;
     case "cinema":
       body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule }));
