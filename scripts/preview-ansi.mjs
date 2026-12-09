@@ -19,16 +19,15 @@ const ANSI16 = [
 ];
 
 function ansi256(code) {
+  if (!Number.isInteger(code) || code < 0 || code > 255) return [200, 200, 200];
+  if (code < 16) return ANSI16[code];
   if (code >= 232) {
     const v = 8 + (code - 232) * 10;
     return [v, v, v];
   }
-  if (code >= 16) {
-    const c = code - 16;
-    const step = [0, 95, 135, 175, 215, 255];
-    return [step[Math.floor(c / 36)], step[Math.floor((c % 36) / 6)], step[c % 6]];
-  }
-  return [200, 200, 200];
+  const c = code - 16;
+  const step = [0, 95, 135, 175, 215, 255];
+  return [step[Math.floor(c / 36)], step[Math.floor((c % 36) / 6)], step[c % 6]];
 }
 
 /** ANSI SGR → spans, so the browser shows what the terminal shows. */

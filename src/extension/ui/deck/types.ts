@@ -68,6 +68,8 @@ export interface DeckSessionSnapshot extends DeckStaticSnapshot {
   recentActivity: string[];
   nextIntent: string | null;
   motionLevel: string;
+  /** Structured ambient permission from the live motion policy, when the snapshot came from the runtime. */
+  isAmbientMotionAllowed?: boolean;
   policySummary: string;
   /** Session usage as the status line sees it, so /usage has real numbers. */
   usage: DeckUsageRow;

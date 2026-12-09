@@ -11,6 +11,7 @@ import { collectSkillDoctorInputs, diagnoseSkills } from "../../skills/skill-doc
 import { parsePolicySettings } from "../../hooks/policy-config.ts";
 import { readSettings } from "../../settings/settings-io.ts";
 import { describePolicy } from "../../../motion/accessibility.ts";
+import { channelAllowed } from "../../../motion/policy.ts";
 import { summarizeTpsRing, tpsSamples } from "../../../usage/tps-ring.ts";
 import type { DeckSessionSnapshot, DeckStaticSnapshot } from "./types.ts";
 
@@ -117,6 +118,7 @@ export function buildDeckSessionSnapshot(
     recentActivity: deckRecentActivity(rt, queue.leadingText),
     nextIntent: queue.leadingText,
     motionLevel: config.motionLevel,
+    isAmbientMotionAllowed: channelAllowed("ambient", rt.motionPolicy),
     policySummary: describePolicy(rt.motionPolicy),
     usage,
     tps: deckTps(usage),

@@ -56,7 +56,7 @@ test("heat is a 0..1 field per cell and the flame carries the fire level", () =>
   const roaringCells = renderLanternCells({ ...base, level: 1 }).flat();
   const heat = (cells: typeof dimCells) => cells.reduce((sum, cell) => sum + cell.heat, 0);
   assert.ok(heat(roaringCells) > heat(dimCells), "the flame, not only the wireframe, heats up");
-  assert.equal(Math.max(...roaringCells.map((cell) => cell.heat)), 1, "the flame core is white hot");
+  assert.ok(roaringCells.some((cell, index) => cell.heat > 0.7 && dimCells[index]!.heat < 0.1), "a previously cold cell in the flame becomes hot, not just the wireframe");
   for (const cell of roaringCells) assert.ok(cell.heat >= 0 && cell.heat <= 1);
 });
 

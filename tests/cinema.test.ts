@@ -126,6 +126,7 @@ test("motion events map onto beats, and an activity label wins", () => {
     kind: "tool",
     label: "running command",
     intensity: 0.9,
+    sequence: 0,
   });
 
   const deny = recordMotionBeat(createCinemaBuffer(), "policy.deny", undefined, 2_000);
@@ -255,6 +256,7 @@ test("a dispatched motion event lands on the live reel, and settling lands idle"
     kind: "tool",
     label: "tool read_file",
     intensity: 0.9,
+    sequence: 0,
   });
 
   settleSignal(rt);
@@ -351,4 +353,15 @@ test("locateBeat recovers to the first later beat after eviction", () => {
   };
   assert.equal(locateBeat(buffer, 1, 2), 0);
   assert.equal(buffer.beats[locateBeat(buffer, 1, 2)]?.at, 3);
+});
+
+test("the cursor keeps the same recorded turn when late turns renumber equal timestamps", () => {
+  let buffer = recordTurnBeat(createCinemaBuffer(), 1_000);
+  buffer = recordTurnBeat(buffer, 1_000);
+  const selected = buffer.beats[1]!;
+  buffer = recordTurnBeat(buffer, 500);
+  const index = locateBeat(buffer, 1, selected.at, selected);
+  assert.equal(index, 2);
+  assert.equal(buffer.beats[index]?.sequence, selected.sequence);
+  assert.equal(buffer.beats[index]?.label, "turn 3");
 });

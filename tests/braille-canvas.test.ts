@@ -69,9 +69,11 @@ test("lines are exactly the requested width", () => {
 });
 
 test("extreme finite endpoints are clipped without overflowing the rasteriser", () => {
-  const horizontal = createBrailleCanvas(4, 2);
-  horizontal.segment({ x0: Number.MAX_VALUE, y0: 0, x1: -Number.MAX_VALUE, y1: 0 });
-  assert.equal(horizontal.isEmpty(), false, "the horizontal visible slice is still drawn");
+  for (const direction of [-1, 1]) {
+    const horizontal = createBrailleCanvas(4, 2);
+    horizontal.segment({ x0: direction * Number.MAX_VALUE, y0: 0, x1: -direction * Number.MAX_VALUE, y1: 0 });
+    assert.deepEqual(horizontal.lines(), ["⠉⠉⠉⠉", "⠀⠀⠀⠀"], "the full horizontal slice is drawn in either direction");
+  }
 
   const symmetric = createBrailleCanvas(4, 2);
   symmetric.segment({ x0: 2 ** 60, y0: 0, x1: -(2 ** 60), y1: 0 });
@@ -81,9 +83,11 @@ test("extreme finite endpoints are clipped without overflowing the rasteriser", 
   outside.segment({ x0: -100, y0: 10, x1: 100, y1: -100 });
   assert.equal(outside.isEmpty(), true, "a segment passing outside the corner stays empty");
 
-  const vertical = createBrailleCanvas(4, 2);
-  vertical.segment({ x0: 0, y0: Number.MAX_VALUE, x1: 0, y1: -Number.MAX_VALUE });
-  assert.equal(vertical.isEmpty(), false, "the vertical visible slice is still drawn");
+  for (const direction of [-1, 1]) {
+    const vertical = createBrailleCanvas(4, 2);
+    vertical.segment({ x0: 0, y0: direction * Number.MAX_VALUE, x1: 0, y1: -direction * Number.MAX_VALUE });
+    assert.deepEqual(vertical.lines(), ["⡇⠀⠀⠀", "⡇⠀⠀⠀"], "the full vertical slice is drawn in either direction");
+  }
 
   const diagonal = createBrailleCanvas(4, 2);
   diagonal.segment({ x0: 0, y0: 0, x1: Number.MAX_VALUE, y1: Number.MAX_VALUE });

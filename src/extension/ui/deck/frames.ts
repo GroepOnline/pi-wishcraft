@@ -20,6 +20,10 @@ import type { RuntimeState } from "../../core/types.ts";
 export interface DeckFrames {
   /** Whether the scheduler and current motion policy allow Deck animation. */
   readonly canAnimate: boolean;
+  /** Decorative ambient motion is distinct from functional gestures. */
+  readonly canAnimateAmbient: boolean;
+  /** Reconcile leases after a policy change, resuming any interrupted gesture. */
+  reconcile(route: DeckRoute, remainingMs: number): void;
   /** Lease frames for a timed gesture (entrance, sweep, pulse). */
   request(durationMs: number): void;
   /** Keep or drop the slow preview consumer for the current route. */
@@ -33,13 +37,27 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
   const canAnimate = () =>
     typeof scheduler?.subscribe === "function" &&
     channelAllowed("panelIndicator", rt.motionPolicy);
+  const canAnimateAmbient = () => canAnimate() && channelAllowed("ambient", rt.motionPolicy);
   let gestureRelease: (() => void) | null = null;
   let liveRelease: (() => void) | null = null;
   let liveFrameMs: number | null = null;
 
-  return {
+  let wasAnimating = canAnimate();
+  const frames: DeckFrames = {
     get canAnimate() {
       return canAnimate();
+    },
+    get canAnimateAmbient() {
+      return canAnimateAmbient();
+    },
+    reconcile(route, remainingMs) {
+      const allowed = canAnimate();
+      if (!allowed) frames.release();
+      else {
+        if (!wasAnimating) frames.request(remainingMs);
+        frames.syncLive(route);
+      }
+      wasAnimating = allowed;
     },
     request(durationMs: number): void {
       gestureRelease?.();
@@ -59,7 +77,7 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
       });
     },
     syncLive(route: DeckRoute): void {
-      if (canAnimate() && routeIsLive(route)) {
+      if (canAnimate() && routeIsLive(route) && (route !== "hearth" || canAnimateAmbient())) {
         const frameMs = deckFrameMs(
           channelFrameMs("panelIndicator", effectiveLevel(rt.motionPolicy)),
         );
@@ -92,4 +110,5 @@ export function createDeckFrames(rt: RuntimeState): DeckFrames {
       liveFrameMs = null;
     },
   };
+  return frames;
 }

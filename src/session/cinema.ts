@@ -28,6 +28,8 @@ export interface CinemaBeat {
   label: string;
   /** Activity strength 0..1; the band's dot density. */
   intensity: number;
+  /** Recording-local identity, preserved even when a late turn renumbers labels. */
+  sequence?: number;
 }
 
 export interface CinemaBuffer {
@@ -35,6 +37,8 @@ export interface CinemaBuffer {
   readonly beats: readonly CinemaBeat[];
   /** Turn beats already evicted from the front, so numbering survives the ring. */
   readonly turnBase: number;
+  /** Monotonic sequence for the next recorded beat; optional for read-only fixtures. */
+  readonly nextSequence?: number;
 }
 
 export interface CinemaSummary {
@@ -53,7 +57,7 @@ export const CINEMA_CAPACITY = 600;
 const LABEL_LIMIT = 72;
 
 export function createCinemaBuffer(): CinemaBuffer {
-  return { beats: [], turnBase: 0 };
+  return { beats: [], turnBase: 0, nextSequence: 0 };
 }
 
 /**
@@ -62,9 +66,11 @@ export function createCinemaBuffer(): CinemaBuffer {
  * late (a tool result resolving after the next turn started) is inserted at
  * its wall-clock position instead of printing the reel out of order.
  */
-export function recordBeat(buffer: CinemaBuffer, beat: CinemaBeat): CinemaBuffer {
+export function recordBeat(buffer: CinemaBuffer, beat: Omit<CinemaBeat, "sequence">): CinemaBuffer {
   if (!Number.isFinite(beat.at)) return buffer;
+  const sequence = buffer.nextSequence ?? buffer.beats.reduce((max, entry) => Math.max(max, (entry.sequence ?? -1) + 1), 0);
   const next: CinemaBeat = {
+    sequence,
     at: Math.round(beat.at),
     kind: beat.kind,
     label: beat.label.trim().slice(0, LABEL_LIMIT),
@@ -80,7 +86,7 @@ export function recordBeat(buffer: CinemaBuffer, beat: CinemaBeat): CinemaBuffer
   const evictedTurns = merged
     .slice(0, merged.length - kept.length)
     .filter((entry) => entry.kind === "turn").length;
-  return { beats: kept, turnBase: buffer.turnBase + evictedTurns };
+  return { beats: kept, turnBase: buffer.turnBase + evictedTurns, nextSequence: sequence + 1 };
 }
 
 /**
@@ -153,7 +159,9 @@ export function locateBeat(
   if (beats.length === 0) return 0;
   const fallback = Math.min(Math.max(0, preferred), beats.length - 1);
   if (anchorBeat !== null) {
-    const byIdentity = beats.indexOf(anchorBeat);
+    const byIdentity = anchorBeat.sequence === undefined
+      ? beats.indexOf(anchorBeat)
+      : beats.findIndex((beat) => beat.sequence === anchorBeat.sequence);
     if (byIdentity >= 0) return byIdentity;
   }
   // No anchor means the playhead is still following the live edge. This matters

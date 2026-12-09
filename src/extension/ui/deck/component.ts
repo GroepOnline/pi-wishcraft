@@ -413,8 +413,7 @@ export function createDeckComponent(
     render(width: number) {
       const now = Date.now();
       const canAnimate = frames.canAnimate;
-      if (!canAnimate) frames.release();
-      else frames.syncLive(state.route);
+      frames.reconcile(state.route, deckAnimRemainingMs(anim, now));
       return renderDeckFrame(
         theme,
         width,
@@ -427,6 +426,7 @@ export function createDeckComponent(
         canAnimate,
         hearthOwner,
         prefersAsciiGlyphs(rt.motionPolicy, hasNerdFonts()),
+        frames.canAnimateAmbient,
       );
     },
     handleInput(data: string) {
@@ -437,7 +437,7 @@ export function createDeckComponent(
         return;
       }
       if (handleOverlayInput(data) || handleNavFocus(data)) return;
-      if (routeInput[state.route]?.(data)) return;
+      if (Object.hasOwn(routeInput, state.route) && routeInput[state.route]?.(data)) return;
       handleDeckNavigation(store, data, setRoute);
     },
     dispose() {

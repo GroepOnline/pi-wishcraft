@@ -213,7 +213,7 @@ session and not only the rail.
 The Hearth route (`f` inside the Deck, `src/extension/ui/deck/hearth-body.ts`)
 is where all three meet: lantern, sparks, and a readout that says what the fire
 means. It is registered as a live route, so it leases frames only while it is
-open and nothing burns anywhere else.
+open and ambient motion is allowed. Reduced, functional, or ambient-disabled policies keep a static lantern and the throughput readout without a decorative clock lease.
 
 Cost: one screen, no timers of its own. A hearth frame is a braille grid, one
 particle step per ~42ms of elapsed time, and one ANSI run per lit cell.
@@ -256,7 +256,7 @@ has no gradient to carry the falloff.
 A modal dashboard must not hold the clock open. The Deck leases frames for a
 timed gesture (entrance 400ms, route sweep 240ms, key pulse 160ms) and releases
 them; only the Motion, Appearance and Hearth routes keep a slow 50ms consumer alive,
-because their preview strips and fire are live animations by definition.
+because their preview strips and fire are live animations by definition. Hearth requires ambient motion permission as well as the panel channel.
 
 Rendering: the outer edge draws from the centre outward (spring-eased), a route
 change paints one travelling accent segment across the top edge, a keypress

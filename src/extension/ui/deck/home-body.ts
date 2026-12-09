@@ -1,6 +1,6 @@
 /**
  * Home route body: the operator's glance surface — session, right-now state,
- * next intent, and the two keys that matter. Pure over the snapshot.
+ * next intent, and the current session's activity. Pure over the snapshot.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";

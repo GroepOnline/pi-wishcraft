@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { STRUCTURAL_PRESET_NAMES } from "../src/config/types.ts";
 import { createDeckComponent } from "../src/extension/ui/deck/component.ts";
+import { clearContributions, registerDeckRoute } from "../src/contrib/registry.ts";
+import type { RuntimeState } from "../src/extension/core/types.ts";
 import { deckFooter } from "../src/extension/ui/deck/render.ts";
 import type { DeckNavState } from "../src/extension/ui/deck/types.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
@@ -57,11 +59,11 @@ function makeHarness(
     "---\nname: demo\ndescription: fixture skill for nav tests\n---\nbody\n",
   );
   const notifications: string[] = [];
-  const ctx: any = {
+  const ctx = {
     cwd,
     ui: { notify: (msg: string) => notifications.push(msg) },
   };
-  const rt: any = {
+  const rt = {
     cwd,
     resolvedShortcuts: DEFAULT_SHORTCUTS,
     queueStore: {
@@ -78,7 +80,7 @@ function makeHarness(
     motionScheduler,
   };
   let closed = false;
-  const component = createDeckComponent(rt, ctx, initialRoute, theme as never, () => {
+  const component = createDeckComponent(rt as unknown as RuntimeState, ctx, initialRoute, theme as never, () => {
     closed = true;
   });
   const frame = () => component.render(96).join("\n");
@@ -275,17 +277,29 @@ test("an empty cinema keeps ↑↓ in the center and follows the first live beat
   assert.match(caption(h.frame()), /next live beat/);
 });
 
-test("reduced motion leases the live Hearth at the reduced cadence", (t) => {
+test("Hearth releases decorative leases under reduced, functional and ambient-off policies", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
   const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
   const subscribe = t.mock.method(scheduler, "subscribe");
-  const h = makeHarness("hearth", { ...DEFAULT_MOTION_POLICY, level: "reduced" }, scheduler);
-  try {
-    h.frame();
-    const live = subscribe.mock.calls.find((call) => call.arguments[0]?.id === "deck-live");
-    assert.ok(live, "Hearth still gets a live lease");
-    assert.equal(live.arguments[0].frameMs, 333);
-  } finally {
-    h.component.dispose();
+  const policies: MotionPolicy[] = [
+    { ...DEFAULT_MOTION_POLICY, level: "reduced" },
+    { ...DEFAULT_MOTION_POLICY, reducedMotion: true },
+    { ...DEFAULT_MOTION_POLICY, level: "functional" },
+    { ...DEFAULT_MOTION_POLICY, toggles: { ...DEFAULT_MOTION_POLICY.toggles, ambient: false } },
+  ];
+  for (const policy of policies) {
+    const h = makeHarness("hearth", policy, scheduler);
+    try {
+      t.mock.timers.tick(1000);
+      const first = h.frame();
+      t.mock.timers.tick(1000);
+      const second = h.frame();
+      assert.equal(first, second, "unrelated repaints cannot animate a decorative Hearth");
+      assert.match(first, /fire .*0%/);
+      assert.equal(subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-live").length, 0);
+    } finally {
+      h.component.dispose();
+    }
   }
 });
 
@@ -318,11 +332,11 @@ test("cinema live edge follows new beats until an explicit scrub anchors it", ()
   assert.match(caption(h.frame()), /streaming burst/, "after t the live edge follows again");
 });
 
-test("functional cadence resubscribes a live lease when policy changes", (t) => {
+test("functional cadence resubscribes a motion preview lease when policy changes", (t) => {
   const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
   const subscribe = t.mock.method(scheduler, "subscribe");
   const policy = { ...DEFAULT_MOTION_POLICY };
-  const h = makeHarness("hearth", policy, scheduler);
+  const h = makeHarness("motion", policy, scheduler);
   try {
     h.frame();
     policy.level = "functional";
@@ -330,6 +344,57 @@ test("functional cadence resubscribes a live lease when policy changes", (t) => 
     const liveCalls = subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-live");
     assert.deepEqual(liveCalls.map((call) => call.arguments[0].frameMs), [50, 333]);
     assert.equal(scheduler.activeCount, 2, "the stale live lease was released before the replacement");
+  } finally {
+    h.component.dispose();
+  }
+});
+
+test("re-enabling motion during entrance restores the gesture lease", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const subscribe = t.mock.method(scheduler, "subscribe");
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("home", policy, scheduler);
+  try {
+    assert.equal(scheduler.activeCount, 1);
+    policy.level = "off";
+    h.frame();
+    assert.equal(scheduler.activeCount, 0);
+    t.mock.timers.tick(50);
+    policy.level = "full";
+    h.frame();
+    assert.equal(scheduler.activeCount, 1);
+    assert.deepEqual(subscribe.mock.calls.filter((call) => call.arguments[0]?.id === "deck-gesture").map((call) => call.arguments[0].maxMs), [400, 350]);
+  } finally {
+    h.component.dispose();
+  }
+});
+
+test("a contributed route named constructor falls through to global shortcuts", () => {
+  clearContributions();
+  assert.equal(registerDeckRoute({ id: "constructor", label: "Constructor" }), true);
+  const h = makeHarness("constructor" as DeckNavState["route"]);
+  try {
+    h.component.handleInput("?");
+    assert.match(h.frame(), /Active route: Shortcuts/);
+  } finally {
+    h.component.dispose();
+    clearContributions();
+  }
+});
+
+test("Hearth drops its ambient lease on policy change and reacquires it only in full motion", () => {
+  const scheduler = new MotionScheduler({ requestRender() { /* no host repaint */ } });
+  const policy = { ...DEFAULT_MOTION_POLICY };
+  const h = makeHarness("hearth", policy, scheduler);
+  try {
+    assert.equal(scheduler.activeCount, 2);
+    policy.level = "functional";
+    h.frame();
+    assert.equal(scheduler.activeCount, 1);
+    policy.level = "full";
+    h.frame();
+    assert.equal(scheduler.activeCount, 2);
   } finally {
     h.component.dispose();
   }
