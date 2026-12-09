@@ -416,7 +416,13 @@ test("the baseline is a repo-only artifact and stays out of the tarball", () => 
     rmSync(coverageDir, { recursive: true, force: true });
   }
   assert.equal(result.status, 0, result.stderr);
-  const packed = JSON.parse(result.stdout)[0] as { files: Array<{ path: string }> };
+  const packedOutput = JSON.parse(result.stdout) as
+    | Array<{ files: Array<{ path: string }> }>
+    | Record<string, { files: Array<{ path: string }> }>;
+  const packed = Array.isArray(packedOutput)
+    ? packedOutput[0]
+    : Object.values(packedOutput)[0];
+  assert.ok(packed, "npm pack --json returned no package entry");
   const leaked = packed.files
     .map((f) => f.path)
     .filter((p) => p === "audit-baseline.json" || p.endsWith("/audit-baseline.json"));

@@ -547,6 +547,43 @@ test("the hearth route burns inside the frame at every width", () => {
   }
 });
 
+test("a runtime ambient-policy denial gates hearth motion even when the render argument is omitted", () => {
+  const live = {
+    ...snapshot,
+    ambientMotionAllowed: false,
+    tps: { outRate: 80, inRate: 20, spark: [1, 2, 3], ttftMs: 400 },
+  };
+  const state = { ...navState, route: "hearth" as const };
+  const implicit = renderDeckFrame(
+    theme as never,
+    100,
+    live,
+    state,
+    DEFAULT_SHORTCUTS,
+    null,
+    5000,
+    null,
+    true,
+    undefined,
+    false,
+  );
+  const explicit = renderDeckFrame(
+    theme as never,
+    100,
+    live,
+    state,
+    DEFAULT_SHORTCUTS,
+    null,
+    5000,
+    null,
+    true,
+    undefined,
+    false,
+    false,
+  );
+  assert.deepEqual(implicit, explicit);
+});
+
 test("the hearth keeps its lantern when nothing is burning", () => {
   const cold = stripAnsi(
     renderDeckFrame(
