@@ -15,7 +15,7 @@ export const BRACKETED_PASTE_END = "\x1b[201~";
 
 export interface ForwardPasteState {
   /** A bracketed paste was split across input chunks while forwarding. */
-  open: boolean;
+  isOpen: boolean;
   /** Trailing prefix of a bracketed-paste delimiter awaiting the next input chunk. */
   markerTail: string;
 }
@@ -24,8 +24,16 @@ export interface PromptHistoryState {
   draft: string | null;
 }
 
+export interface DispatchEditorLike {
+  getText(): string;
+  setText(text: string): void;
+  getExpandedText(): string;
+  clearGhostSuggestion(): void;
+  refreshGhostSuggestion(): void;
+}
+
 export interface EditorDispatchContext {
-  editor: any;
+  editor: DispatchEditorLike;
   keybindings: KeybindingsManager;
   options: BashModeEditorOptions;
   promptHistoryState: PromptHistoryState;
@@ -38,6 +46,12 @@ export interface EditorDispatchContext {
   acceptGhostSuggestion: () => boolean;
   scheduleGhostUpdate: () => void;
   superHandleInput: (input: string) => void;
+}
+
+interface DispatchModeFlags {
+  isBashMode: boolean;
+  isOneOffBashCommand: boolean;
+  isForwardActive: boolean;
 }
 
 export function splitTrailingPasteMarkerPrefix(value: string): [string, string] {
@@ -61,7 +75,7 @@ export function prepareForwardInput(
   data: string,
 ): string | null {
   if (!forwardActive) {
-    state.open = false;
+    state.isOpen = false;
     state.markerTail = "";
     return data;
   }
@@ -80,7 +94,7 @@ export function forwardBracketedPaste(
   const startIndex = data.lastIndexOf(BRACKETED_PASTE_START);
   const endIndex = data.lastIndexOf(BRACKETED_PASTE_END);
   if (startIndex !== -1 || endIndex !== -1) {
-    state.open = startIndex > endIndex;
+    state.isOpen = startIndex > endIndex;
   }
   const payload = data
     .replaceAll(BRACKETED_PASTE_START, "")
@@ -88,60 +102,80 @@ export function forwardBracketedPaste(
   if (payload) onForwardInput?.(payload);
 }
 
-function tryHandlePromptHistoryKey(
-  editor: any,
-  data: string,
+function restorePromptHistoryDraft(
+  editor: DispatchEditorLike,
+  state: PromptHistoryState,
+): void {
+  if (Reflect.get(editor, "historyIndex") !== -1 || state.draft === null) {
+    return;
+  }
+  const draft = state.draft;
+  state.draft = null;
+  const setTextInternal = Reflect.get(editor, "setTextInternal");
+  if (typeof setTextInternal === "function") {
+    setTextInternal.call(editor, draft);
+  } else {
+    editor.setText(draft);
+  }
+}
+
+function tryNavigatePromptHistoryUp(
+  editor: DispatchEditorLike,
   state: PromptHistoryState,
   isPromptHistoryRecallPosition: () => boolean,
 ): boolean {
-  if (matchesKey(data, "up") && isPromptHistoryRecallPosition()) {
-    const navigateHistory = Reflect.get(editor, "navigateHistory");
-    if (typeof navigateHistory === "function") {
-      if (Reflect.get(editor, "historyIndex") === -1) {
-        state.draft = editor.getText();
-      }
-      navigateHistory.call(editor, -1);
-      return true;
-    }
+  if (!isPromptHistoryRecallPosition()) return false;
+  const navigateHistory = Reflect.get(editor, "navigateHistory");
+  if (typeof navigateHistory !== "function") return false;
+  if (Reflect.get(editor, "historyIndex") === -1) {
+    state.draft = editor.getText();
   }
+  navigateHistory.call(editor, -1);
+  return true;
+}
 
-  if (matchesKey(data, "down") && Reflect.get(editor, "historyIndex") > -1) {
-    const isOnLastVisualLine = Reflect.get(editor, "isOnLastVisualLine");
-    if (
-      typeof isOnLastVisualLine !== "function" ||
-      isOnLastVisualLine.call(editor)
-    ) {
-      const navigateHistory = Reflect.get(editor, "navigateHistory");
-      if (typeof navigateHistory === "function") {
-        navigateHistory.call(editor, 1);
-        if (
-          Reflect.get(editor, "historyIndex") === -1 &&
-          state.draft !== null
-        ) {
-          const draft = state.draft;
-          state.draft = null;
-          const setTextInternal = Reflect.get(editor, "setTextInternal");
-          if (typeof setTextInternal === "function") {
-            setTextInternal.call(editor, draft);
-          } else {
-            editor.setText(draft);
-          }
-        }
-        return true;
-      }
-    }
+function tryNavigatePromptHistoryDown(
+  editor: DispatchEditorLike,
+  state: PromptHistoryState,
+): boolean {
+  if (!(Number(Reflect.get(editor, "historyIndex")) > -1)) return false;
+  const isOnLastVisualLine = Reflect.get(editor, "isOnLastVisualLine");
+  if (
+    typeof isOnLastVisualLine === "function" &&
+    !isOnLastVisualLine.call(editor)
+  ) {
+    return false;
   }
+  const navigateHistory = Reflect.get(editor, "navigateHistory");
+  if (typeof navigateHistory !== "function") return false;
+  navigateHistory.call(editor, 1);
+  restorePromptHistoryDraft(editor, state);
+  return true;
+}
 
+function tryHandlePromptHistoryKey(
+  ctx: EditorDispatchContext,
+  data: string,
+): boolean {
+  if (matchesKey(data, "up")) {
+    return tryNavigatePromptHistoryUp(
+      ctx.editor,
+      ctx.promptHistoryState,
+      ctx.isPromptHistoryRecallPosition,
+    );
+  }
+  if (matchesKey(data, "down")) {
+    return tryNavigatePromptHistoryDown(ctx.editor, ctx.promptHistoryState);
+  }
   return false;
 }
 
 function handleBashModeSubmit(
-  editor: any,
-  options: BashModeEditorOptions,
-  bashMode: boolean,
+  ctx: EditorDispatchContext,
+  isBashMode: boolean,
   data: string,
-  superHandleInput: (input: string) => void,
 ): void {
+  const { editor, options } = ctx;
   // One-off bang prompts run the text after the prefix (mirrors pi's
   // own !/!! handling in interactive-mode.js); anything else submits
   // verbatim. Without the strip the bang would hit bash history
@@ -156,8 +190,8 @@ function handleBashModeSubmit(
     // This must run before the shell-running guard: a bare `!` while a
     // managed shell job runs should still delegate to pi, not be
     // swallowed by the "already running" warning.
-    if (!bashMode) {
-      superHandleInput(data);
+    if (!isBashMode) {
+      ctx.superHandleInput(data);
     }
     return;
   }
@@ -174,36 +208,40 @@ function handleBashModeSubmit(
   editor.refreshGhostSuggestion();
 }
 
-export function dispatchNonPasteInput(
+function handleCommandUndo(ctx: EditorDispatchContext): boolean {
+  const undo = Reflect.get(ctx.editor, "undo");
+  if (typeof undo === "function") {
+    undo.call(ctx.editor);
+  }
+  resetShellHistoryBrowse(ctx.editor);
+  if (ctx.isShellCompletionContext()) {
+    ctx.scheduleGhostUpdate();
+  } else {
+    ctx.editor.clearGhostSuggestion();
+  }
+  return true;
+}
+
+function isForwardableKeystroke(data: string): boolean {
+  return (
+    !isKeyRelease(data) &&
+    (isPrintableInput(data) || data === "\r" || data === "\n" || data === "\x04")
+  );
+}
+
+function tryHandleBashSessionControl(
   ctx: EditorDispatchContext,
   data: string,
-  forwardActive: boolean,
+  flags: DispatchModeFlags,
 ): boolean {
-  const { editor, keybindings, options } = ctx;
-  const bashMode = options.isBashModeActive();
-  const oneOffBashCommand = !bashMode && ctx.isOneOffBashCommandContext();
-
-  if (isCommandUndoShortcut(data)) {
-    const undo = Reflect.get(editor, "undo");
-    if (typeof undo === "function") {
-      undo.call(editor);
-    }
-    resetShellHistoryBrowse(editor);
-    if (ctx.isShellCompletionContext()) {
-      ctx.scheduleGhostUpdate();
-    } else {
-      editor.clearGhostSuggestion();
-    }
-    return true;
-  }
-
-  if (bashMode && keybindings.matches(data, "app.interrupt")) {
+  const { keybindings, options } = ctx;
+  if (flags.isBashMode && keybindings.matches(data, "app.interrupt")) {
     options.onExitBashMode();
     return true;
   }
 
   if (
-    bashMode &&
+    flags.isBashMode &&
     keybindings.matches(data, "app.clear") &&
     options.isShellRunning()
   ) {
@@ -216,77 +254,106 @@ export function dispatchNonPasteInput(
   // and multi-key sequences stay in the editor. Enter (\r) and EOF
   // (\x04) must also forward — line-oriented stdin programs (read,
   // sudo, git rebase -i) cannot proceed without a line terminator.
-  if (
-    forwardActive &&
-    !isKeyRelease(data) &&
-    (isPrintableInput(data) || data === "\r" || data === "\n" || data === "\x04")
-  ) {
+  if (flags.isForwardActive && isForwardableKeystroke(data)) {
     options.onForwardInput?.(data);
     return true;
   }
 
-  if (bashMode && keybindings.matches(data, "tui.editor.cursorUp")) {
+  return false;
+}
+
+function tryHandleEditorNavigation(
+  ctx: EditorDispatchContext,
+  data: string,
+  isBashMode: boolean,
+): boolean {
+  const { keybindings, options } = ctx;
+  if (isBashMode && keybindings.matches(data, "tui.editor.cursorUp")) {
     ctx.navigateShellHistory(-1);
     return true;
   }
 
-  if (bashMode && keybindings.matches(data, "tui.editor.cursorDown")) {
+  if (isBashMode && keybindings.matches(data, "tui.editor.cursorDown")) {
     ctx.navigateShellHistory(1);
     return true;
   }
 
+  if (isKeyRelease(data)) return false;
+
   const editorBoundaryShortcuts =
     options.editorBoundaryShortcuts ?? DEFAULT_EDITOR_BOUNDARY_SHORTCUTS;
-  if (
-    !isKeyRelease(data) &&
-    matchesConfiguredShortcut(data, editorBoundaryShortcuts.start)
-  ) {
+  if (matchesConfiguredShortcut(data, editorBoundaryShortcuts.start)) {
     ctx.moveCursorToEditorBoundary("start");
     return true;
   }
 
-  if (
-    !isKeyRelease(data) &&
-    matchesConfiguredShortcut(data, editorBoundaryShortcuts.end)
-  ) {
+  if (matchesConfiguredShortcut(data, editorBoundaryShortcuts.end)) {
     ctx.moveCursorToEditorBoundary("end");
     return true;
   }
 
-  if (
-    (bashMode || oneOffBashCommand) &&
-    keybindings.matches(data, "tui.input.tab")
-  ) {
+  return false;
+}
+
+function tryHandleGhostAndSubmit(
+  ctx: EditorDispatchContext,
+  data: string,
+  flags: DispatchModeFlags,
+): boolean {
+  const { keybindings } = ctx;
+  const isShellLike = flags.isBashMode || flags.isOneOffBashCommand;
+
+  if (isShellLike && keybindings.matches(data, "tui.input.tab")) {
     ctx.completeGhostSuggestionOneToken();
     return true;
   }
 
   if (
-    (bashMode || oneOffBashCommand) &&
+    isShellLike &&
     keybindings.matches(data, "tui.editor.cursorRight") &&
     ctx.acceptGhostSuggestion()
   ) {
     return true;
   }
 
-  if (
-    !bashMode &&
-    tryHandlePromptHistoryKey(
-      editor,
-      data,
-      ctx.promptHistoryState,
-      ctx.isPromptHistoryRecallPosition,
-    )
-  ) {
+  if (!flags.isBashMode && tryHandlePromptHistoryKey(ctx, data)) {
     return true;
   }
 
   if (
-    (bashMode || oneOffBashCommand) &&
+    isShellLike &&
     keybindings.matches(data, "tui.input.submit") &&
     !keybindings.matches(data, "tui.input.newLine")
   ) {
-    handleBashModeSubmit(editor, options, bashMode, data, ctx.superHandleInput);
+    handleBashModeSubmit(ctx, flags.isBashMode, data);
+    return true;
+  }
+
+  return false;
+}
+
+export function dispatchNonPasteInput(
+  ctx: EditorDispatchContext,
+  data: string,
+  forwardActive: boolean,
+): boolean {
+  const isBashMode = ctx.options.isBashModeActive();
+  const flags: DispatchModeFlags = {
+    isBashMode,
+    isOneOffBashCommand: !isBashMode && ctx.isOneOffBashCommandContext(),
+    isForwardActive: forwardActive,
+  };
+
+  if (isCommandUndoShortcut(data)) {
+    return handleCommandUndo(ctx);
+  }
+  if (tryHandleBashSessionControl(ctx, data, flags)) {
+    return true;
+  }
+  if (tryHandleEditorNavigation(ctx, data, isBashMode)) {
+    return true;
+  }
+  if (tryHandleGhostAndSubmit(ctx, data, flags)) {
     return true;
   }
 

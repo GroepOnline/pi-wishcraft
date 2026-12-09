@@ -25,6 +25,7 @@ import {
   forwardBracketedPaste,
   isGhostRefreshTrigger,
   prepareForwardInput,
+  type EditorDispatchContext,
   type ForwardPasteState,
   type PromptHistoryState,
 } from "./editor-dispatch.ts";
@@ -33,6 +34,92 @@ import type {
   GhostSuggestion,
 } from "./types.ts";
 import { debugLog } from "./debug-log.ts";
+
+function isForwardModeActive(options: BashModeEditorOptions): boolean {
+  // v2 forward-mode gate, shared by the paste branch (issue #72) and the
+  // per-keystroke forward further down: while a command runs, input
+  // belongs to the child stdin, never to the editor buffer behind it.
+  return (
+    options.isBashModeActive() &&
+    options.isShellRunning() &&
+    (options.forwardWhileRunning?.() ?? false) &&
+    options.onForwardInput != null
+  );
+}
+
+function isPasteChunk(
+  editor: object,
+  data: string,
+  forwardActive: boolean,
+  forwardPasteState: ForwardPasteState,
+): boolean {
+  return (
+    data.includes(BRACKETED_PASTE_START) ||
+    data.includes(BRACKETED_PASTE_END) ||
+    Reflect.get(editor, "isInPaste") === true ||
+    (forwardActive && forwardPasteState.isOpen)
+  );
+}
+
+function tryHandleDroppedPathInput(
+  editor: BashModeEditor,
+  data: string,
+  isShellCompletionContext: () => boolean,
+  scheduleGhostUpdate: () => void,
+): boolean {
+  const droppedPathText = droppedPathTextFromInput(data);
+  if (droppedPathText === null) return false;
+  editor.insertTextAtCursor(droppedPathText);
+  resetShellHistoryBrowse(editor);
+  if (isShellCompletionContext()) {
+    scheduleGhostUpdate();
+  } else {
+    editor.clearGhostSuggestion();
+  }
+  return true;
+}
+
+function handlePasteChunkInput(params: {
+  editor: object;
+  data: string;
+  isForwardActive: boolean;
+  forwardPasteState: ForwardPasteState;
+  onForwardInput: ((payload: string) => void) | undefined;
+  superHandleInput: (input: string) => void;
+}): boolean {
+  if (params.isForwardActive) {
+    forwardBracketedPaste(
+      params.forwardPasteState,
+      params.data,
+      params.onForwardInput,
+    );
+    return true;
+  }
+  params.superHandleInput(params.data);
+  return Reflect.get(params.editor, "isInPaste") === true;
+}
+
+function syncGhostAfterInput(params: {
+  editor: BashModeEditor;
+  keybindings: KeybindingsManager;
+  data: string;
+  isPasteInProgress: boolean;
+  isShellCompletionContext: () => boolean;
+  scheduleGhostUpdate: () => void;
+}): void {
+  if (!params.isShellCompletionContext()) {
+    resetShellHistoryBrowse(params.editor);
+    params.editor.clearGhostSuggestion();
+    return;
+  }
+
+  if (
+    isGhostRefreshTrigger(params.keybindings, params.data, params.isPasteInProgress)
+  ) {
+    resetShellHistoryBrowse(params.editor);
+    params.scheduleGhostUpdate();
+  }
+}
 
 export class BashModeEditor extends CustomEditor {
   private readonly keybindingsRef: KeybindingsManager;
@@ -47,7 +134,7 @@ export class BashModeEditor extends CustomEditor {
   private ghostToken = 0;
   private ghostSchedule: ReturnType<typeof setTimeout> | null = null;
   private forwardPasteState: ForwardPasteState = {
-    open: false,
+    isOpen: false,
     markerTail: "",
   };
 
@@ -122,16 +209,9 @@ export class BashModeEditor extends CustomEditor {
   }
 
   handleInput(data: string): void {
-    // v2 forward-mode gate, shared by the paste branch (issue #72) and the
-    // per-keystroke forward further down: while a command runs, input
-    // belongs to the child stdin, never to the editor buffer behind it.
-    const forwardActive =
-      this.optionsRef.isBashModeActive() &&
-      this.optionsRef.isShellRunning() &&
-      (this.optionsRef.forwardWhileRunning?.() ?? false) &&
-      this.optionsRef.onForwardInput != null;
+    const forwardActive = isForwardModeActive(this.optionsRef);
     const forwardPasteState = (this.forwardPasteState ??= {
-      open: false,
+      isOpen: false,
       markerTail: "",
     });
     const promptHistoryState = (this.promptHistoryState ??= { draft: null });
@@ -141,76 +221,67 @@ export class BashModeEditor extends CustomEditor {
       data,
     );
     if (prepared === null) return;
-    data = prepared;
 
-    const droppedPathText = droppedPathTextFromInput(data);
-    if (droppedPathText !== null) {
-      this.insertTextAtCursor(droppedPathText);
-      resetShellHistoryBrowse(this);
-      if (this.isShellCompletionContext()) {
-        this.scheduleGhostUpdate();
-      } else {
-        this.clearGhostSuggestion();
-      }
-      return;
-    }
-
-    const pasteInProgress =
-      data.includes(BRACKETED_PASTE_START) ||
-      data.includes(BRACKETED_PASTE_END) ||
-      Reflect.get(this, "isInPaste") === true ||
-      (forwardActive && forwardPasteState.open);
-    if (pasteInProgress) {
-      if (forwardActive) {
-        forwardBracketedPaste(
-          forwardPasteState,
-          data,
-          this.optionsRef.onForwardInput,
-        );
-        return;
-      }
-      super.handleInput(data);
-      if (Reflect.get(this, "isInPaste") === true) {
-        return;
-      }
-    } else if (
-      dispatchNonPasteInput(
-        {
-          editor: this,
-          keybindings: this.keybindingsRef,
-          options: this.optionsRef,
-          promptHistoryState,
-          isShellCompletionContext: () => this.isShellCompletionContext(),
-          isOneOffBashCommandContext: () => this.isOneOffBashCommandContext(),
-          isPromptHistoryRecallPosition: () =>
-            this.isPromptHistoryRecallPosition(),
-          navigateShellHistory: (direction) =>
-            this.navigateShellHistory(direction),
-          moveCursorToEditorBoundary: (position) =>
-            this.moveCursorToEditorBoundary(position),
-          completeGhostSuggestionOneToken: () =>
-            this.completeGhostSuggestionOneToken(),
-          acceptGhostSuggestion: () => this.acceptGhostSuggestion(),
-          scheduleGhostUpdate: () => this.scheduleGhostUpdate(),
-          superHandleInput: (input) => super.handleInput(input),
-        },
-        data,
-        forwardActive,
+    if (
+      tryHandleDroppedPathInput(
+        this,
+        prepared,
+        () => this.isShellCompletionContext(),
+        () => this.scheduleGhostUpdate(),
       )
     ) {
       return;
     }
 
-    if (!this.isShellCompletionContext()) {
-      resetShellHistoryBrowse(this);
-      this.clearGhostSuggestion();
+    const pasteInProgress = isPasteChunk(
+      this,
+      prepared,
+      forwardActive,
+      forwardPasteState,
+    );
+    const dispatchCtx: EditorDispatchContext = {
+      editor: this,
+      keybindings: this.keybindingsRef,
+      options: this.optionsRef,
+      promptHistoryState,
+      isShellCompletionContext: () => this.isShellCompletionContext(),
+      isOneOffBashCommandContext: () => this.isOneOffBashCommandContext(),
+      isPromptHistoryRecallPosition: () => this.isPromptHistoryRecallPosition(),
+      navigateShellHistory: (direction) => this.navigateShellHistory(direction),
+      moveCursorToEditorBoundary: (position) =>
+        this.moveCursorToEditorBoundary(position),
+      completeGhostSuggestionOneToken: () =>
+        this.completeGhostSuggestionOneToken(),
+      acceptGhostSuggestion: () => this.acceptGhostSuggestion(),
+      scheduleGhostUpdate: () => this.scheduleGhostUpdate(),
+      superHandleInput: (input) => super.handleInput(input),
+    };
+
+    if (pasteInProgress) {
+      if (
+        handlePasteChunkInput({
+          editor: this,
+          data: prepared,
+          isForwardActive: forwardActive,
+          forwardPasteState,
+          onForwardInput: this.optionsRef.onForwardInput,
+          superHandleInput: (input) => super.handleInput(input),
+        })
+      ) {
+        return;
+      }
+    } else if (dispatchNonPasteInput(dispatchCtx, prepared, forwardActive)) {
       return;
     }
 
-    if (isGhostRefreshTrigger(this.keybindingsRef, data, pasteInProgress)) {
-      resetShellHistoryBrowse(this);
-      this.scheduleGhostUpdate();
-    }
+    syncGhostAfterInput({
+      editor: this,
+      keybindings: this.keybindingsRef,
+      data: prepared,
+      isPasteInProgress: pasteInProgress,
+      isShellCompletionContext: () => this.isShellCompletionContext(),
+      scheduleGhostUpdate: () => this.scheduleGhostUpdate(),
+    });
   }
 
   render(width: number): string[] {

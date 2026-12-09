@@ -181,15 +181,15 @@ export function setupCustomEditor(
       rt.lastEditorInputAt = Date.now();
 
       if (
-        tryHandleCustomEditorSubmit(
+        tryHandleCustomEditorSubmit({
           editor,
           keybindings,
           rt,
           ctx,
           data,
           originalHandleInput,
-          submitDeps,
-        )
+          deps: submitDeps,
+        })
       ) {
         return;
       }

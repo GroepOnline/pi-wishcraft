@@ -1,4 +1,5 @@
 import type {
+  ExtensionContext,
   ReadonlyFooterDataProvider,
   Theme,
 } from "@earendil-works/pi-coding-agent";
@@ -29,16 +30,40 @@ import {
 import { config } from "../core/state.ts";
 import type { RuntimeState } from "../core/types.ts";
 
+export interface CustomEditorKeybindings {
+  matches(data: string, action: string): boolean;
+}
+
+export type CustomEditorContext = ExtensionContext;
+
 export interface CustomEditorSubmitDeps {
   captureIdeaFromParsedInput: (
     rt: RuntimeState,
-    ctx: any,
+    ctx: CustomEditorContext,
     parsed: NonNullable<ReturnType<typeof parseSigilIdeaCapture>>,
   ) => unknown;
-  capturePostCompactPrompt: (rt: RuntimeState, ctx: any, prompt: string) => void;
+  capturePostCompactPrompt: (
+    rt: RuntimeState,
+    ctx: CustomEditorContext,
+    prompt: string,
+  ) => void;
   requestQueueRender: (rt: RuntimeState) => void;
-  finishFailedCompaction: (rt: RuntimeState, ctx: any, message: string) => void;
-  scheduleDismissWelcome: (rt: RuntimeState, ctx: any) => void;
+  finishFailedCompaction: (
+    rt: RuntimeState,
+    ctx: CustomEditorContext,
+    message: string,
+  ) => void;
+  scheduleDismissWelcome: (rt: RuntimeState, ctx: CustomEditorContext) => void;
+}
+
+export interface CustomEditorSubmitRequest {
+  editor: BashModeEditor;
+  keybindings: CustomEditorKeybindings;
+  rt: RuntimeState;
+  ctx: CustomEditorContext;
+  data: string;
+  originalHandleInput: (input: string) => void;
+  deps: CustomEditorSubmitDeps;
 }
 
 export interface CustomEditorRenderDeps {
@@ -104,96 +129,160 @@ export function wireEditorAutocomplete(
   return { getInstalledAutocompleteProvider, attachAutocompleteProvider };
 }
 
-export function tryHandleCustomEditorSubmit(
-  editor: BashModeEditor,
-  keybindings: any,
-  rt: RuntimeState,
-  ctx: any,
-  data: string,
-  originalHandleInput: (input: string) => void,
-  deps: CustomEditorSubmitDeps,
-): boolean {
-  const isSubmit =
-    keybindings.matches(data, "tui.input.submit") &&
-    !keybindings.matches(data, "tui.input.newLine");
-  const isFollowUpSubmit = keybindings.matches(
-    data,
-    "app.message.followUp",
+function tryHandleSigilIdeaSubmit(req: CustomEditorSubmitRequest): boolean {
+  const { editor, rt, ctx, deps } = req;
+  const sigilCapture = parseSigilIdeaCapture(
+    editor.getExpandedText(),
+    config.queue.captureSigil,
   );
+  if (!sigilCapture) return false;
 
-  if (!rt.bashModeActive && (isSubmit || isFollowUpSubmit)) {
-    const sigilCapture = parseSigilIdeaCapture(
-      editor.getExpandedText(),
-      config.queue.captureSigil,
-    );
-    if (sigilCapture) {
-      try {
-        const item = deps.captureIdeaFromParsedInput(rt, ctx, sigilCapture);
-        if (item) {
-          editor.addToHistory?.(editor.getExpandedText().trim());
-          editor.setText("");
-          rt.paint.noteText("");
-        }
-      } catch (error) {
-        ctx.ui.notify(
-          error instanceof Error ? error.message : String(error),
-          "error",
-        );
-      }
-      deps.scheduleDismissWelcome(rt, ctx);
-      return true;
-    }
-  }
-
-  if (
-    !rt.powerlineCompacting &&
-    !rt.bashModeActive &&
-    isSubmit &&
-    typeof ctx.compact === "function"
-  ) {
-    const editorText = editor.getExpandedText().trim();
-    const compactQueuedPrompt = parseCompactQueuedPrompt(editorText);
-    if (editorText === "/compact" || compactQueuedPrompt) {
-      editor.addToHistory?.(editorText);
+  try {
+    const item = deps.captureIdeaFromParsedInput(rt, ctx, sigilCapture);
+    if (item) {
+      editor.addToHistory?.(editor.getExpandedText().trim());
       editor.setText("");
       rt.paint.noteText("");
-      if (compactQueuedPrompt) {
-        deps.capturePostCompactPrompt(rt, ctx, compactQueuedPrompt);
-      }
-      rt.powerlineCompacting = true;
-      rt.deliverAfterRetrySettles = false;
-      deps.requestQueueRender(rt);
-      ctx.compact({
-        onError: (error: Error) => {
-          deps.finishFailedCompaction(rt, ctx, error.message);
-          ctx.ui.notify(error.message, "error");
-        },
-      });
-      deps.scheduleDismissWelcome(rt, ctx);
-      return true;
     }
+  } catch {
+    ctx.ui.notify("Failed to capture idea.", "error");
+  }
+  deps.scheduleDismissWelcome(rt, ctx);
+  return true;
+}
+
+function tryHandleCompactStartSubmit(req: CustomEditorSubmitRequest): boolean {
+  const { editor, rt, ctx, deps } = req;
+  if (rt.powerlineCompacting || typeof ctx.compact !== "function") {
+    return false;
   }
 
-  if (
-    rt.powerlineCompacting &&
-    !rt.bashModeActive &&
-    (isSubmit || isFollowUpSubmit)
-  ) {
-    const text = editor.getExpandedText().trim();
-    if (!text) return true;
-    if (text.startsWith("/")) {
-      originalHandleInput(data);
-      return true;
-    }
-    editor.addToHistory?.(text);
-    editor.setText("");
-    rt.paint.noteText("");
-    deps.capturePostCompactPrompt(rt, ctx, text);
-    deps.scheduleDismissWelcome(rt, ctx);
+  const editorText = editor.getExpandedText().trim();
+  const compactQueuedPrompt = parseCompactQueuedPrompt(editorText);
+  if (editorText !== "/compact" && !compactQueuedPrompt) {
+    return false;
+  }
+
+  editor.addToHistory?.(editorText);
+  editor.setText("");
+  rt.paint.noteText("");
+  if (compactQueuedPrompt) {
+    deps.capturePostCompactPrompt(rt, ctx, compactQueuedPrompt);
+  }
+  rt.powerlineCompacting = true;
+  rt.deliverAfterRetrySettles = false;
+  deps.requestQueueRender(rt);
+  ctx.compact({
+    onError: () => {
+      const safeMessage = "Compaction failed.";
+      deps.finishFailedCompaction(rt, ctx, safeMessage);
+      ctx.ui.notify(safeMessage, "error");
+    },
+  });
+  deps.scheduleDismissWelcome(rt, ctx);
+  return true;
+}
+
+function tryHandleCompactingSubmit(req: CustomEditorSubmitRequest): boolean {
+  const { editor, rt, ctx, data, originalHandleInput, deps } = req;
+  if (!rt.powerlineCompacting) return false;
+
+  const text = editor.getExpandedText().trim();
+  if (!text) return true;
+  if (text.startsWith("/")) {
+    originalHandleInput(data);
     return true;
   }
+  editor.addToHistory?.(text);
+  editor.setText("");
+  rt.paint.noteText("");
+  deps.capturePostCompactPrompt(rt, ctx, text);
+  deps.scheduleDismissWelcome(rt, ctx);
+  return true;
+}
 
-  return false;
+export function tryHandleCustomEditorSubmit(
+  req: CustomEditorSubmitRequest,
+): boolean {
+  if (req.rt.bashModeActive) return false;
+
+  const isSubmit =
+    req.keybindings.matches(req.data, "tui.input.submit") &&
+    !req.keybindings.matches(req.data, "tui.input.newLine");
+  const isFollowUpSubmit = req.keybindings.matches(
+    req.data,
+    "app.message.followUp",
+  );
+  if (!isSubmit && !isFollowUpSubmit) return false;
+
+  if (tryHandleSigilIdeaSubmit(req)) return true;
+  if (isSubmit && tryHandleCompactStartSubmit(req)) return true;
+  return tryHandleCompactingSubmit(req);
+}
+
+function formatBorderLine(width: number): string {
+  const reset = colorEnabled() ? ansi.reset : "";
+  return ` ${getFgAnsiCode("sep")}${"─".repeat(width - 2)}${reset}`;
+}
+
+function buildEditorPromptPrefix(
+  editor: BashModeEditor,
+  rt: RuntimeState,
+  deps: CustomEditorRenderDeps,
+): string {
+  const isCaptureDraft =
+    !rt.bashModeActive && deps.isSigilIdeaDraft(editor.getExpandedText());
+  const promptGlyph = rt.bashModeActive
+    ? "$"
+    : isCaptureDraft
+      ? deps.captureSigilGlyph()
+      : ">";
+  const promptColor = isCaptureDraft
+    ? getFgAnsiCode("queue")
+    : colorEnabled()
+      ? ansi.getFgAnsi(200, 200, 200)
+      : "";
+  const reset = colorEnabled() ? ansi.reset : "";
+  return ` ${promptColor}${promptGlyph}${reset} `;
+}
+
+function findBottomBorderIndex(lines: string[]): number {
+  for (let i = lines.length - 1; i >= 1; i--) {
+    const stripped = lines[i]?.replace(/\x1b\[[0-9;]*m/g, "") || "";
+    if (stripped.length > 0 && /^─{3,}/.test(stripped)) {
+      return i;
+    }
+  }
+  return lines.length - 1;
+}
+
+function decorateRenderedEditorLines(
+  lines: string[],
+  width: number,
+  promptPrefix: string,
+): string[] {
+  const contPrefix = "   ";
+  const contentWidth = Math.max(1, width - 3);
+  const bottomBorderIndex = findBottomBorderIndex(lines);
+  const border = formatBorderLine(width);
+  const result: string[] = [border];
+
+  for (let i = 1; i < bottomBorderIndex; i++) {
+    const prefix = i === 1 ? promptPrefix : contPrefix;
+    result.push(`${prefix}${lines[i] || ""}`);
+  }
+
+  if (bottomBorderIndex === 1) {
+    result.push(`${promptPrefix}${" ".repeat(contentWidth)}`);
+  }
+
+  result.push(border);
+
+  for (let i = bottomBorderIndex + 1; i < lines.length; i++) {
+    result.push(lines[i] || "");
+  }
+
+  return result;
 }
 
 export function wrapEditorRender(
@@ -207,62 +296,20 @@ export function wrapEditorRender(
       return originalRender(width);
     }
 
-    const bc = (s: string) =>
-      `${getFgAnsiCode("sep")}${s}${colorEnabled() ? ansi.reset : ""}`;
-    const captureDraft =
-      !rt.bashModeActive && deps.isSigilIdeaDraft(editor.getExpandedText());
-    const promptGlyph = rt.bashModeActive
-      ? "$"
-      : captureDraft
-        ? deps.captureSigilGlyph()
-        : ">";
-    const promptColor = captureDraft
-      ? getFgAnsiCode("queue")
-      : colorEnabled()
-        ? ansi.getFgAnsi(200, 200, 200)
-        : "";
-    const prompt = `${promptColor}${promptGlyph}${colorEnabled() ? ansi.reset : ""}`;
-    const promptPrefix = ` ${prompt} `;
-    const contPrefix = "   ";
-    const contentWidth = Math.max(1, width - 3);
-    const lines = originalRender(contentWidth);
-
+    const lines = originalRender(Math.max(1, width - 3));
     if (lines.length === 0) return lines;
 
-    let bottomBorderIndex = lines.length - 1;
-    for (let i = lines.length - 1; i >= 1; i--) {
-      const stripped = lines[i]?.replace(/\x1b\[[0-9;]*m/g, "") || "";
-      if (stripped.length > 0 && /^─{3,}/.test(stripped)) {
-        bottomBorderIndex = i;
-        break;
-      }
-    }
-
-    const result: string[] = [];
-    result.push(" " + bc("─".repeat(width - 2)));
-
-    for (let i = 1; i < bottomBorderIndex; i++) {
-      const prefix = i === 1 ? promptPrefix : contPrefix;
-      result.push(`${prefix}${lines[i] || ""}`);
-    }
-
-    if (bottomBorderIndex === 1) {
-      result.push(`${promptPrefix}${" ".repeat(contentWidth)}`);
-    }
-
-    result.push(" " + bc("─".repeat(width - 2)));
-
-    for (let i = bottomBorderIndex + 1; i < lines.length; i++) {
-      result.push(lines[i] || "");
-    }
-
-    return result;
+    const promptPrefix = buildEditorPromptPrefix(editor, rt, deps);
+    return decorateRenderedEditorLines(lines, width, promptPrefix);
   };
 }
 
-export function installCustomFooter(rt: RuntimeState, ctx: any): void {
+export function installCustomFooter(
+  rt: RuntimeState,
+  ctx: CustomEditorContext,
+): void {
   ctx.ui.setFooter(
-    (tui: any, _theme: Theme, footerData: ReadonlyFooterDataProvider) => {
+    (tui: unknown, _theme: Theme, footerData: ReadonlyFooterDataProvider) => {
       rt.footerDataRef = footerData;
       rt.tuiRef = tui;
       installFooterStatusRepaintHook(rt, footerData);
