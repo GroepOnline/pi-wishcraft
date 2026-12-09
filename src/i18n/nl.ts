@@ -14,7 +14,7 @@ export const NL: Record<string, string> = {
   "group.status": "Statusbalk",
   "group.vibes": "Welkom & vibes",
   "group.skills": "Skills",
-  "group.harness": "Hooks & herstel (harness)",
+  "group.harness": "Hooks, herstel & tools (harness)",
   "group.shortcuts": "Sneltoetsen",
   "group.shell": "Shell & bash-modus",
   "group.interface": "Interface",

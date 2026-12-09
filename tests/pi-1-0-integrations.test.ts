@@ -76,7 +76,11 @@ test("registerIdeasTool respects opt-in setting and host feature detection", () 
   try {
     const rt = {
       queueStore: store,
-      statusRenderScheduler: { schedule: () => {}, cancel: () => {}, isPending: () => false },
+      statusRenderScheduler: {
+        schedule: () => { /* noop */ },
+        cancel: () => { /* noop */ },
+        isPending: () => false,
+      },
     };
     const registered: unknown[] = [];
     const host = { registerTool: (tool: unknown) => registered.push(tool) } as unknown as ExtensionAPI;
@@ -197,10 +201,14 @@ test("entry renderers format idea, repair, and bash entries in compact and expan
   const ideaCompact = renderIdeaEntry(ideaEntry, { expanded: false }, theme).render(80);
   assert.equal(ideaCompact.length, 1);
   assert.match(ideaCompact[0]!, /\[idea\] \[in-progress\] #abcd1234 Add keyboard navigation/);
-  const ideaExpanded = renderIdeaEntry(ideaEntry, { expanded: true }, theme).render(80);
+  const ideaExpanded = renderIdeaEntry(ideaEntry, { expanded: true }, theme).render(120);
   assert.equal(ideaExpanded.length, 2);
   assert.match(ideaExpanded[1]!, /#ux, #deck/);
   assert.match(ideaExpanded[1]!, /target: project/);
+  assert.ok(
+    ideaExpanded[1]!.includes(new Date(ideaEntry.timestamp).toLocaleString()),
+    "expanded idea entry should render localized timestamp",
+  );
 
   const repairEntry = makeCustomEntry(WISHCRAFT_REPAIR_ENTRY_TYPE, {
     tool: "read",
@@ -233,4 +241,33 @@ test("entry renderers format idea, repair, and bash entries in compact and expan
   const emptyBash = renderBashEntry(makeCustomEntry(WISHCRAFT_BASH_ENTRY_TYPE, undefined), { expanded: true }, theme).render(40);
   assert.equal(emptyBash.length, 1);
   assert.match(emptyBash[0]!, /\[bash\] \(command\)/);
+});
+
+test("entry renderers normalize multiline headers and strip terminal escape sequences", () => {
+  const theme = makeMockTheme();
+
+  const multilineIdea = makeCustomEntry(WISHCRAFT_IDEA_ENTRY_TYPE, {
+    id: "ef56",
+    text: "First line\nSecond line\r\n\tThird line",
+    reviewStatus: "idea",
+  });
+  const ideaLines = renderIdeaEntry(multilineIdea, { expanded: false }, theme).render(120);
+  assert.equal(ideaLines.length, 1);
+  assert.ok(!/[\r\n]/.test(ideaLines[0]!));
+  assert.match(ideaLines[0]!, /First line Second line Third line/);
+
+  const dangerousBash = makeCustomEntry(WISHCRAFT_BASH_ENTRY_TYPE, {
+    command: "echo hi &&\n  printf 'done'",
+    exitCode: 0,
+    outputPreview: "\x1b[31mred\x1b[0m\n\x1b]0;pwned title\x07clean\x07line",
+  });
+  const bashLines = renderBashEntry(dangerousBash, { expanded: true }, theme).render(120);
+  assert.equal(bashLines.length, 3);
+  assert.ok(!/[\r\n]/.test(bashLines[0]!));
+  assert.match(bashLines[0]!, /echo hi && printf 'done'/);
+  assert.equal(bashLines[1], "  red");
+  assert.equal(bashLines[2], "  cleanline");
+  for (const line of bashLines) {
+    assert.ok(!/[\x00-\x1f\x7f-\x9f]/.test(line), "rendered line must not contain control characters");
+  }
 });

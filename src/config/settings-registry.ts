@@ -72,7 +72,7 @@ export const SETTING_GROUPS = [
   { id: "status", title: "Status bar" },
   { id: "vibes", title: "Welcome & vibes" },
   { id: "skills", title: "Skills" },
-  { id: "harness", title: "Hooks & repairs (harness)" },
+  { id: "harness", title: "Hooks, repairs & tools (harness)" },
   { id: "shortcuts", title: "Shortcuts" },
   { id: "shell", title: "Shell & bash mode" },
   { id: "interface", title: "Interface" },
