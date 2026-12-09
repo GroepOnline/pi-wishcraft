@@ -12,7 +12,7 @@ import {
   type StructuralPresetName,
 } from "../../../config/types.ts";
 import { describeMotionLevel, isMotionLevel } from "../../../motion/accessibility.ts";
-import { MOTION_CATALOG } from "../../../motion/catalog.ts";
+import { getAllMotions } from "../../../motion/catalog.ts";
 import type { MotionLevel } from "../../../motion/types.ts";
 
 export const APPEARANCE_PANES = [
@@ -69,7 +69,7 @@ export function appearanceCatalog(): AppearanceSearchHit[] {
       value: name,
     });
   }
-  for (const motion of MOTION_CATALOG) {
+  for (const motion of getAllMotions()) {
     hits.push({
       id: `motion:${motion.id}`,
       label: motion.name,
@@ -208,7 +208,7 @@ export function paneOptions(pane: AppearancePane): string[] {
     case "glyphs":
       return [...STRUCTURAL_PRESET_NAMES];
     case "motion":
-      return MOTION_CATALOG.map((motion) => motion.id);
+      return getAllMotions().map((motion) => motion.id);
     case "layout":
       return [...LAYOUT_PRESETS];
     case "accessibility":
