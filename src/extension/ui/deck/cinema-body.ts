@@ -161,6 +161,110 @@ function paintCinemaBand(
   );
 }
 
+type CinemaBeatList = DeckSessionSnapshot["cinema"]["beats"];
+type CinemaPaint = (color: ThemeColor, text: string) => string;
+
+function cinemaTimelineLines(
+  cinema: DeckSessionSnapshot["cinema"],
+  state: DeckNavState,
+  width: number,
+  paint: CinemaPaint,
+  { ascii = false, density = "medium" }: { ascii?: boolean; density?: ChromeDensity } = {},
+): { lines: string[]; cursor: number; inner: number } {
+  const beats = cinema.beats;
+  const summary = cinemaSummary(cinema);
+  const cursor = locateBeat(
+    cinema,
+    state.selectedCinema,
+    state.cinemaAnchorAt,
+    state.cinemaAnchorBeat ?? null,
+  );
+  const first = beats[0]!;
+  const last = beats[beats.length - 1]!;
+  const from = first.at;
+  const to = Math.max(last.at, first.at + 1);
+  const selected = beats[cursor]!;
+  const inner = Math.max(1, Math.floor(width));
+  const timeline = timelineCells(beats, from, to, inner, ascii)
+    .map((cell) => paint(cell.color, cell.glyph))
+    .join("");
+  const cursorColumn = proportionalColumn(selected.at, from, to, inner);
+  const liveColumn = proportionalColumn(last.at, from, to, inner);
+  const guides = Array.from({ length: inner }, (_, column) => {
+    if (column === cursorColumn) return paint("accent", "^");
+    if (column === liveColumn) return paint("dim", "|");
+    return " ";
+  }).join("");
+  const lines = [
+    paint("dim", timeScale(inner, summary.spanMs)),
+    truncateToWidth(timeline, inner, "", true),
+    guides,
+    paint(
+      "text",
+      tr("deck.cinema.playhead", "{clock} · {label} · intensity {pct}%", {
+        clock: clock(selected.at),
+        label: selected.label,
+        pct: Math.round(selected.intensity * 100),
+      }),
+    ),
+  ];
+  const bandRows = density === "compact" ? COMPACT_CINEMA_BAND_ROWS : DECK_CINEMA_BAND_ROWS;
+  if (!ascii && bandRows > 0) {
+    lines.push(
+      ...paintCinemaBand(
+        renderCinemaBandCells({
+          width: inner,
+          height: bandRows,
+          beats,
+          from,
+          to,
+          playhead: selected.at,
+        }),
+        paint,
+      ),
+    );
+  }
+  return { lines, cursor, inner };
+}
+
+function cinemaLegendLine(inner: number, ascii: boolean): string | null {
+  const legends = [
+    tr("deck.cinema.timelineLegend", "T turn · s stream · t tool · i idle · e event · ! blocked · * complete · ^ scrub · | live"),
+    tr("deck.cinema.timelineLegendCompact", "T turn · s stream · t tool · i idle · e event · ! block · * done"),
+    tr("deck.cinema.timelineLegendMinimal", "T turn · s stream · t tool · ! blocked"),
+  ];
+  const legend = legends.find((text) => visibleWidth(text) <= inner);
+  return legend ? (ascii ? legend.replaceAll("·", ".") : legend) : null;
+}
+
+function cinemaReelLines(
+  beats: CinemaBeatList,
+  cursor: number,
+  inner: number,
+  ascii: boolean,
+  paint: CinemaPaint,
+): string[] {
+  const lines: string[] = [];
+  const start = Math.max(
+    0,
+    Math.min(beats.length - REEL_WINDOW, cursor - Math.floor(REEL_WINDOW / 2)),
+  );
+  const end = Math.min(beats.length, start + REEL_WINDOW);
+  for (let i = start; i < end; i++) {
+    const beat = beats[i]!;
+    const active = i === cursor;
+    const marker = paint(active ? "accent" : "muted", active ? (ascii ? ">" : "›") : " ");
+    const kind = paint(active ? "accent" : "muted", kindLabel(beat.kind).padEnd(6));
+    const evidence = active ? paint("text", beat.label) : beat.label;
+    const compact = inner < 42;
+    const time = compact ? clock(beat.at).slice(0, 5) : clock(beat.at);
+    const pct = compact ? "" : ` ${paint("dim", `${Math.round(beat.intensity * 100)}%`)}`;
+    const row = `${marker} ${time} ${kind} ${evidence}${pct}`;
+    lines.push(truncateToWidth(row, inner, "…", true));
+  }
+  return lines;
+}
+
 export function cinemaLines(
   snapshot: DeckSessionSnapshot,
   state: DeckNavState,
@@ -193,87 +297,15 @@ export function cinemaLines(
     return lines;
   }
 
-  const cursor = locateBeat(
-    snapshot.cinema,
-    state.selectedCinema,
-    state.cinemaAnchorAt,
-    state.cinemaAnchorBeat ?? null,
-  );
-  const first = beats[0]!;
-  const last = beats[beats.length - 1]!;
-  const from = first.at;
-  const to = Math.max(last.at, first.at + 1);
-  const selected = beats[cursor]!;
-  const inner = Math.max(1, Math.floor(width));
-
-  const timeline = timelineCells(beats, from, to, inner, ascii)
-    .map((cell) => paint(cell.color, cell.glyph))
-    .join("");
-  const cursorColumn = proportionalColumn(selected.at, from, to, inner);
-  const liveColumn = proportionalColumn(last.at, from, to, inner);
-  const guides = Array.from({ length: inner }, (_, column) => {
-    if (column === cursorColumn) return paint("accent", "^");
-    if (column === liveColumn) return paint("dim", "|");
-    return " ";
-  }).join("");
-
-  lines.push(paint("dim", timeScale(inner, summary.spanMs)));
-  lines.push(truncateToWidth(timeline, inner, "", true));
-  lines.push(guides);
-  lines.push(
-    paint(
-      "text",
-      tr("deck.cinema.playhead", "{clock} · {label} · intensity {pct}%", {
-        clock: clock(selected.at),
-        label: selected.label,
-        pct: Math.round(selected.intensity * 100),
-      }),
-    ),
-  );
-  const bandRows = density === "compact" ? COMPACT_CINEMA_BAND_ROWS : DECK_CINEMA_BAND_ROWS;
-  if (!ascii && bandRows > 0) {
-    lines.push(
-      ...paintCinemaBand(
-        renderCinemaBandCells({
-          width: inner,
-          height: bandRows,
-          beats,
-          from,
-          to,
-          playhead: selected.at,
-        }),
-        paint,
-      ),
-    );
-  }
-  const legends = [
-    tr("deck.cinema.timelineLegend", "T turn · s stream · t tool · i idle · e event · ! blocked · * complete · ^ scrub · | live"),
-    tr("deck.cinema.timelineLegendCompact", "T turn · s stream · t tool · i idle · e event · ! block · * done"),
-    tr("deck.cinema.timelineLegendMinimal", "T turn · s stream · t tool · ! blocked"),
-  ];
-  const legend = legends.find((text) => visibleWidth(text) <= inner);
+  const timeline = cinemaTimelineLines(snapshot.cinema, state, width, paint, { ascii, density });
+  const inner = timeline.inner;
+  lines.push(...timeline.lines);
+  const legend = cinemaLegendLine(inner, ascii);
   if (legend) {
-    lines.push(paint("muted", ascii ? legend.replaceAll("·", ".") : legend));
+    lines.push(paint("muted", legend));
   }
   lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
-
-  const start = Math.max(
-    0,
-    Math.min(beats.length - REEL_WINDOW, cursor - Math.floor(REEL_WINDOW / 2)),
-  );
-  const end = Math.min(beats.length, start + REEL_WINDOW);
-  for (let i = start; i < end; i++) {
-    const beat = beats[i]!;
-    const active = i === cursor;
-    const marker = paint(active ? "accent" : "muted", active ? (ascii ? ">" : "›") : " ");
-    const kind = paint(active ? "accent" : "muted", kindLabel(beat.kind).padEnd(6));
-    const evidence = active ? paint("text", beat.label) : beat.label;
-    const compact = inner < 42;
-    const time = compact ? clock(beat.at).slice(0, 5) : clock(beat.at);
-    const pct = compact ? "" : ` ${paint("dim", `${Math.round(beat.intensity * 100)}%`)}`;
-    const row = `${marker} ${time} ${kind} ${evidence}${pct}`;
-    lines.push(truncateToWidth(row, inner, "…", true));
-  }
+  lines.push(...cinemaReelLines(beats, timeline.cursor, inner, ascii, paint));
 
   // The rows above are already semantic text. At very narrow widths keep the
   // causal row and evidence; the legend is the first optional rail to disappear.
