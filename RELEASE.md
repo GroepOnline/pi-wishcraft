@@ -94,6 +94,16 @@ The lanes that need to prove the tree (typecheck, lint, tests, package contract)
 live in `test.yml` and run in `verify` — the tag commit already passed them as a
 candidate, so `publish` does not repeat them.
 
+## Linear release sync
+
+After `publish` succeeds, the `linear-release` job syncs the same tag to the
+Linear `pi-wishcraft` continuous production pipeline. It uses the repository
+secret `LINEAR_ACCESS_KEY` (a pipeline-scoped Linear access key, never a personal
+API key), writes the tag as the Linear release version, attaches the GitHub
+Release and npm links, and uses the matching `CHANGELOG.md` section as Linear
+release notes. The job is part of the tag publish path only; release-evidence
+backfill runs do not mutate Linear.
+
 ## npm authentication: the org `NPM_TOKEN`, with trusted publishing prepared
 
 `release.yml` publishes with the organisation secret **`NPM_TOKEN`** (a classic
