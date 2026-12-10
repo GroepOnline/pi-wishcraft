@@ -23,7 +23,7 @@ const REDUCED_MOTION_ENV_KEYS = [
   "MOZ_PREFER_REDUCED_MOTION",
 ] as const;
 const TRUTHY_REDUCED_MOTION_VALUES = ["1", "true", "on", "yes", "reduce", "unknown"] as const;
-const FALSY_REDUCED_MOTION_VALUES = ["0", "false", "off", "no", ""] as const;
+const FALSY_REDUCED_MOTION_VALUES = ["0", "false", "off", "no", "no-preference", ""] as const;
 
 test("detectEnvironment honors NO_COLOR, dumb TERM, and screen-reader flags", () => {
   const env = detectEnvironment({

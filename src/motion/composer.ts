@@ -128,8 +128,8 @@ export function nudgeComposer(
   return next;
 }
 
-export function composerPreview(draft: ComposerDraft, tick: number, width: number): string {
-  return previewStrip(motionFromDraft(draft), tick, width);
+export function composerPreview(draft: ComposerDraft, tick: number, width: number, ascii = false): string {
+  return previewStrip(motionFromDraft(draft), tick, width, ascii);
 }
 
 export function cycleAssignEvent(event: MotionEvent, delta = 1): MotionEvent {

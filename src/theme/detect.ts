@@ -23,6 +23,7 @@ const ENV_FLAG_VALUES: ReadonlyMap<string, boolean> = new Map([
   ["false", false],
   ["off", false],
   ["no", false],
+  ["no-preference", false],
 ]);
 
 function parseEnvFlag(value: string | undefined): boolean {

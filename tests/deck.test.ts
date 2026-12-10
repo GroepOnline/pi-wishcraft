@@ -15,6 +15,8 @@ import {
 } from "../src/extension/ui/deck/render.ts";
 import { filterSkillRows } from "../src/extension/ui/deck/skills-body.ts";
 import { motionGalleryLines } from "../src/extension/ui/deck/route-bodies.ts";
+import { draftFromMotion } from "../src/motion/composer.ts";
+import { getMotion } from "../src/motion/catalog.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
 import { rightRail } from "../src/extension/ui/deck/rail.ts";
 import { stripAnsi } from "../src/tools/text.ts";
@@ -397,6 +399,17 @@ test("motion gallery passes ascii through to the preview strip", () => {
     true,
   );
   assert.match(lines[2] ?? "", /^[\x20-\x7E]+$/);
+
+  const draft = draftFromMotion(getMotion("ember-relay")!, "streaming");
+  const composer = motionGalleryLines(
+    snapshot,
+    { ...navState, route: "motion", composerOpen: true },
+    40,
+    draft,
+    1_200,
+    true,
+  );
+  assert.match(composer[1] ?? "", /^[\x20-\x7E]+$/, "composer preview stays ASCII");
 });
 
 test("compact cinema keeps the complete reel evidence budget", () => {
