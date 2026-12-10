@@ -1,0 +1,46 @@
+tests/enterprise-surfaces.test.ts
+  s_bfa31dfd07282b::t_09a7aa5bb62921 256-259
+  s_bfa31dfd07282b::t_19e432f5f36e95 288-345
+tests/accessibility.test.ts
+  s_bfa31dfd07282b::t_ee1fbc03addf73 16,20-26
+  s_bfa31dfd07282b::t_7f38ae4ac0a912 69-98
+  s_bfa31dfd07282b::t_109dec076e7893 27
+src/render/cinema-band.ts
+  s_bfa31dfd07282b::t_98690b389857b2 55-67,72
+  s_bfa31dfd07282b::t_3e391f1c14fe02 83
+src/motion/policy.ts
+  s_bfa31dfd07282b::t_ab44ee91e54fda 166
+  s_bfa31dfd07282b::t_c420ef3ebf51bd 16
+  s_bfa31dfd07282b::t_58751255611a79 172
+src/theme/detect.ts
+  s_bfa31dfd07282b::t_bbe007dd54705c 61
+  s_bfa31dfd07282b::t_cf8899934b51cb 33-36
+  s_bfa31dfd07282b::t_92767636221ade 17-32,37-44
+scripts/visual-proof.mjs
+  s_bfa31dfd07282b::t_d78d5c5432dbcc 252-273,275-277,279-293
+  s_bfa31dfd07282b::t_0605768889477e 274,278
+src/extension/ui/deck/cinema-body.ts
+  s_bfa31dfd07282b::t_927195e28ccb61 15-20,27
+  s_bfa31dfd07282b::t_0ce6e8049f0407 134-159
+  s_bfa31dfd07282b::t_fcad45eea91372 96
+  s_bfa31dfd07282b::t_5a2fd855826045 229-243
+  s_bfa31dfd07282b::t_0c454b364604cd 4-9
+CHANGELOG.md
+  s_bfa31dfd07282b::t_15fb9fd2864234 5-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "20d83d58159995fe989ca17e0674233dd52737ef",
+  "prompts": {},
+  "sessions": {
+    "s_bfa31dfd07282b": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "almond-kettle",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
