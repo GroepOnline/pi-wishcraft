@@ -13,6 +13,7 @@ import type { MotionChannel, MotionDef, MotionEvent, MotionLevel, MotionPolicy, 
 import { DEFAULT_MOTION_POLICY } from "./types.ts";
 import { isRecord } from "../config/primitives.ts";
 import { colorEnabled } from "../theme/colors.ts";
+import { reducedMotionEnvEnabled } from "../theme/detect.ts";
 
 const CHANNEL_TOGGLE: Record<MotionChannel, keyof MotionToggles> = {
   workingGlyph: "state",
@@ -162,21 +163,13 @@ export function describeMotionEvent(event: MotionEvent, tool?: string): string {
 
 /* ---------------------------------------------------------------------------
  * Paint policy: the color-only powerline overlays honor the same motion level
- * plus the wishcraft.motion.* settings and WISHCRAFT_REDUCED_MOTION.
+ * plus the wishcraft.motion.* settings and the reduced-motion environment flags.
  * ------------------------------------------------------------------------- */
 
 export function reducedMotionEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const raw = env.WISHCRAFT_REDUCED_MOTION;
-  if (raw == null || raw === "") return false;
-  const normalized = raw.trim().toLowerCase();
-  return (
-    normalized !== "0" &&
-    normalized !== "false" &&
-    normalized !== "off" &&
-    normalized !== "no"
-  );
+  return reducedMotionEnvEnabled(env);
 }
 
 /** Default on. `wishcraft.motion.enabled` / `.keywords` opt out. */

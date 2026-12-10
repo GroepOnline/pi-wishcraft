@@ -52,15 +52,24 @@ export const CINEMA_BAND_ROWS = 3;
 /** One cell row of a column holds a 2x4 braille matrix. */
 const DOTS_PER_ROW = 8;
 
+/**
+ * Column index for a timestamp inside a `width`-cell band. The semantic marker
+ * row and the density matrix share this projection so a beat, its bucket, and
+ * the playhead cannot drift a cell apart when they are painted together.
+ */
+export function cinemaTimeColumn(at: number, from: number, to: number, width: number): number {
+  const columns = Math.max(1, Math.floor(width));
+  const span = to - from;
+  if (!(span > 0)) return columns - 1;
+  const position = clamp01((at - from) / span);
+  return Math.min(columns - 1, Math.floor(position * columns));
+}
+
 /** Column index of the playhead inside a `width`-cell band. */
 export function cinemaPlayheadColumn(
   options: Pick<CinemaBandOptions, "width" | "from" | "to" | "playhead">,
 ): number {
-  const width = Math.max(1, Math.floor(options.width));
-  const span = options.to - options.from;
-  if (!(span > 0)) return width - 1;
-  const position = clamp01((options.playhead - options.from) / span);
-  return Math.min(width - 1, Math.floor(position * width));
+  return cinemaTimeColumn(options.playhead, options.from, options.to, options.width);
 }
 
 /**
@@ -70,11 +79,8 @@ export function cinemaPlayheadColumn(
  */
 function bucketLevels(beats: readonly CinemaBeat[], width: number, from: number, to: number): Float32Array {
   const levels = new Float32Array(width);
-  const span = to - from;
   for (const beat of beats) {
-    const bucket = span > 0
-      ? Math.min(width - 1, Math.max(0, Math.floor(clamp01((beat.at - from) / span) * width)))
-      : width - 1;
+    const bucket = cinemaTimeColumn(beat.at, from, to, width);
     levels[bucket] = clamp01(levels[bucket]! + clamp01(beat.intensity));
   }
   return levels;

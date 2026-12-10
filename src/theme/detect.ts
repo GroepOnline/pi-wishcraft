@@ -14,6 +14,34 @@ export interface TerminalEnvironment {
 
 const MOTION_LEVELS = ["full", "reduced", "functional", "off"] as const;
 
+const ENV_FLAG_VALUES: ReadonlyMap<string, boolean> = new Map([
+  ["1", true],
+  ["true", true],
+  ["on", true],
+  ["yes", true],
+  ["0", false],
+  ["false", false],
+  ["off", false],
+  ["no", false],
+]);
+
+function parseEnvFlag(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  return ENV_FLAG_VALUES.get(value.trim().toLowerCase()) ?? false;
+}
+
+/**
+ * True when any user or host reduced-motion flag carries a truthy token.
+ * False, empty, and unknown tokens simply do not request reduced motion.
+ */
+export function reducedMotionEnvEnabled(env: NodeJS.ProcessEnv): boolean {
+  return (
+    parseEnvFlag(env.WISHCRAFT_REDUCED_MOTION) ||
+    parseEnvFlag(env.PREFER_REDUCED_MOTION) ||
+    parseEnvFlag(env.MOZ_PREFER_REDUCED_MOTION)
+  );
+}
+
 export function detectEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): TerminalEnvironment {
@@ -30,10 +58,7 @@ export function detectEnvironment(
     env.ACCESSIBILITY_SCREEN_READER === "1" ||
     env.NVDA !== undefined ||
     env.VOICEOVER === "1";
-  const reducedMotion =
-    env.WISHCRAFT_REDUCED_MOTION === "1" ||
-    env.PREFER_REDUCED_MOTION === "1" ||
-    env.MOZ_PREFER_REDUCED_MOTION === "1";
+  const reducedMotion = reducedMotionEnvEnabled(env);
 
   return { noColor, lowColor: lowColor && !noColor, screenReader, reducedMotion, dumb };
 }

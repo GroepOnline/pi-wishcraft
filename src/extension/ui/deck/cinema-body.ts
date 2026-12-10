@@ -1,22 +1,30 @@
 /**
  * cinema-body.ts
  * ---------------------------------------------------------------------------
- * Causal session evidence. The horizontal axis is time, not amplitude: each
- * marker sits at its proportional timestamp, the scrub/live marker names the
- * selected beat, and the concise reel below explains cause and effect in words.
- * Markers are letters first, so the surface stays intelligible without unicode,
- * colour, or motion.
+ * Causal session evidence. The horizontal axis is time: letters name the kind
+ * of beat at each shared time bucket, the braille band under them carries the
+ * intensity shape, and the concise reel explains cause and effect in words.
+ * Markers stay letters first, so the surface remains intelligible without
+ * unicode, colour, or motion; ASCII hosts keep that semantic layer without the
+ * braille density matrix.
  * ---------------------------------------------------------------------------
  */
 
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { clamp01 } from "../../../motion/design.ts";
+import {
+  cinemaTimeColumn,
+  renderCinemaBandCells,
+  type CinemaBandCell,
+} from "../../../render/cinema-band.ts";
 import {
   cinemaSummary,
   locateBeat,
   type CinemaBeat,
   type CinemaBeatKind,
 } from "../../../session/cinema.ts";
+import { motionRampCode, motionRampPalette } from "../../../theme/colors.ts";
 import { tr } from "../../../i18n/index.ts";
 import { sectionRule } from "./chrome.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "./types.ts";
@@ -85,9 +93,7 @@ function markerFor(beat: CinemaBeat): MarkerSpec {
 }
 
 function proportionalColumn(at: number, from: number, to: number, width: number): number {
-  const span = Math.max(1, to - from);
-  const position = Math.round(((at - from) / span) * Math.max(0, width - 1));
-  return Math.max(0, Math.min(width - 1, position));
+  return cinemaTimeColumn(at, from, to, width);
 }
 
 /** Keep significant beats visible when several events share one terminal cell. */
@@ -123,6 +129,32 @@ function timeScale(width: number, span: number): string {
     return `0${" ".repeat(right - 1)}${tail}`;
   }
   return `0${" ".repeat(middle - 1)}${center}${" ".repeat(right - middle - center.length)}${tail}`;
+}
+
+/**
+ * Two rows fit the Deck's fixed body without dropping the causal legend or a
+ * reel entry. The pure renderer still defaults to three rows; here sixteen dot
+ * levels are enough because the letter row already carries beat identity.
+ */
+const DECK_CINEMA_BAND_ROWS = 2;
+const BRAILLE_BLANK = "\u2800";
+
+/** Paint bucket density through the same ember ramp as the Hearth. */
+function paintCinemaBand(
+  rows: CinemaBandCell[][],
+  paint: (color: ThemeColor, text: string) => string,
+): string[] {
+  const ramp = motionRampPalette("accent", "sep");
+  return rows.map((row) =>
+    row
+      .map((cell) => {
+        if (cell.playhead) return paint("accent", cell.glyph);
+        if (cell.heat <= 0 || cell.glyph === BRAILLE_BLANK) return cell.glyph;
+        const code = motionRampCode(ramp, 1 - clamp01(cell.heat));
+        return code ? `${code}${cell.glyph}\x1b[39m` : cell.glyph;
+      })
+      .join(""),
+  );
 }
 
 export function cinemaLines(
@@ -194,6 +226,21 @@ export function cinemaLines(
       }),
     ),
   );
+  if (!ascii) {
+    lines.push(
+      ...paintCinemaBand(
+        renderCinemaBandCells({
+          width: inner,
+          height: DECK_CINEMA_BAND_ROWS,
+          beats,
+          from,
+          to,
+          playhead: selected.at,
+        }),
+        paint,
+      ),
+    );
+  }
   const legends = [
     tr("deck.cinema.timelineLegend", "T turn · s stream · t tool · i idle · e event · ! blocked · * complete · ^ scrub · | live"),
     tr("deck.cinema.timelineLegendCompact", "T turn · s stream · t tool · i idle · e event · ! block · * done"),
@@ -203,7 +250,6 @@ export function cinemaLines(
   if (legend) {
     lines.push(paint("muted", ascii ? legend.replaceAll("·", ".") : legend));
   }
-  lines.push("");
   lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
 
   const start = Math.max(
