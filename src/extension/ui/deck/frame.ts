@@ -108,9 +108,10 @@ export function deckAuroraFor(
  * drawing — spaces and empty strings from explicit borderless/minimal frames,
  * custom glyphs — passes through untouched. */
 function asciiChromeCell(cell: string): string {
-  if ("╭╮╰╯┌┐└┘".includes(cell)) return "+";
-  if ("─━".includes(cell)) return "-";
-  if ("│┃".includes(cell)) return "|";
+  if (cell.length !== 1) return cell;
+  if ("╭╮╰╯┌┐└┘╔╗╚╝".includes(cell)) return "+";
+  if ("─━═".includes(cell)) return "-";
+  if ("│┃║".includes(cell)) return "|";
   if ("┼╋╬┬┳╦┴┻╩├┣╠┤┫╣".includes(cell)) return "+";
   return cell;
 }
@@ -379,7 +380,7 @@ export function paintDeckFrameSurface(options: DeckFrameSurfaceOptions): string[
       flare: pulse,
       edge,
     });
-    return code ? `${code}${vertical}[39m` : sideBorder;
+    return code ? `${code}${vertical}\x1b[39m` : sideBorder;
   };
   const framed = lines.map((line, row) => {
     if (!line.startsWith(sideBorder) || !line.endsWith(sideBorder)) return line;

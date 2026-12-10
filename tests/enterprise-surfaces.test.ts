@@ -12,7 +12,7 @@ import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { config, setConfig } from "../src/extension/core/state.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
-import { deckColumns } from "../src/extension/ui/deck/frame.ts";
+import { deckColumns, resolveDeckFrameChrome } from "../src/extension/ui/deck/frame.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
@@ -210,6 +210,27 @@ test("ASCII chrome preserves the blank rails and corners of minimal and borderle
     assert.equal(ascii.dividers.vertical, inherited.dividers.vertical);
     assert.equal(ascii.dividers.horizontal, "-");
   }
+});
+
+
+test("ASCII deck chrome preserves borderless blanks and maps double geometry", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "borderless", accessibility: { ascii: true } } });
+  const borderless = resolveDeckFrameChrome(false).chrome;
+  assert.deepEqual(borderless.corners, { tl: "", tr: "", bl: "", br: "" });
+  assert.equal(borderless.dividers.vertical, " ");
+  assert.equal(borderless.dividers.horizontal, "-");
+
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "double", accessibility: { ascii: true } } });
+  const double = resolveDeckFrameChrome(false).chrome;
+  assert.deepEqual(double.corners, { tl: "+", tr: "+", bl: "+", br: "+" });
+  assert.equal(double.dividers.horizontal, "-");
+  assert.equal(double.dividers.vertical, "|");
+  assert.equal(double.dividers.cross, "+");
+  assert.equal(double.dividers.joinLeft, "+");
+  assert.equal(double.dividers.joinRight, "+");
 });
 
 test("Cinema labels elapsed time and keeps a block visible when beats share a column", () => {
