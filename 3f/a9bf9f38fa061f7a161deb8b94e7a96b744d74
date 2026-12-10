@@ -1,0 +1,22 @@
+RELEASE.md
+  s_bfa31dfd07282b::t_56d72ad5585637 97-106
+.github/workflows/release.yml
+  s_bfa31dfd07282b::t_1a023905239cae 185-205,207-216
+  s_bfa31dfd07282b::t_1ee58b0d97ef26 206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fa9bf9f38fa061f7a161deb8b94e7a96b744d74",
+  "prompts": {},
+  "sessions": {
+    "s_bfa31dfd07282b": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "almond-kettle",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
