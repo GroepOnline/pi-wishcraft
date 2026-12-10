@@ -26,6 +26,7 @@ import {
 } from "../../../session/cinema.ts";
 import { motionRampCode, motionRampPalette } from "../../../theme/colors.ts";
 import { tr } from "../../../i18n/index.ts";
+import type { ChromeDensity } from "../../../config/types-appearance.ts";
 import { sectionRule } from "./chrome.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "./types.ts";
 
@@ -133,10 +134,13 @@ function timeScale(width: number, span: number): string {
 
 /**
  * Two rows fit the Deck's fixed body without dropping the causal legend or a
- * reel entry. The pure renderer still defaults to three rows; here sixteen dot
- * levels are enough because the letter row already carries beat identity.
+ * reel entry. Compact chrome omits this optional matrix first so the semantic
+ * reel keeps its full evidence budget. The pure renderer still defaults to
+ * three rows; here sixteen dot levels are enough because the letter row
+ * already carries beat identity.
  */
 const DECK_CINEMA_BAND_ROWS = 2;
+const COMPACT_CINEMA_BAND_ROWS = 0;
 const BRAILLE_BLANK = "\u2800";
 
 /** Paint bucket density through the same ember ramp as the Hearth. */
@@ -162,7 +166,7 @@ export function cinemaLines(
   state: DeckNavState,
   width: number,
   theme: Theme,
-  { ascii = false, rule }: { ascii?: boolean; rule?: string } = {},
+  { ascii = false, rule, density = "medium" }: { ascii?: boolean; rule?: string; density?: ChromeDensity } = {},
 ): string[] {
   const paint = (color: ThemeColor, text: string) => theme.fg(color, text);
   const beats = snapshot.cinema.beats;
@@ -226,12 +230,13 @@ export function cinemaLines(
       }),
     ),
   );
-  if (!ascii) {
+  const bandRows = density === "compact" ? COMPACT_CINEMA_BAND_ROWS : DECK_CINEMA_BAND_ROWS;
+  if (!ascii && bandRows > 0) {
     lines.push(
       ...paintCinemaBand(
         renderCinemaBandCells({
           width: inner,
-          height: DECK_CINEMA_BAND_ROWS,
+          height: bandRows,
           beats,
           from,
           to,

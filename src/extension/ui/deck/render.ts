@@ -5,6 +5,7 @@ import { clamp01 } from "../../../motion/design.ts";
 import { getAllMotions } from "../../../motion/catalog.ts";
 import { appearanceDisplayName } from "../../../config/structural-presets.ts";
 import { effectiveAppearanceMix, resolveAppearanceMix } from "../../../config/appearance.ts";
+import type { ChromeDensity } from "../../../config/types-appearance.ts";
 import { wishcraftSurfaceTheme } from "../../../theme/wishcraft-theme.ts";
 import { paintSelectionCell, paintSurfaceLine, tokenBackgroundCode } from "../../../render/surface-paint.ts";
 import { config } from "../../core/state.ts";
@@ -191,7 +192,7 @@ export function renderDeckFrame(
   if (chrome.density === "compact") nav = nav.filter((line) => line.length > 0);
   const densityRows = chrome.density === "compact" ? MAX_CENTER_ROWS - 2 : chrome.density === "spacious" ? MAX_CENTER_ROWS + 2 : MAX_CENTER_ROWS;
   const centerRaw = clipBody(
-    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { isAscii: ascii, rule: chrome.dividers.horizontal, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed }),
+    centerRouteBody(snapshot, state, theme, centerW, shortcuts, composer, visualTick, motionAllowed, { isAscii: ascii, rule: chrome.dividers.horizontal, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed, density: chrome.density }),
     densityRows,
     (overflow) => theme.fg("dim", tr("deck.moreRows", "… {n} more — ↑↓ to scroll", { n: overflow })),
   );
@@ -315,7 +316,7 @@ function centerRouteBody(
   composer: ComposerDraft | null = null,
   tick = Date.now(),
   motionAllowed = true,
-  { isAscii: ascii = false, rule, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed = motionAllowed && (snapshot.isAmbientMotionAllowed ?? snapshot.motionLevel === "full") }: { isAscii?: boolean; rule?: string; hearthOwner?: object | undefined; isAmbientMotionAllowed?: boolean } = {},
+  { isAscii: ascii = false, rule, hearthOwner, isAmbientMotionAllowed: ambientMotionAllowed = motionAllowed && (snapshot.isAmbientMotionAllowed ?? snapshot.motionLevel === "full"), density = "medium" }: { isAscii?: boolean; rule?: string; hearthOwner?: object | undefined; isAmbientMotionAllowed?: boolean; density?: ChromeDensity } = {},
 ): string[] {
   const listFocused =
     !state.navMode && !state.searchOpen && !state.composerOpen;
@@ -334,7 +335,7 @@ function centerRouteBody(
       body.push(...hearthLines(snapshot, theme, width, { now: tick, ascii: ascii || !motionAllowed, owner: hearthOwner, isMotionAllowed: ambientMotionAllowed }));
       break;
     case "cinema":
-      body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule }));
+      body.push(...cinemaLines(snapshot, state, width, theme, { ascii, rule, density }));
       break;
     case "signal":
       body.push("Signal lanes");
@@ -376,7 +377,7 @@ function centerRouteBody(
       body.push(...portsLines(width, deckPortsOptions()));
       break;
     case "motion":
-      body.push(...motionGalleryLines(snapshot, state, width, composer, tick));
+      body.push(...motionGalleryLines(snapshot, state, width, composer, tick, ascii));
       break;
     case "shortcuts":
       body.push(...shortcutLines(shortcuts, theme, width, rule));

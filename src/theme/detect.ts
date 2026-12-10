@@ -27,12 +27,15 @@ const ENV_FLAG_VALUES: ReadonlyMap<string, boolean> = new Map([
 
 function parseEnvFlag(value: string | undefined): boolean {
   if (value === undefined) return false;
-  return ENV_FLAG_VALUES.get(value.trim().toLowerCase()) ?? false;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "") return false;
+  return ENV_FLAG_VALUES.get(normalized) ?? true;
 }
 
 /**
  * True when any user or host reduced-motion flag carries a truthy token.
- * False, empty, and unknown tokens simply do not request reduced motion.
+ * Explicit false and empty tokens do not request reduced motion; unknown
+ * non-empty host values fail closed toward reduced motion.
  */
 export function reducedMotionEnvEnabled(env: NodeJS.ProcessEnv): boolean {
   return (

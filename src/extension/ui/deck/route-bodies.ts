@@ -119,6 +119,7 @@ export function motionGalleryLines(
   width: number,
   composer: ComposerDraft | null,
   tick = Date.now(),
+  ascii = false,
 ): string[] {
   if (state.composerOpen && composer) {
     return composerLines(composer, state, width, tick);
@@ -139,7 +140,7 @@ export function motionGalleryLines(
     `${motions.length} motions · ${counts.join(" · ")}`,
     `assign ${state.assignEvent} · live ${snapshot.signalMotion}`,
     selected
-      ? previewStrip(selected, frameTick, Math.min(28, width - 2))
+      ? previewStrip(selected, frameTick, Math.min(28, width - 2), ascii)
       : "No motions match",
     "↑↓ select · t event · e composer · enter apply",
   ];
