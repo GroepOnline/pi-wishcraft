@@ -62,11 +62,9 @@ function deckJoinGlyphs(cross: string, ascii: boolean): [string, string] {
 
 export function deckJunctions(
   chrome: DeckChrome,
-  showNav: boolean,
-  showRail: boolean,
-  leftW: number,
-  centerW: number,
-  ascii: boolean,
+  { hasNav: showNav, hasRail: showRail, leftW, centerW, isAscii: ascii }: {
+    hasNav: boolean; hasRail: boolean; leftW: number; centerW: number; isAscii: boolean;
+  },
 ): { junctions: (glyph: string) => Map<number, string>; topJoin: string; bottomJoin: string } {
   const junctionColumns = chrome.dividers.cross.trim()
     ? [...(showNav ? [leftW + 1] : []), ...(showRail ? [leftW + centerW + 3] : [])]

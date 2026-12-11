@@ -65,14 +65,14 @@ interface DeckPaneContentOptions {
   shortcuts: PowerlineShortcuts;
   composer: ComposerDraft | null;
   visualTick: number;
-  motionAllowed: boolean;
+  isMotionAllowed: boolean;
   pulse: number;
   hearthOwner?: object;
-  ambientMotionAllowed: boolean;
+  isAmbientMotionAllowed: boolean;
   chrome: DeckChrome;
-  ascii: boolean;
-  showNav: boolean;
-  showRail: boolean;
+  isAscii: boolean;
+  hasNav: boolean;
+  hasRail: boolean;
   leftW: number;
   centerW: number;
   rightW: number;
@@ -86,14 +86,14 @@ function deckPaneContent(options: DeckPaneContentOptions): { nav: string[]; cent
     shortcuts,
     composer,
     visualTick,
-    motionAllowed,
+    isMotionAllowed: motionAllowed,
     pulse,
     hearthOwner,
-    ambientMotionAllowed,
+    isAmbientMotionAllowed: ambientMotionAllowed,
     chrome,
-    ascii,
-    showNav,
-    showRail,
+    isAscii: ascii,
+    hasNav: showNav,
+    hasRail: showRail,
     leftW,
     centerW,
     rightW,
@@ -142,7 +142,7 @@ export function renderDeckFrame(
   const wrap = (text: string) =>
     `${border(vertical)}${truncateToWidth(text, inner, ascii ? "..." : "…", true)}${border(vertical)}`;
 
-  const { junctions, topJoin, bottomJoin } = deckJunctions(chrome, showNav, showRail, leftW, centerW, ascii);
+  const { junctions, topJoin, bottomJoin } = deckJunctions(chrome, { hasNav: showNav, hasRail: showRail, leftW, centerW, isAscii: ascii });
 
   const entrance = clamp01(anim?.entrance ?? 1);
   const sweep = clamp01(anim?.sweep ?? 1);
@@ -178,14 +178,14 @@ export function renderDeckFrame(
     shortcuts,
     composer,
     visualTick,
-    motionAllowed,
+    isMotionAllowed: motionAllowed,
     pulse,
     hearthOwner,
-    ambientMotionAllowed,
+    isAmbientMotionAllowed: ambientMotionAllowed,
     chrome,
-    ascii,
-    showNav,
-    showRail,
+    isAscii: ascii,
+    hasNav: showNav,
+    hasRail: showRail,
     leftW,
     centerW,
     rightW,
