@@ -7,6 +7,7 @@ import { registerSessionContextEvents } from "./session-context-events.ts";
 import { registerSessionInputEvents } from "./session-input-events.ts";
 import { registerSessionStreamEvents } from "./session-stream-events.ts";
 import { registerSessionCompactionEvents } from "./session-compaction-events.ts";
+import { registerCacheMissGuard } from "./cache-miss-guard.ts";
 
 export { shouldShowStartupWelcome } from "./startup-welcome.ts";
 
@@ -28,4 +29,5 @@ export function registerSessionLifecycle(
   registerSessionInputEvents(pi, rt);
   registerSessionStreamEvents(pi, rt);
   registerSessionCompactionEvents(pi, rt);
+  registerCacheMissGuard(pi);
 }
