@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-12
+
 - Wire Cinema's braille density band into the Deck route, align beat/playhead projection, and prove Hearth plus Motion Gallery in deterministic visual proof across full, reduced-motion, and ASCII variants.
 - Accept common reduced-motion environment values consistently across runtime policy and powerline paint.
 
