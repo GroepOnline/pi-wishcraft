@@ -13,8 +13,17 @@ import {
   allowedChannels,
   channelAllowed,
   effectiveLevel,
+  motionPaintAllowed,
   targetFps,
 } from "../src/motion/policy.ts";
+
+const REDUCED_MOTION_ENV_KEYS = [
+  "WISHCRAFT_REDUCED_MOTION",
+  "PREFER_REDUCED_MOTION",
+  "MOZ_PREFER_REDUCED_MOTION",
+] as const;
+const TRUTHY_REDUCED_MOTION_VALUES = ["1", "true", "on", "yes", "reduce", "unknown"] as const;
+const FALSY_REDUCED_MOTION_VALUES = ["0", "false", "off", "no", "no-preference", ""] as const;
 
 test("detectEnvironment honors NO_COLOR, dumb TERM, and screen-reader flags", () => {
   const env = detectEnvironment({
@@ -55,6 +64,36 @@ test("reduced motion drops continuous signal sweeps", () => {
   assert.ok(!allowedChannels("streaming", policy).includes("signal"));
   assert.equal(targetFps(policy, ["workingGlyph"], ["workingGlyph"]), 3);
   assert.match(describePolicy(policy), /reduced/);
+});
+
+test("reduced-motion env matrix drives detection, runtime policy, and powerline paint identically", () => {
+  const paintSettings = { enabled: true, keywords: true };
+  const fullPaintPolicy = policyFromEnvironment({}, "full");
+
+  const checkValue = (
+    key: (typeof REDUCED_MOTION_ENV_KEYS)[number],
+    value: string,
+    expected: boolean,
+  ) => {
+    const env = { [key]: value } as NodeJS.ProcessEnv;
+    const label = `${key}=${JSON.stringify(value)}`;
+    assert.equal(detectEnvironment(env).reducedMotion, expected, `${label} detection`);
+    assert.equal(policyFromEnvironment(env, "full").reducedMotion, expected, `${label} runtime policy`);
+    assert.equal(
+      motionPaintAllowed(paintSettings, env, true, fullPaintPolicy),
+      !expected,
+      `${label} powerline paint`,
+    );
+  };
+
+  for (const key of REDUCED_MOTION_ENV_KEYS) {
+    for (const value of TRUTHY_REDUCED_MOTION_VALUES) {
+      checkValue(key, value, true);
+    }
+    for (const value of FALSY_REDUCED_MOTION_VALUES) {
+      checkValue(key, value, false);
+    }
+  }
 });
 
 test("screen reader status is a stable sentence and levels are described", () => {

@@ -249,6 +249,48 @@ for (const width of WIDTH_PROOF_COLUMNS) {
   console.log(renderDeckFrame(theme, width, deckSnapshot, navState, DEFAULT_SHORTCUTS, null, 0, null, false).join("\n"));
 }
 
+// Hearth and Motion Gallery: the Deck's two live object routes, proven inside
+// their real frames at every canonical width. The Hearth burns on a fixed
+// throughput fixture at a fixed clock — the ember field is seeded and steps on
+// the shared motion grid, so a replayed instant repaints the same fire.
+// Reduced motion keeps the static lantern and the throughput readout (the
+// product's own degradation, not a hidden surface); the ASCII variant comes
+// from the real accessibility setting, the way an operator's host would.
+const hearthSnapshot = {
+  ...deckSnapshot,
+  tps: {
+    outRate: 64, inRate: 2100,
+    spark: [0.2, 0.3, 0.5, 0.4, 0.7, 0.9, 0.6, 0.8, 1, 0.7, 0.9, 0.5],
+    ttftMs: 420,
+  },
+};
+const objectRoutes = [
+  ["hearth", "hearth"],
+  ["motion", "motion gallery"],
+];
+for (const [route, label] of objectRoutes) {
+  const routeState = { ...navState, route };
+  for (const [variant, tick, motionAllowed] of [
+    ["full motion", 1200, true],
+    ["reduced motion", 0, false],
+  ]) {
+    for (const width of WIDTH_PROOF_COLUMNS) {
+      console.log(`\n## ${width} cols ${label} renderer — ${variant}`);
+      console.log(renderDeckFrame(theme, width, hearthSnapshot, routeState, DEFAULT_SHORTCUTS, null, tick, null, motionAllowed).join("\n"));
+    }
+  }
+}
+const preAsciiConfig = { ...config, appearance: { ...config.appearance } };
+setConfig({ ...config, appearance: { base: "lanternwake", accessibility: { ascii: true } } });
+for (const [route, label] of objectRoutes) {
+  const routeState = { ...navState, route };
+  for (const width of WIDTH_PROOF_COLUMNS) {
+    console.log(`\n## ${width} cols ${label} renderer — ascii`);
+    console.log(renderDeckFrame(theme, width, hearthSnapshot, routeState, DEFAULT_SHORTCUTS, null, 1200, null, true).join("\n"));
+  }
+}
+setConfig(preAsciiConfig);
+
 
 // Batch 3 customization matrix: the same real renderers at every canonical
 // width, under representative operator-controlled combinations.

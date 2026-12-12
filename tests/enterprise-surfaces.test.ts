@@ -12,7 +12,7 @@ import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { config, setConfig } from "../src/extension/core/state.ts";
 import { renderDeckFrame } from "../src/extension/ui/deck/render.ts";
-import { deckColumns } from "../src/extension/ui/deck/frame.ts";
+import { deckColumns, resolveDeckFrameChrome } from "../src/extension/ui/deck/frame.ts";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
 import { stripAnsi } from "./helpers/strip-ansi.ts";
 
@@ -212,6 +212,27 @@ test("ASCII chrome preserves the blank rails and corners of minimal and borderle
   }
 });
 
+
+test("ASCII deck chrome preserves borderless blanks and maps double geometry", (t) => {
+  const previous = config;
+  t.after(() => setConfig(previous));
+
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "borderless", accessibility: { ascii: true } } });
+  const borderless = resolveDeckFrameChrome(false).chrome;
+  assert.deepEqual(borderless.corners, { tl: "", tr: "", bl: "", br: "" });
+  assert.equal(borderless.dividers.vertical, " ");
+  assert.equal(borderless.dividers.horizontal, "-");
+
+  setConfig({ ...previous, appearance: { base: "lanternwake", chromeFrame: "double", accessibility: { ascii: true } } });
+  const double = resolveDeckFrameChrome(false).chrome;
+  assert.deepEqual(double.corners, { tl: "+", tr: "+", bl: "+", br: "+" });
+  assert.equal(double.dividers.horizontal, "-");
+  assert.equal(double.dividers.vertical, "|");
+  assert.equal(double.dividers.cross, "+");
+  assert.equal(double.dividers.joinLeft, "+");
+  assert.equal(double.dividers.joinRight, "+");
+});
+
 test("Cinema labels elapsed time and keeps a block visible when beats share a column", () => {
   const { snapshot, state } = cinemaFixture();
   snapshot.cinema = recordBeat(snapshot.cinema, { at: 0, kind: "motion", label: "blocked", intensity: 1 });
@@ -253,6 +274,10 @@ test("visual proof is reproducible and prints complete frames at every width", (
     execFileSync(process.execPath, [script], {
       cwd,
       encoding: "utf8",
+      // The proof is the full surface catalog at five widths: truecolor hearth
+      // frames alone are hundreds of kilobytes of ANSI, well past the 1 MiB
+      // default. The buffer must fit the evidence, not the other way around.
+      maxBuffer: 8 * 1024 * 1024,
       stdio: ["ignore", "pipe", "pipe"],
     });
   const first = run();
@@ -279,6 +304,64 @@ test("visual proof is reproducible and prints complete frames at every width", (
     assert.equal(cinemaSection.split("turn complete").length - 1 >= 2, true, `cinema beats list at ${width} cols misses the final beat`);
     if (width >= 100) {
       assert.match(cinemaSection, /T turn · s stream · t tool/, `cinema legend at ${width} cols missing`);
+    }
+  }
+
+  // Hearth and Motion Gallery: the Deck's object routes must be proven at every
+  // canonical width in all three variants (full, reduced motion, ascii). Each
+  // section has to close its frame and keep its surface evidence, and the
+  // variants must not collapse into one output — a static lantern is not the
+  // fire, and ASCII chrome is not a rendering flag.
+  const proofSection = (marker: string) => {
+    const start = first.indexOf(marker);
+    if (start === -1) return "";
+    const rest = first.slice(start + marker.length);
+    const end = rest.indexOf("\n## ");
+    return end === -1 ? rest : rest.slice(0, end);
+  };
+  const objectSurfaces = [
+    { id: "hearth", heading: "Active route: Hearth", evidence: /fire \d+% [·.] \d+\/s out/ },
+    { id: "motion gallery", heading: "Active route: Motion", evidence: /assign streaming [·.] live ember-relay/ },
+  ];
+  for (const width of [56, 72, 80, 100, 120]) {
+    for (const surface of objectSurfaces) {
+      const rendered = new Map(
+        ["full motion", "reduced motion", "ascii"].map((variant) => [
+          variant,
+          proofSection(`## ${width} cols ${surface.id} renderer — ${variant}`),
+        ]),
+      );
+      for (const [variant, sectionText] of rendered) {
+        assert.ok(sectionText.length > 0, `${surface.id} ${variant} section at ${width} cols missing`);
+        const plain = sectionText
+          .split("\n")
+          .map((line) => line.replace(/\x1b\[[0-9;]*m/g, ""))
+          .filter((line) => line.length > 0);
+        assert.ok(
+          plain.some((line) => line.includes(surface.heading)),
+          `${surface.id} ${variant} at ${width} cols lost its route heading`,
+        );
+        assert.ok(
+          plain.some((line) => surface.evidence.test(line)),
+          `${surface.id} ${variant} at ${width} cols lost its surface evidence`,
+        );
+        const [left, right] = variant === "ascii" ? ["+", "+"] : ["╰", "╯"];
+        const last = plain.at(-1) ?? "";
+        assert.ok(
+          last.startsWith(left) && last.endsWith(right),
+          `${surface.id} ${variant} frame at ${width} cols is not closed: rows were dropped`,
+        );
+      }
+      assert.notEqual(
+        rendered.get("full motion"),
+        rendered.get("reduced motion"),
+        `${surface.id} at ${width} cols: reduced motion must not repaint the full-motion frame`,
+      );
+      assert.notEqual(
+        rendered.get("full motion"),
+        rendered.get("ascii"),
+        `${surface.id} at ${width} cols: ascii must not repaint the full-motion frame`,
+      );
     }
   }
 });

@@ -119,9 +119,10 @@ export function motionGalleryLines(
   width: number,
   composer: ComposerDraft | null,
   tick = Date.now(),
+  ascii = false,
 ): string[] {
   if (state.composerOpen && composer) {
-    return composerLines(composer, state, width, tick);
+    return composerLines(composer, state, width, tick, ascii);
   }
   const query = state.route === "motion" ? state.searchQuery : "";
   const motions = filterMotions(query);
@@ -139,7 +140,7 @@ export function motionGalleryLines(
     `${motions.length} motions · ${counts.join(" · ")}`,
     `assign ${state.assignEvent} · live ${snapshot.signalMotion}`,
     selected
-      ? previewStrip(selected, frameTick, Math.min(28, width - 2))
+      ? previewStrip(selected, frameTick, Math.min(28, width - 2), ascii)
       : "No motions match",
     "↑↓ select · t event · e composer · enter apply",
   ];
@@ -167,12 +168,13 @@ function composerLines(
   state: DeckNavState,
   width: number,
   tick = Date.now(),
+  ascii = false,
 ): string[] {
   const frameTick = Math.floor(tick / draft.intervalMs);
   const field = COMPOSER_FIELDS[state.composerField] ?? "intervalMs";
   const lines = [
     `Composer · ${draft.name}`,
-    composerPreview(draft, frameTick, Math.min(28, width - 2)),
+    composerPreview(draft, frameTick, Math.min(28, width - 2), ascii),
     `Assign to ${draft.assignEvent}`,
     "←→ nudge · ↑↓ field · enter apply · esc back",
   ];

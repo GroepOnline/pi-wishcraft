@@ -14,11 +14,15 @@ import {
   renderDeckFrame,
 } from "../src/extension/ui/deck/render.ts";
 import { filterSkillRows } from "../src/extension/ui/deck/skills-body.ts";
+import { motionGalleryLines } from "../src/extension/ui/deck/route-bodies.ts";
+import { draftFromMotion } from "../src/motion/composer.ts";
+import { getMotion } from "../src/motion/catalog.ts";
 import type { DeckNavState, DeckSessionSnapshot } from "../src/extension/ui/deck/types.ts";
 import { rightRail } from "../src/extension/ui/deck/rail.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { DEFAULT_SHORTCUTS } from "../src/extension/core/constants.ts";
+import { config, setConfig } from "../src/extension/core/state.ts";
 import { setLocale } from "../src/i18n/index.ts";
 import { createCinemaBuffer, recordBeat, type CinemaBeat } from "../src/session/cinema.ts";
 import { createSkillWizard } from "../src/extension/skills/workbench.ts";
@@ -382,6 +386,55 @@ test("the cinema route replays the reel as a scrubbable band", () => {
   assert.match(body, /\^/);
   for (const line of lines) {
     assert.equal(visibleWidth(line), 100, `a 100-column cinema frame line is ${visibleWidth(line)} wide`);
+  }
+});
+
+test("motion gallery passes ascii through to the preview strip", () => {
+  const lines = motionGalleryLines(
+    snapshot,
+    { ...navState, route: "motion" },
+    40,
+    null,
+    1_200,
+    true,
+  );
+  assert.match(lines[2] ?? "", /^[\x20-\x7E]+$/);
+
+  const draft = draftFromMotion(getMotion("ember-relay")!, "streaming");
+  const composer = motionGalleryLines(
+    snapshot,
+    { ...navState, route: "motion", composerOpen: true },
+    40,
+    draft,
+    1_200,
+    true,
+  );
+  assert.match(composer[1] ?? "", /^[\x20-\x7E]+$/, "composer preview stays ASCII");
+});
+
+test("compact cinema keeps the complete reel evidence budget", () => {
+  const original = config;
+  try {
+    setConfig({
+      ...config,
+      appearance: { ...config.appearance, chromeDensity: "compact" },
+    });
+    const lines = renderDeckFrame(
+      theme as never,
+      100,
+      cinemaSnapshot,
+      cinemaState(cinemaBeats.length - 1),
+      DEFAULT_SHORTCUTS,
+      null,
+      5_000,
+    );
+    const body = stripAnsi(lines.join("\n"));
+    for (const beat of cinemaBeats) {
+      assert.ok(body.includes(beat.label), `${beat.label} missing from compact cinema`);
+    }
+    assert.doesNotMatch(body, /more — ↑↓ to scroll/);
+  } finally {
+    setConfig(original);
   }
 });
 

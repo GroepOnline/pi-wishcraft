@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Wire Cinema's braille density band into the Deck route, align beat/playhead projection, and prove Hearth plus Motion Gallery in deterministic visual proof across full, reduced-motion, and ASCII variants.
+- Accept common reduced-motion environment values consistently across runtime policy and powerline paint.
+
+
 ## [1.39.0] - 2026-12-09
 
 - Fix indexed ANSI colors in the preview, honor ambient motion accessibility for Hearth and the Deck aurora, resume interrupted Deck gestures, preserve contributed route keyboard handling, and keep Cinema beat identity stable through late turn renumbering.
