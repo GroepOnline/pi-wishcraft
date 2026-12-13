@@ -50,5 +50,5 @@ Wishcraft establishes a multi-tiered test strategy that verifies behavior withou
 Visual evidence is pinned in executable tests rather than loose `.snap` files:
 - `tests/signal-golden.test.ts` pins the post-cutover v2 render baseline.
 - `tests/motion-smoothness.test.ts` pins gallery previews and rail motion output.
-- `tests/enterprise-surfaces.test.ts` runs `scripts/visual-proof.mjs` twice and requires byte-identical renderer output at 56/72/80/100/120 columns, including closed Deck frames, Cinema captions, Hearth, and Motion Gallery variants.
+- `tests/enterprise-surfaces.test.ts` runs `scripts/visual-proof.mjs` twice and requires byte-identical output. It checks Deck and Cinema headings at 56/72/80/100/120 columns, but their frame and caption assertions can match later sections. Hearth and Motion Gallery variants are checked within their own sections at each width.
 - `tests/fixtures/skill-template-golden.ts` is the remaining file-backed golden fixture for built-in skill templates.

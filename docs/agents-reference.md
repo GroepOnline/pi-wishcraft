@@ -157,7 +157,7 @@ Release behavior:
 ### Module Structure
 
 - **No root-level monofiles**: implementation lives under `src/` by domain; `index.ts` is a barrel only
-- **Module size**: split files exceeding ~450 lines along domain boundaries — gated by `bun run file-size` (new violations fail; the grandfather list is currently empty, so every tracked source file is at or below the ceiling)
+- **Module size**: split files exceeding ~450 lines along domain boundaries — gated by `bun run file-size` (new violations fail; the grandfather list is currently empty; the gate checks tracked `.ts` files under `src/`, `bash-mode/`, and `queue/`, not every source file in the repository)
 - **TypeScript**: `.ts` extensions on all imports (`allowImportingTsExtensions`), `node:`-prefixed builtins, strict mode, no build step
 - **Entry point**: `index.ts` re-exports `powerlineFooter` and shortcut helpers — keep it a barrel, no implementation
 
