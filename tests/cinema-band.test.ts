@@ -4,6 +4,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import {
   CINEMA_BAND_ROWS,
   cinemaPlayheadColumn,
+  cinemaTimeColumn,
   renderCinemaBandCells,
   renderCinemaBandLines,
 } from "../src/render/cinema-band.ts";
@@ -23,7 +24,7 @@ function codeAt(rows: string[], col: number, row: number): number {
 
 test("the band is exact width at every deck size", () => {
   const beats = [beat(0, 0.3), beat(1_000, 0.9), beat(2_000, 0.6)];
-  for (const width of [12, 25, 80, 140]) {
+  for (const width of [12, 25, 56, 80, 100, 140]) {
     const lines = renderCinemaBandLines({
       width,
       beats,
@@ -101,6 +102,13 @@ test("beats in one bucket add up instead of taking the maximum", () => {
   assert.ok(
     codeAt(stacked, 9, 2) > codeAt(single, 9, 2),
     "three sparks in one bucket are busier than one",
+  );
+});
+
+test("the shared time projection matches the semantic marker columns", () => {
+  assert.deepEqual(
+    [0, 500, 1_000, 1_500, 2_000].map((at) => cinemaTimeColumn(at, 0, 2_000, 50)),
+    [0, 12, 25, 37, 49],
   );
 });
 

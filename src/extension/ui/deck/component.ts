@@ -1,13 +1,10 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import { STRUCTURAL_PRESET_NAMES } from "../../../config/types.ts";
-import {
-  cycleAssignEvent,
-  draftFromMotion,
-  type ComposerDraft,
-} from "../../../motion/composer.ts";
+import { cycleAssignEvent, draftFromMotion, motionFromDraft, type ComposerDraft } from "../../../motion/composer.ts";
 import { filterMotions } from "../../../motion/gallery.ts";
 import {
   applyAppearanceBase,
+  applyComposerMotion,
   applyMotionAssignment,
 } from "../../settings/appearance-write.ts";
 import {
@@ -369,8 +366,8 @@ export function createDeckComponent(
         setComposer: (next) => {
           composer = next;
         },
-        apply: (event, id) =>
-          applyMotionAssignment(rt, ctx.cwd ?? process.cwd(), event, id),
+        apply: (draft) =>
+          applyComposerMotion(rt, ctx.cwd ?? process.cwd(), draft.assignEvent, motionFromDraft(draft)),
         notify,
       });
       return true;

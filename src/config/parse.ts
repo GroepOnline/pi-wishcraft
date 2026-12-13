@@ -26,6 +26,7 @@ import {
   type TokenRole,
   type WishcraftTokens,
   type ColorValue,
+  type CustomMotionDefinition,
   type CustomSegmentConfig,
   type CustomStatusItem,
   type PowerlinePlacement,
@@ -40,7 +41,16 @@ import { isMotionLevel, type MotionLevel } from "../motion/accessibility.ts";
 import { SETTING_DEFAULTS } from "./settings-registry.ts";
 import { SIGNAL_INDICATORS, type SignalIndicator } from "./indicator-values.ts";
 import { migratePowerlineVisualConfig, type ConfigMigrationNote } from "./visual-migration.ts";
-import { getMotion } from "../motion/catalog.ts";
+import {
+  BUILTIN_MOTION_IDS,
+  MOTION_CHANNELS,
+  MOTION_COLOR_ROLES,
+  MOTION_EASES,
+  MOTION_GEOMETRIES,
+  MOTION_LOOPS,
+  getMotion,
+  setCustomMotionDefinitions,
+} from "../motion/catalog.ts";
 import { DEFAULT_TOKENS } from "./tokens.ts";
 
 function isTokenRole(value: string): value is TokenRole {
@@ -53,6 +63,75 @@ function isChromeFrame(value: string): value is (typeof CHROME_FRAMES)[number] {
 
 function isChromeDensity(value: string): value is (typeof CHROME_DENSITIES)[number] {
   return (CHROME_DENSITIES as readonly string[]).includes(value);
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function motionEnum<T extends string>(values: readonly T[], candidate: unknown): T | null {
+  return typeof candidate === "string" && (values as readonly string[]).includes(candidate)
+    ? (candidate as T)
+    : null;
+}
+
+/**
+ * Validate the machine-written `appearance.customMotions` map. Behavioural
+ * fields are required; display metadata gets harmless defaults so hand-edited
+ * settings do not lose an otherwise valid motion.
+ */
+function normalizeCustomMotions(value: unknown): Record<string, CustomMotionDefinition> {
+  const result: Record<string, CustomMotionDefinition> = {};
+  if (!isRecord(value)) return result;
+  for (const [rawId, rawDefinition] of Object.entries(value)) {
+    const id = rawId.trim();
+    if (!/^[a-z0-9][a-z0-9-_]*$/.test(id) || BUILTIN_MOTION_IDS.has(id) || !isRecord(rawDefinition)) continue;
+    const geometry = motionEnum(MOTION_GEOMETRIES, rawDefinition.geometry);
+    const direction = rawDefinition.direction === "forward" || rawDefinition.direction === "reverse"
+      ? rawDefinition.direction
+      : null;
+    const ease = motionEnum(MOTION_EASES, rawDefinition.ease);
+    const colorRole = motionEnum(MOTION_COLOR_ROLES, rawDefinition.colorRole);
+    const channels = [...new Set(
+      Array.isArray(rawDefinition.channels)
+        ? rawDefinition.channels.flatMap((channel) => {
+          const valid = motionEnum(MOTION_CHANNELS, channel);
+          return valid ? [valid] : [];
+        })
+        : [],
+    )];
+    if (
+      !geometry ||
+      !direction ||
+      !ease ||
+      !colorRole ||
+      channels.length === 0 ||
+      typeof rawDefinition.intervalMs !== "number" ||
+      !Number.isFinite(rawDefinition.intervalMs) ||
+      typeof rawDefinition.trail !== "number" ||
+      !Number.isFinite(rawDefinition.trail) ||
+      typeof rawDefinition.fallbackGlyph !== "string" ||
+      rawDefinition.fallbackGlyph.trim() === ""
+    ) {
+      continue;
+    }
+    result[id] = {
+      name: typeof rawDefinition.name === "string" && rawDefinition.name.trim() ? rawDefinition.name.trim() : id,
+      geometry,
+      intervalMs: clampNumber(rawDefinition.intervalMs, 40, 400),
+      trail: clampNumber(rawDefinition.trail, 0, 8),
+      direction,
+      ease,
+      fallbackGlyph: rawDefinition.fallbackGlyph,
+      colorRole,
+      channels,
+      loop: motionEnum(MOTION_LOOPS, rawDefinition.loop) ?? "while-active",
+      description: typeof rawDefinition.description === "string" && rawDefinition.description.trim()
+        ? rawDefinition.description.trim()
+        : `Composer-customized motion ${id}.`,
+    };
+  }
+  return result;
 }
 
 export interface PowerlineConfig {
@@ -125,12 +204,21 @@ export function parsePowerlineConfig(
   };
 
   const directPreset = normalizePreset(value, presets);
-  if (directPreset) return { ...defaultConfig, preset: directPreset };
+  if (directPreset) {
+    setCustomMotionDefinitions({});
+    return { ...defaultConfig, preset: directPreset };
+  }
 
-  if (!isRecord(value)) return defaultConfig;
+  if (!isRecord(value)) {
+    setCustomMotionDefinitions({});
+    return defaultConfig;
+  }
 
   const migration = migratePowerlineVisualConfig(value);
-  if (!isRecord(migration.value)) return defaultConfig;
+  if (!isRecord(migration.value)) {
+    setCustomMotionDefinitions({});
+    return defaultConfig;
+  }
   const migratedValue = migration.value as Record<string, unknown>;
 
   const customItems = normalizeCustomItems(migratedValue.customItems);
@@ -170,7 +258,14 @@ export function parsePowerlineConfig(
     (Object.prototype.hasOwnProperty.call(customPresetDefs, requestedPreset)
       ? (requestedPreset as StatusLinePreset)
       : defaultConfig.preset);
+  // Synchronize before normalizing references: welcomeMotionId and event
+  // assignments resolve through the same catalog as the live runtime.
+  const customMotions = normalizeCustomMotions(
+    isRecord(migratedValue.appearance) ? migratedValue.appearance.customMotions : undefined,
+  );
+  setCustomMotionDefinitions(customMotions);
   const appearance = normalizeAppearance(migratedValue.appearance);
+  if (Object.keys(customMotions).length > 0) appearance.customMotions = customMotions;
   const accessibility = { ...appearance.accessibility, ...normalizeAccessibility(migratedValue.accessibility) };
   // Keep the runtime and appearance renderer on the same effective preferences.
   if (Object.keys(accessibility).length > 0) appearance.accessibility = accessibility;
