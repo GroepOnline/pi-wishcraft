@@ -3,7 +3,7 @@
 process.env.POWERLINE_NERD_FONTS = "1";
 
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -18,6 +18,8 @@ import { createCinemaBuffer, recordBeat } from "../src/session/cinema.ts";
 import { stripAnsi } from "../src/tools/text.ts";
 import { MotionScheduler } from "../src/motion/scheduler.ts";
 import { DEFAULT_MOTION_POLICY, type MotionPolicy } from "../src/motion/types.ts";
+import { getMotion } from "../src/motion/catalog.ts";
+import { parsePowerlineConfig } from "../src/config/powerline-config.ts";
 
 const DOWN = "[B";
 const UP = "[A";
@@ -78,6 +80,10 @@ function makeHarness(
     lastUserPrompt: null,
     motionPolicy,
     motionScheduler,
+    tokenStatsCache: { reset() { /* harness no-op */ } },
+    coreContextUsageCache: { reset() { /* harness no-op */ } },
+    statusRenderScheduler: { schedule() { /* harness no-op */ }, cancel() { /* harness no-op */ } },
+    lastEditorInputAt: 0,
   };
   let closed = false;
   const component = createDeckComponent(rt as unknown as RuntimeState, ctx, initialRoute, theme as never, () => {
@@ -397,5 +403,38 @@ test("Hearth drops its ambient lease on policy change and reacquires it only in 
     assert.equal(scheduler.activeCount, 2);
   } finally {
     h.component.dispose();
+  }
+});
+
+test("composer Enter persists the edited generator as a custom motion", () => {
+  const agentDir = mkdtempSync(join(tmpdir(), "wishcraft-composer-agent-"));
+  const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const h = makeHarness("motion");
+  try {
+    const builtin = getMotion("ember-relay");
+    assert.ok(builtin);
+    h.component.handleInput("e");
+    h.component.handleInput(RIGHT); // geometry is the first editable composer field
+    h.component.handleInput("\r");
+
+    const written = JSON.parse(readFileSync(join(agentDir, "settings.json"), "utf8"));
+    const assignment = written.powerline?.appearance?.motion?.streaming;
+    assert.equal(assignment, "ember-relay-custom");
+    assert.notEqual(assignment, builtin.id, "apply must not merely persist the original builtin id");
+    const persisted = written.powerline?.appearance?.customMotions?.[assignment];
+    assert.ok(persisted, "the custom generator definition must be written beside the assignment");
+    assert.notEqual(persisted.geometry, builtin.generator?.geometry);
+    assert.equal(persisted.intervalMs, builtin.generator?.intervalMs);
+    assert.match(h.notifications.at(-1) ?? "", /custom motion saved/);
+
+    const reparsed = parsePowerlineConfig(written.powerline, ["default"] as const);
+    assert.equal(reparsed.appearance.customMotions?.[assignment]?.geometry, persisted.geometry);
+    assert.equal(getMotion(assignment)?.generator?.geometry, persisted.geometry);
+  } finally {
+    h.component.dispose();
+    if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
+    rmSync(agentDir, { recursive: true, force: true });
   }
 });

@@ -258,13 +258,18 @@ export function renderBashTranscriptLines(
         : command.exitCode === 0
           ? theme.fg("success", "ok")
           : theme.fg("error", `exit ${command.exitCode}`);
+    const statusWidth = visibleWidth(status);
     const commandLine = truncateToWidth(
       command.command.replace(/\s+/g, " ").trim(),
-      Math.max(8, width - 8),
+      Math.max(1, width - statusWidth - 6),
       "…",
     );
     lines.push(
-      ` ${theme.fg("accent", promptGlyph)} ${commandLine} ${theme.fg("dim", "(")}${status}${theme.fg("dim", ")")}`,
+      truncateToWidth(
+        ` ${theme.fg("accent", promptGlyph)} ${commandLine} ${theme.fg("dim", "(")}${status}${theme.fg("dim", ")")}`,
+        width,
+        "…",
+      ),
     );
 
     // recentCommands already tails output to the store's outputTail (6).

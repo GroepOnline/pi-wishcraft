@@ -8,6 +8,10 @@ import {
 import { appendColored } from "../bash-mode/transcript-v2.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { PtyShellSession } from "../bash-mode/pty-session.ts";
+import { BashTranscriptStore } from "../bash-mode/transcript.ts";
+import { renderBashTranscriptLines } from "../src/extension/ui/status-line-renderers.ts";
+import type { RuntimeState } from "../src/extension/core/types.ts";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 
 const makeForward = (): ForwardState => createForwardState();
 
@@ -100,4 +104,27 @@ test("integration: PtyShellSession → forward reducer + transcript v2 wiring", 
   assert.equal(result.exitCode, 0);
   assert.ok(lines.length >= 1, `expected at least 1 output line, got ${lines.length}`);
   assert.ok(events.some((e) => e.startsWith("output:")), "no output events");
+});
+
+test("bash transcript widget keeps running command headers inside the render width", () => {
+  const transcript = new BashTranscriptStore({
+    transcriptMaxLines: 2000,
+    transcriptMaxBytes: 524288,
+  });
+  transcript.startCommand(
+    "cmd-width",
+    "npm install-scripts approve --all npm warn install-scripts this is a very long command line",
+    process.cwd(),
+  );
+  const theme = { fg: (_color: string, text: string) => text };
+  const rt = {
+    bashModeActive: true,
+    bashTranscript: transcript,
+    shellSession: null,
+  };
+
+  const lines = renderBashTranscriptLines(rt as unknown as RuntimeState, 62, theme as unknown as Theme);
+  assert.ok(lines.length > 0);
+  assert.ok(lines.every((line) => visibleWidth(line) <= 62));
+  assert.ok(lines[0]?.includes("(running)"));
 });

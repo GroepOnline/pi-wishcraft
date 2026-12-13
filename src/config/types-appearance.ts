@@ -7,7 +7,14 @@
  * appearance domain one place to look.
  */
 import type { Theme, ThemeColor } from "@earendil-works/pi-coding-agent";
-import type { MotionEvent } from "../motion/types.ts";
+import type {
+  MotionChannel,
+  MotionColorRole,
+  MotionEvent,
+  MotionGenerator,
+  MotionGeometry,
+  MotionLoop,
+} from "../motion/types.ts";
 import type { SignalIndicator } from "./indicator-values.ts";
 
 // Theme color - either a pi theme color name or a custom hex color
@@ -77,6 +84,25 @@ export type TokenRole = keyof WishcraftTokens;
 
 /** Motion catalog id, e.g. `ember-relay`. */
 export type MotionRef = string;
+
+/**
+ * Machine-written generator definition for a composer-customized motion.
+ * The map key is the motion id; keeping the id out of the value avoids two
+ * copies that can disagree in settings.json.
+ */
+export interface CustomMotionDefinition {
+  name: string;
+  geometry: MotionGeometry;
+  intervalMs: number;
+  trail: number;
+  direction: "forward" | "reverse";
+  ease: MotionGenerator["ease"];
+  fallbackGlyph: string;
+  colorRole: MotionColorRole;
+  channels: MotionChannel[];
+  loop: MotionLoop;
+  description: string;
+}
 
 export type StructuralPresetName =
   | "lanternwake"
@@ -211,6 +237,8 @@ export interface AppearanceMixConfig {
   deck?: StructuralPresetName;
   welcome?: StructuralPresetName;
   motion?: StructuralPresetName | Partial<Record<MotionEvent, MotionRef>>;
+  /** Composer-customized generator definitions, keyed by their custom motion id. */
+  customMotions?: Record<string, CustomMotionDefinition>;
   /** User token overrides, applied after the selected palette preset. */
   tokens?: Partial<WishcraftTokens>;
   /** Direct chrome overrides, independent of the chrome preset layer. */

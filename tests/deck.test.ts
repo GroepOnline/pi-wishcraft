@@ -439,7 +439,7 @@ test("compact cinema keeps the complete reel evidence budget", () => {
 });
 
 test("the cinema band is exact width at every deck size", () => {
-  for (const width of [80, 100, 140]) {
+  for (const width of [56, 80, 100, 140]) {
     const lines = renderDeckFrame(
       theme as never,
       width,
@@ -453,6 +453,42 @@ test("the cinema band is exact width at every deck size", () => {
       assert.equal(visibleWidth(line), width, `a ${width}-column cinema line is ${visibleWidth(line)} wide`);
     }
   }
+});
+
+test("renderDeckFrame wires the cinema braille band with an ascii semantic fallback", () => {
+  const render = (hostAscii = false) =>
+    stripAnsi(
+      renderDeckFrame(
+        theme as never,
+        100,
+        cinemaSnapshot,
+        cinemaState(2),
+        DEFAULT_SHORTCUTS,
+        null,
+        5_000,
+        null,
+        false,
+        undefined,
+        hostAscii,
+      ).join("\n"),
+    );
+
+  const unicode = render(false);
+  assert.match(unicode, /[\u2801-\u28ff]/, "the real Cinema route contains lit braille matrix cells");
+  const legendIndex = unicode.indexOf("T turn · s stream");
+  const firstBrailleIndex = unicode.search(/[\u2801-\u28ff]/);
+  assert.ok(legendIndex >= 0, "the Cinema legend is present at this width");
+  assert.ok(
+    firstBrailleIndex > legendIndex,
+    "the semantic legend explains the tape before the braille intensity band",
+  );
+  assert.match(unicode, /\^/, "the semantic scrub marker stays beside the matrix");
+  assert.equal(render(false), unicode, "the static/reduced Cinema output is deterministic");
+
+  const ascii = render(true);
+  assert.doesNotMatch(ascii, /[\u2800-\u28ff]/, "ASCII hosts never receive braille cells");
+  assert.match(ascii, /\^/);
+  assert.match(ascii, /tool read_file · intensity 90%|tool read_file \. intensity 90%/);
 });
 
 test("scrubbing moves the playhead without touching the reel", () => {

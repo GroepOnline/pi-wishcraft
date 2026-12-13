@@ -208,6 +208,10 @@ function cinemaTimelineLines(
       }),
     ),
   ];
+  const legend = cinemaLegendLine(inner, ascii);
+  if (legend) {
+    lines.push(paint("muted", legend));
+  }
   const bandRows = density === "compact" ? COMPACT_CINEMA_BAND_ROWS : DECK_CINEMA_BAND_ROWS;
   if (!ascii && bandRows > 0) {
     lines.push(
@@ -300,10 +304,6 @@ export function cinemaLines(
   const timeline = cinemaTimelineLines(snapshot.cinema, state, width, paint, { ascii, density });
   const inner = timeline.inner;
   lines.push(...timeline.lines);
-  const legend = cinemaLegendLine(inner, ascii);
-  if (legend) {
-    lines.push(paint("muted", legend));
-  }
   lines.push(sectionRule(theme, tr("deck.cinema.reel", "Last beats"), inner, rule ?? (ascii ? "-" : "─")));
   lines.push(...cinemaReelLines(beats, timeline.cursor, inner, ascii, paint));
 

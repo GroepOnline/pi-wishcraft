@@ -6,8 +6,9 @@
  */
 
 import { isRecord } from "../../config/primitives.ts";
-import type { StructuralPresetName } from "../../config/types.ts";
-import type { MotionEvent } from "../../motion/types.ts";
+import type { CustomMotionDefinition, StructuralPresetName } from "../../config/types.ts";
+import type { MotionDef, MotionEvent } from "../../motion/types.ts";
+import { upsertCustomMotionDefinition } from "../../motion/catalog.ts";
 import { isStructuralPresetName } from "../../config/structural-presets.ts";
 import {
   effectiveAppearanceMix,
@@ -133,4 +134,62 @@ export function applyMotionAssignment(
   resetLayoutCache(rt);
   requestImmediateStatusRender(rt);
   return ok;
+}
+
+function definitionFromCustomMotion(motion: MotionDef): CustomMotionDefinition | null {
+  const generator = motion.generator;
+  if (!generator) return null;
+  return {
+    name: motion.name,
+    geometry: generator.geometry,
+    intervalMs: generator.intervalMs,
+    trail: generator.trail ?? 2,
+    direction: generator.direction ?? "forward",
+    ease: generator.ease,
+    fallbackGlyph: motion.fallbackGlyph,
+    colorRole: motion.colorRole,
+    channels: [...motion.channels],
+    loop: motion.loop,
+    description: motion.description,
+  };
+}
+
+/**
+ * Persist a composer customization and point exactly one event at it. The
+ * definition and the assignment are written together; without the definition
+ * the id would reload as the untouched builtin (or not resolve at all).
+ */
+export function applyComposerMotion(
+  rt: RuntimeState,
+  cwd: string,
+  event: MotionEvent,
+  motion: MotionDef,
+): boolean {
+  const definition = definitionFromCustomMotion(motion);
+  if (!definition) return false;
+  const customMotions = {
+    ...config.appearance.customMotions,
+    [motion.id]: definition,
+  };
+  const assignments = {
+    ...resolveAppearanceMix(effectiveAppearanceMix(config.appearance, config.preset)).motion,
+    [event]: motion.id,
+  };
+  config.appearance = { ...config.appearance, motion: assignments, customMotions };
+  const registered = upsertCustomMotionDefinition(motion.id, definition);
+  const written = writePowerlineSetting(cwd, (existing) => {
+    const node: Record<string, unknown> = isRecord(existing)
+      ? { ...existing }
+      : typeof existing === "string"
+        ? { preset: existing }
+        : {};
+    const appearance = isRecord(node.appearance) ? { ...node.appearance } : {};
+    appearance.motion = assignments;
+    appearance.customMotions = customMotions;
+    node.appearance = appearance;
+    return node;
+  });
+  resetLayoutCache(rt);
+  requestImmediateStatusRender(rt);
+  return registered && written;
 }

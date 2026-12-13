@@ -190,11 +190,23 @@ reel.
 
 `src/render/cinema-band.ts` projects that reel into the same braille matrix the
 lantern uses: one cell column per time bucket, density spread across the band's
-full dot height (a three-row band has 24 vertical steps, not 8), and a playhead
-column filled edge to edge so it reads as a solid bar in a monochrome host. Beats in one bucket add up rather than taking the maximum —
+full dot height (its default three-row band has 24 vertical steps, not 8), and
+a playhead column filled edge to edge so it reads as a solid bar in a
+monochrome host. Beats in one bucket add up rather than taking the maximum —
 three quick tool calls are busier than one. The band is pure in (beats, window,
 width, height, playhead) and deterministic; rendering the same instant twice
 gives the same pixels.
+
+The Deck wires that matrix as an intensity layer, not as a replacement for the
+causal letter row. Letters still name turn/stream/tool/idle/event and priority
+states such as blocked or complete; the two-row braille band beneath the caption
+carries density in 16 vertical steps while fitting the fixed body without
+dropping the legend or a reel entry. Both rows share `cinemaTimeColumn`, so a
+semantic marker, its density bucket, and the playhead cannot drift a cell
+apart. ASCII hosts omit the braille matrix and keep the letters, caption,
+legend, and reel. Reduced or static rendering needs no special fallback beyond
+that: nothing in Cinema leases the clock, and the same reel renders the same
+pixels.
 
 The Deck parks the playhead on the live edge when the route opens, `↑↓` walks
 the recorded beats, and `t` jumps back to the newest one. Scrubbing writes only
