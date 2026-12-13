@@ -344,4 +344,7 @@ test("parsePowerlineConfig reloads a persisted composer motion exactly as previe
     ease: draft.ease,
   });
   assert.equal(previewStrip(reloaded, 5, 18), composerPreview(draft, 5, 18));
+
+  parsePowerlineConfig({}, PRESETS_FOR_TEST as unknown as readonly string[]);
+  assert.equal(getMotion(draft.id), undefined);
 });

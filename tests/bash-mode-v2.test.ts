@@ -10,6 +10,8 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { PtyShellSession } from "../bash-mode/pty-session.ts";
 import { BashTranscriptStore } from "../bash-mode/transcript.ts";
 import { renderBashTranscriptLines } from "../src/extension/ui/status-line-renderers.ts";
+import type { RuntimeState } from "../src/extension/core/types.ts";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 
 const makeForward = (): ForwardState => createForwardState();
 
@@ -121,7 +123,7 @@ test("bash transcript widget keeps running command headers inside the render wid
     shellSession: null,
   };
 
-  const lines = renderBashTranscriptLines(rt as any, 62, theme as any);
+  const lines = renderBashTranscriptLines(rt as unknown as RuntimeState, 62, theme as unknown as Theme);
   assert.ok(lines.length > 0);
   assert.ok(lines.every((line) => visibleWidth(line) <= 62));
   assert.ok(lines[0]?.includes("(running)"));

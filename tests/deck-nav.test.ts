@@ -80,9 +80,9 @@ function makeHarness(
     lastUserPrompt: null,
     motionPolicy,
     motionScheduler,
-    tokenStatsCache: { reset() {} },
-    coreContextUsageCache: { reset() {} },
-    statusRenderScheduler: { schedule() {}, cancel() {} },
+    tokenStatsCache: { reset() { /* harness no-op */ } },
+    coreContextUsageCache: { reset() { /* harness no-op */ } },
+    statusRenderScheduler: { schedule() { /* harness no-op */ }, cancel() { /* harness no-op */ } },
     lastEditorInputAt: 0,
   };
   let closed = false;

@@ -28,6 +28,8 @@ The render pipeline is a pure, acyclic chain:
 
 The motion engine (`src/motion/*`) defines a catalog of animations (`src/motion/catalog.ts`), a design-token and easing layer (`src/motion/design.ts`), a centralized two-cadence scheduler (`src/motion/scheduler.ts`), and an accessibility policy (`src/motion/policy.ts`). The Signal controller (`src/signal/controller.ts`) leases one motion consumer per runtime event and manages the lifecycle of rendered signals on the status-line rail.
 
+The catalog registry is deliberately process-wide rather than part of `RuntimeState`: builtin, user-customized and plugin-contributed motion definitions are shared animation assets consumed by the pure render/standalone paths, while `RuntimeState` still owns the session config, motion assignments, policy, schedulers and lifecycle. `parsePowerlineConfig` is the single synchronization point that replaces the user-defined catalog slice from validated settings; settings writes then reload through that same parser. Do not mutate the custom-motion catalog directly from leaf UI code.
+
 ### Leaf Domains
 
 Each domain operates through `RuntimeState` callbacks:
