@@ -1,6 +1,6 @@
 # Roadmap — pi-wishcraft
 
-Baseline: **v1.37.0+** (`origin/main` @ `0cdb4d8`, npm `1.37.0`). Extension Contract v1.4 (PR #206) and the bespoke operator cockpit architecture SVG (PR #207) are shipped on `main`, following the enterprise visual & footer polish series (PRs #201–#205). Historical vNext PR0–8 detail is archived in `CHANGELOG.md` and `docs/design/vnext-overview.md`; this file is the current contract.
+Baseline: **v1.40.0** (`origin/main` @ `c6892a48`, npm `1.40.0`). The Extension Contract v1.4 series, Pi 1.0+ integrations and upstream parity audit, the zero-grandfathered file-size state, and the Cinema/accessibility visual-proof hardening are shipped on `main`. Historical vNext PR0–8 detail is archived in `CHANGELOG.md` and `docs/design/vnext-overview.md`; this file is the current contract.
 
 ## Release line
 
@@ -9,7 +9,7 @@ Baseline: **v1.37.0+** (`origin/main` @ `0cdb4d8`, npm `1.37.0`). Extension Cont
 | **1.2** | Operator Layer | shipped | Deck, Signal 3-lane, 10 bases, gallery/composer, workbench, a11y | tag `v1.2.0` `65e62fd` |
 | **1.3** | Hardening | shipped | Verify contract, 0 FPS idle, token SSOT, renderer/lifecycle, regression | `v1.3.0` → `v1.3.1` (`e79737f`) |
 | **1.4** | Extension Contract | shipped | Settings registry, contribution API (Deck/Signal/appearance/motions/recipes/actions), docgen, bespoke architecture SVG | `0cdb4d8` (PR #206), `fa8911f` (PR #207) |
-| **1.5** | Craft Ecosystem | **current** | `pi-missions` handoff from `/ideas`, upstream Pi parity audit, Pi-native skill install + curated recipes | active on `main` post-`v1.37.0` |
+| **1.5** | Craft Ecosystem | **current** | `pi-missions` handoff from `/ideas`, upstream Pi parity audit, Pi-native skill install + curated recipes | active on `main` through `v1.40.0` |
 | **2.0** | Stable Platform | target | Compat/deprecation policy, migrations, perf budgets, stable contribution contracts, provenance | after 1.5 ecosystem milestones |
 
 ## 1.4 — Extension Contract (shipped)

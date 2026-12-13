@@ -52,7 +52,7 @@ bun run circular
 # → madge --circular src index.ts bash-mode queue
 ```
 
-Cycles are only half the rule — the other half is that `src/extension/` leaves never import sibling leaves directly (`leaf → core` is the designed direction). `bun run boundaries` audits those edges against the wave-2 violation classes; it is informational, not a gate.
+Cycles are only half the rule — the other half is that `src/extension/` leaves never import sibling leaves directly (`leaf → core` is the designed direction). `bun run boundaries` audits those edges against the wave-2 violation classes; it is a CI ratchet: new coupling fails, and paid-down edges must leave the baseline in the same commit. `bun run boundaries --report` remains the informational audit view.
 
 ## Key Directories
 
@@ -104,7 +104,7 @@ bun run circular
 # Module-size gate: fail on new files >450 lines, grandfathered files may not grow >10%
 bun run file-size
 
-# Leaf-edge boundary audit (informational; wave-2 violation classes)
+# Leaf-edge boundary ratchet (`--report` prints the informational audit)
 bun run boundaries
 
 # Full package contract verification (for publish preparation)
@@ -157,7 +157,7 @@ Release behavior:
 ### Module Structure
 
 - **No root-level monofiles**: implementation lives under `src/` by domain; `index.ts` is a barrel only
-- **Module size**: split files exceeding ~450 lines along domain boundaries — gated by `bun run file-size` (new violations fail; the 15 grandfathered files are pending splits and may not grow >10%)
+- **Module size**: split files exceeding ~450 lines along domain boundaries — gated by `bun run file-size` (new violations fail; the grandfather list is currently empty; the gate checks tracked `.ts` files under `src/`, `bash-mode/`, and `queue/`, not every source file in the repository)
 - **TypeScript**: `.ts` extensions on all imports (`allowImportingTsExtensions`), `node:`-prefixed builtins, strict mode, no build step
 - **Entry point**: `index.ts` re-exports `powerlineFooter` and shortcut helpers — keep it a barrel, no implementation
 

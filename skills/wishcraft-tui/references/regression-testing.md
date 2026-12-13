@@ -29,7 +29,7 @@ Wishcraft establishes a multi-tiered test strategy that verifies behavior withou
 ┌───────────────────────────▼────────────────────────────┐
 │ 3. Snapshot & Golden Master Tests                      │
 │    - ANSI escape sequence validation                   │
-│    - 10 Preset layout golden snapshots                 │
+│    - Executable render/motion golden assertions        │
 │    - NO_COLOR and ASCII fallback exports               │
 └────────────────────────────────────────────────────────┘
 ```
@@ -47,8 +47,8 @@ Wishcraft establishes a multi-tiered test strategy that verifies behavior withou
 
 ## Golden Test Fixtures
 
-Every signature preset maintains a golden ANSI snapshot for standard viewport dimensions (`120x30`, `80x24`, `50x15`):
-- `tests/fixtures/presets/lanternwake-120x30.snap`
-- `tests/fixtures/presets/scryglass-80x24.snap`
-- `tests/fixtures/presets/hexforge-no-color.snap`
-- `tests/fixtures/presets/vellum-ascii-fallback.snap`
+Visual evidence is pinned in executable tests rather than loose `.snap` files:
+- `tests/signal-golden.test.ts` pins the post-cutover v2 render baseline.
+- `tests/motion-smoothness.test.ts` pins gallery previews and rail motion output.
+- `tests/enterprise-surfaces.test.ts` runs `scripts/visual-proof.mjs` twice and requires byte-identical output. It checks Deck and Cinema headings at 56/72/80/100/120 columns, but their frame and caption assertions can match later sections. Hearth and Motion Gallery variants are checked within their own sections at each width.
+- `tests/fixtures/skill-template-golden.ts` is the remaining file-backed golden fixture for built-in skill templates.

@@ -30,7 +30,7 @@ Run the automated audit script anytime `devDependencies` are bumped or before cu
 bun scripts/upstream-audit.mjs
 ```
 
-For CI or strict verification (exits non-zero if `node_modules` types are missing, a critical `ExtensionAPI` method is absent from upstream types, or any `ExtensionAPI` method or event used by `src/` is absent from upstream types):
+For strict verification (exits non-zero if `node_modules` types are missing, a critical `ExtensionAPI` method is absent from upstream types, or any `ExtensionAPI` method or event used by `src/` is absent from upstream types). Strict mode is currently a manual/pre-release audit rather than a separate CI lane:
 
 ```bash
 bun scripts/upstream-audit.mjs --strict
@@ -47,5 +47,5 @@ bun scripts/upstream-audit.mjs --strict
 
 1. Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` in `package.json` and refresh `bun.lock`.
 2. Run `bun scripts/upstream-audit.mjs --strict` to review newly added or changed `ExtensionAPI` methods and events.
-3. Run `bun run typecheck && bun run lint && bun run circular && bun run file-size && bun run verify:package`.
+3. Run `bun run typecheck && bun run lint && bun run test && bun run circular && bun run file-size && bun run boundaries && bun run i18n && bun run audit && bun run verify:package`.
 4. Update the surface table above if newly adopted APIs (such as `registerTool` or `registerEntryRenderer`) enter `src/`.
