@@ -620,13 +620,14 @@ test("github-release.sh fails closed without GITHUB_TOKEN", () => {
 const STUB_CURL = `#!/bin/sh
 out=""
 method="GET"
+data_file=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out="$2"; shift 2 ;;
     -w) shift 2 ;;
     -X) method="$2"; shift 2 ;;
     -H) shift 2 ;;
-    -d|--data|--data-binary) shift 2 ;;
+    -d|--data|--data-binary) data_file="$2"; shift 2 ;;
     -sS|-s|-S) shift ;;
     -*) shift ;;
     *) url="$1"; shift ;;
@@ -638,7 +639,18 @@ if echo "$url" | grep -q '/releases/tags/'; then
   exit 0
 fi
 if echo "$url" | grep -q '/releases$'; then
-  [ -n "\${STUB_CREATE_MARKER:-}" ] && printf '%s\\n' "$method $url" > "$STUB_CREATE_MARKER"
+  if [ -n "\${STUB_CREATE_MARKER:-}" ]; then
+    printf '%s\\n' "$method $url" > "$STUB_CREATE_MARKER"
+    payload_path=""
+    case "$data_file" in
+      @*) payload_path="\${data_file#@}" ;;
+      *) payload_path="\${data_file}" ;;
+    esac
+    if [ -n "$payload_path" ] && [ -f "$payload_path" ]; then
+      cat "$payload_path" >> "$STUB_CREATE_MARKER"
+      printf '\\n' >> "$STUB_CREATE_MARKER"
+    fi
+  fi
   if [ "\${STUB_CREATE_HTTP:-201}" = "422" ]; then
     [ -n "$out" ] && printf '%s\\n' '{"errors":[{"code":"already_exists"}]}' > "$out"
   else
@@ -712,7 +724,27 @@ test("github-release.sh creates a Release when the tag has none", () => {
       new RegExp(`Created GitHub release v${pkgVersion.replaceAll(".", "\\.")}`),
     );
     assert.equal(existsSync(marker), true, "create should run");
-    assert.match(readFileSync(marker, "utf8"), /POST /);
+    const payload = readFileSync(marker, "utf8");
+    assert.match(payload, /POST /);
+    assert.match(payload, /"draft":false/);
+  } finally {
+    cleanup();
+  }
+});
+
+test("github-release.sh creates a draft when the immutable-safe flow asks for one", () => {
+  const { binDir, cleanup } = withStubCurl();
+  try {
+    const marker = join(binDir, "create-called");
+    const result = runGithubReleaseScript(binDir, {
+      STUB_VIEW_HTTP: "404",
+      STUB_CREATE_HTTP: "201",
+      STUB_CREATE_MARKER: marker,
+      DRAFT: "true",
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /Created draft GitHub release/);
+    assert.match(readFileSync(marker, "utf8"), /"draft":true/);
   } finally {
     cleanup();
   }
@@ -756,18 +788,26 @@ test("github-release.sh fails when the requested version does not match package.
   }
 });
 
-test(".github/workflows/release.yml creates a GitHub Release only after tag publication", () => {
+test(".github/workflows/release.yml creates a draft release only after tag publication", () => {
   const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
-  const releaseSteps = workflow.match(/run: sh scripts\/github-release\.sh/g) ?? [];
+  const releaseSteps = workflow.match(/run: DRAFT=true sh scripts\/github-release\.sh/g) ?? [];
   assert.equal(releaseSteps.length, 1, "candidate preparation must not create a GitHub Release");
   assert.match(workflow, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   const publishJob = workflow.slice(workflow.indexOf("name: test + publish"));
   assert.match(publishJob, /contents:\s*write/);
   assert.match(
     publishJob,
-    /run: sh scripts\/github-release\.sh "\$\{GITHUB_REF_NAME\}"/,
+    /run: DRAFT=true sh scripts\/github-release\.sh "\$\{GITHUB_REF_NAME\}"/,
   );
   const npmIndex = workflow.indexOf("run: sh scripts/npm-publish.sh");
-  const ghIndex = workflow.indexOf("run: sh scripts/github-release.sh");
-  assert.ok(ghIndex > npmIndex, "GitHub Release step must come after npm publish");
+  const packIndex = workflow.indexOf("npm pack --ignore-scripts");
+  const ghIndex = workflow.indexOf("run: DRAFT=true sh scripts/github-release.sh");
+  const uploadIndex = workflow.indexOf("gh release upload");
+  const verifyIndex = workflow.indexOf("node scripts/verify-release-assets.mjs");
+  const publishIndex = workflow.indexOf("gh release edit");
+  assert.ok(packIndex > npmIndex, "npm artifact pack must come after npm publish");
+  assert.ok(ghIndex > packIndex, "draft GitHub Release step must come after artifact pack");
+  assert.ok(uploadIndex > ghIndex, "assets upload must come after draft creation");
+  assert.ok(verifyIndex > uploadIndex, "asset digest verification must come after upload");
+  assert.ok(publishIndex > verifyIndex, "publication must come after asset verification");
 });

@@ -155,16 +155,16 @@ jobs:
         run: bun scripts/verify-release-tag.mjs --tag "${GITHUB_REF_NAME}"
       - name: Publish to npm
         run: sh scripts/npm-publish.sh
-      - name: Create GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sh scripts/github-release.sh "${GITHUB_REF_NAME}"
       - name: Pack immutable npm artifact
         run: |
           set -euo pipefail
           npm pack --ignore-scripts
           sha256sum ./*.tgz > SHA256SUMS
           cat SHA256SUMS
+      - name: Create draft GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: DRAFT=true sh scripts/github-release.sh "${GITHUB_REF_NAME}"
       - name: Upload artifact evidence
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -181,6 +181,24 @@ jobs:
           gh release upload "${GITHUB_REF_NAME}" ./*.tgz SHA256SUMS \
             --repo "${GITHUB_REPOSITORY}" \
             --clobber
+      - name: Verify release asset digests before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json assets > release-assets.json
+          node scripts/verify-release-assets.mjs \
+            --tag "${GITHUB_REF_NAME}" \
+            --assets-json release-assets.json
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release edit "${GITHUB_REF_NAME}"
+          --repo "${GITHUB_REPOSITORY}"
+          --draft=false
 
   linear-release:
     name: Sync Linear release
@@ -286,5 +304,15 @@ jobs:
               --repo "${GITHUB_REPOSITORY}" \
               --title "pi-wishcraft ${TAG}" \
               --generate-notes \
-              --verify-tag
+              --verify-tag \
+              --draft
           fi
+          gh release view "$TAG" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --json assets > release-assets.json
+          node scripts/verify-release-assets.mjs \
+            --tag "$TAG" \
+            --assets-json release-assets.json
+          gh release edit "$TAG" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --draft=false

@@ -22,6 +22,7 @@ if [ "$VERSION" != "$PKG_VERSION" ]; then
 fi
 TAG="v${VERSION}"
 MAKE_LATEST="${MAKE_LATEST:-true}"
+DRAFT="${DRAFT:-false}"
 API="https://api.github.com/repos/${REPO}"
 
 view_body="$(mktemp)"
@@ -61,13 +62,13 @@ NOTES="${NOTES}
 
 **npm:** \`@groeponline/pi-wishcraft@${VERSION}\`"
 
-NOTES="$NOTES" TAG="$TAG" MAKE_LATEST="$MAKE_LATEST" node -e '
+NOTES="$NOTES" TAG="$TAG" MAKE_LATEST="$MAKE_LATEST" DRAFT="$DRAFT" node -e '
 const payload = {
   tag_name: process.env.TAG,
   name: process.env.TAG,
   body: process.env.NOTES,
   make_latest: process.env.MAKE_LATEST === "false" ? "false" : "true",
-  draft: false,
+  draft: process.env.DRAFT === "true",
   prerelease: false,
 };
 process.stdout.write(JSON.stringify(payload));
@@ -90,7 +91,11 @@ if [ "$create_curl" -ne 0 ]; then
 fi
 
 if [ "$create_status" = "201" ] || [ "$create_status" = "200" ]; then
-  echo "Created GitHub release ${TAG}"
+  if [ "$DRAFT" = "true" ]; then
+    echo "Created draft GitHub release ${TAG}"
+  else
+    echo "Created GitHub release ${TAG}"
+  fi
   exit 0
 fi
 

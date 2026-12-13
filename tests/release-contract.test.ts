@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   BUILD_SHA_ENV,
@@ -26,6 +35,9 @@ test("workflow verifies tag equals version and attaches SHA256SUMS without chang
   assert.match(workflow, /sha256sum .* > SHA256SUMS/);
   assert.match(workflow, /SHA256SUMS/);
   assert.match(workflow, /gh release upload/);
+  assert.match(workflow, /DRAFT=true sh scripts\/github-release\.sh/);
+  assert.match(workflow, /verify-release-assets\.mjs/);
+  assert.match(workflow, /--draft=false/);
   assert.match(workflow, /PI_WISHCRAFT_BUILD_SHA/);
   assert.match(workflow, /run: sh scripts\/npm-publish\.sh/);
   assert.match(workflow, /id-token: write/);
@@ -70,4 +82,83 @@ test("product identity accepts a release SHA and rejects an invented default", (
   assert.equal(identity.version, sourcesAgree());
   assert.equal(identity.source_sha, sha);
   assert.throws(() => readProductIdentity({ [BUILD_SHA_ENV]: "unknown" }), /40-character/);
+});
+
+function sha256Text(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+function releaseAssetFixture({ corruptTarballDigest = false } = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "pi-wishcraft-release-assets-"));
+  copyFileSync(path.join(root, "package.json"), path.join(dir, "package.json"));
+  const version = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")).version as string;
+  const artifactName = `groeponline-pi-wishcraft-${version}.tgz`;
+  writeFileSync(path.join(dir, artifactName), "packed tarball bytes");
+  const artifactHash = sha256Text("packed tarball bytes");
+  const sums = `${artifactHash}  ./${artifactName}\n`;
+  writeFileSync(path.join(dir, "SHA256SUMS"), sums);
+  const sumsHash = sha256Text(sums);
+  const tarballDigest = corruptTarballDigest
+    ? `sha256:${"0".repeat(64)}`
+    : `sha256:${artifactHash}`;
+  const assets = [
+    {
+      name: artifactName,
+      state: "uploaded",
+      digest: tarballDigest,
+      size: statSync(path.join(dir, artifactName)).size,
+    },
+    {
+      name: "SHA256SUMS",
+      state: "uploaded",
+      digest: `sha256:${sumsHash}`,
+      size: statSync(path.join(dir, "SHA256SUMS")).size,
+    },
+  ];
+  const assetsJson = path.join(dir, "assets.json");
+  writeFileSync(assetsJson, JSON.stringify({ assets }));
+  return {
+    dir,
+    version,
+    assetsJson,
+    cleanup() {
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+function runReleaseAssetVerification(fixture: ReturnType<typeof releaseAssetFixture>) {
+  return spawnSync(
+    process.execPath,
+    [
+      path.join(root, "scripts/verify-release-assets.mjs"),
+      "--tag",
+      `v${fixture.version}`,
+      "--assets-json",
+      fixture.assetsJson,
+    ],
+    { cwd: fixture.dir, encoding: "utf8" },
+  );
+}
+
+test("verify-release-assets accepts exact uploaded tarball and checksum digests", () => {
+  const fixture = releaseAssetFixture();
+  try {
+    const result = runReleaseAssetVerification(fixture);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /Release asset contract OK/);
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("verify-release-assets fails before publication on a digest mismatch", () => {
+  const fixture = releaseAssetFixture({ corruptTarballDigest: true });
+  try {
+    const result = runReleaseAssetVerification(fixture);
+    assert.notEqual(result.status, 0);
+    assert.match(`${result.stdout}${result.stderr}`, /digest mismatch/);
+  } finally {
+    fixture.cleanup();
+  }
 });
