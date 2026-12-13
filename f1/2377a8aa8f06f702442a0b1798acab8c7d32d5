@@ -1,0 +1,49 @@
+docs/design/motion-system.md
+  s_50a43a4d30b023::t_159cff0e5639e0 193-195,200-210
+src/config/parse.ts
+  s_50a43a4d30b023::t_13cb5b260e5a4a 29,44-53,68-136,207-210,212-215,218-221,261-266,268
+src/config/types-appearance.ts
+  s_50a43a4d30b023::t_f74dbdd7a14a4f 10-17,88-106,240-241
+src/extension/settings/appearance-write.ts
+  s_50a43a4d30b023::t_9e9d962408c526 9-11,138-195
+src/extension/ui/deck/cinema-body.ts
+  s_50a43a4d30b023::t_507442394e6891 211-214
+src/extension/ui/deck/component.ts
+  s_50a43a4d30b023::t_ee4842ae43b1ea 3,7,369-370
+src/extension/ui/deck/navigation.ts
+  s_50a43a4d30b023::t_2876f643805b86 215-216,248,251-252
+src/extension/ui/status-line-renderers.ts
+  s_50a43a4d30b023::t_54c3ab1cc36bf5 261,264,268-272
+src/motion/catalog.ts
+  s_50a43a4d30b023::t_c55f37d925174d 1-10,12,16-30,65-130,132-136,139,141-144
+src/motion/composer.ts
+  s_50a43a4d30b023::t_e0ed31a4a2e23b 7-11,49,60,66,68-69
+tests/bash-mode-v2.test.ts
+  s_50a43a4d30b023::t_bb1fe1ed4c6781 11-12,106-128
+tests/cinema-band.test.ts
+  s_50a43a4d30b023::t_89bf99fc94bde7 7,27,108-114
+tests/customization-config.test.ts
+  s_50a43a4d30b023::t_e84e58d57ff74a 14-16,297-347
+tests/deck-nav.test.ts
+  s_50a43a4d30b023::t_55c668b068e47e 6,21-22,83-86,408-440
+tests/deck.test.ts
+  s_50a43a4d30b023::t_0fa164045311be 442,458-493
+tests/gallery.test.ts
+  s_50a43a4d30b023::t_eefc6e67f4889a 55-56,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f12377a8aa8f06f702442a0b1798acab8c7d32d5",
+  "prompts": {},
+  "sessions": {
+    "s_50a43a4d30b023": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "holy-sage",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
