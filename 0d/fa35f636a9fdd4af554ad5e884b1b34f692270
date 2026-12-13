@@ -1,0 +1,19 @@
+docs/branch-cleanup-2026-12-13.md
+  s_50a43a4d30b023::t_58f7694cadcc73 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0dfa35f636a9fdd4af554ad5e884b1b34f692270",
+  "prompts": {},
+  "sessions": {
+    "s_50a43a4d30b023": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "holy-sage",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
