@@ -1,0 +1,29 @@
+AGENTS.md
+  s_50a43a4d30b023::t_cb2a9286d673ea 15-16,21-29,34
+ROADMAP.md
+  s_50a43a4d30b023::t_8d67161b0876a1 3,12
+docs/agents-reference.md
+  s_50a43a4d30b023::t_32ec3714428880 55,107,160
+docs/design/regression-testing.md
+  s_50a43a4d30b023::t_cc3dce22d964b8 32,50-54
+docs/upstream-parity.md
+  s_50a43a4d30b023::t_c8854e99b2ab0e 33,50
+skills/wishcraft-tui/references/regression-testing.md
+  s_50a43a4d30b023::t_d8d763cafc7d29 32,50-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9bfc2f42733995c6b175f7d7409b8ae988aa63ae",
+  "prompts": {},
+  "sessions": {
+    "s_50a43a4d30b023": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "holy-sage",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
