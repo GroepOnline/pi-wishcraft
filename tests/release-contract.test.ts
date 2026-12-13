@@ -54,6 +54,22 @@ test("workflow verifies tag equals version and attaches SHA256SUMS without chang
   assert.match(backfillJob, /runs-on: ubuntu-latest/);
 });
 
+test("backfill preserves the verifier from the workflow revision before checking out the historical tag", () => {
+  const backfillJob = workflow.slice(workflow.indexOf("name: Backfill GitHub Release evidence"));
+  const revisionCheckout = backfillJob.indexOf("path: .workflow-revision");
+  const preserve = backfillJob.indexOf('cp .workflow-revision/scripts/verify-release-assets.mjs "$RUNNER_TEMP/verify-release-assets.mjs"');
+  const cleanup = backfillJob.indexOf("rm -rf .workflow-revision");
+  const tagCheckout = backfillJob.indexOf("ref: ${{ steps.rel.outputs.tag }}");
+  const invoke = backfillJob.indexOf('node "$RUNNER_TEMP/verify-release-assets.mjs"');
+
+  assert.ok(revisionCheckout >= 0, "workflow revision must be checked out separately");
+  assert.ok(preserve > revisionCheckout, "verifier must be copied after the workflow-revision checkout");
+  assert.ok(cleanup > preserve, "temporary workflow-revision checkout must be removed before the tag checkout");
+  assert.ok(tagCheckout > cleanup, "historical tag checkout must happen after verifier preservation");
+  assert.ok(invoke > tagCheckout, "preserved verifier must run inside the historical tag workspace");
+  assert.doesNotMatch(backfillJob, /node scripts\/verify-release-assets\.mjs/);
+});
+
 test("package.json version is stable X.Y.Z and maps to vX.Y.Z", () => {
   const version = sourcesAgree();
   assert.match(version, /^\d+\.\d+\.\d+$/);

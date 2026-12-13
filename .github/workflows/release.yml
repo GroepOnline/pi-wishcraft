@@ -256,6 +256,17 @@ jobs:
             exit 1
           fi
           echo "tag=${INPUT_TAG}" >> "$GITHUB_OUTPUT"
+      - name: Checkout workflow revision verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .workflow-revision
+          persist-credentials: false
+      - name: Preserve verifier outside the historical checkout
+        run: |
+          set -euo pipefail
+          cp .workflow-revision/scripts/verify-release-assets.mjs "$RUNNER_TEMP/verify-release-assets.mjs"
+          rm -rf .workflow-revision
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.rel.outputs.tag }}
@@ -310,7 +321,7 @@ jobs:
           gh release view "$TAG" \
             --repo "${GITHUB_REPOSITORY}" \
             --json assets > release-assets.json
-          node scripts/verify-release-assets.mjs \
+          node "$RUNNER_TEMP/verify-release-assets.mjs" \
             --tag "$TAG" \
             --assets-json release-assets.json
           gh release edit "$TAG" \
