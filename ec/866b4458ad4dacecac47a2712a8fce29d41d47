@@ -1,0 +1,27 @@
+.github/workflows/release.yml
+  s_50a43a4d30b023::t_8671c218a51193 164-167,184-201,307-308,310-318
+scripts/github-release.sh
+  s_50a43a4d30b023::t_ec3aeddf03a2aa 25,65,71,94-98
+scripts/verify-release-assets.mjs
+  s_50a43a4d30b023::t_0b05ee69077850 1-85
+tests/release-contract.test.ts
+  s_50a43a4d30b023::t_3a5ac3e580be4a 4-13,38-40,86-164
+tests/release.test.ts
+  s_50a43a4d30b023::t_ccf30a32bc43b2 623,630,642-653,727-747,791,793,800,803-812
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ec866b4458ad4dacecac47a2712a8fce29d41d47",
+  "prompts": {},
+  "sessions": {
+    "s_50a43a4d30b023": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "holy-sage",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
