@@ -1,0 +1,29 @@
+# pi-wishcraft Devin repository blueprint.
+# Installs only the verified local source toolchain; no Pi credentials or runtime sessions.
+runs-on: default
+initialize:
+  - name: Install pinned Bun when the base image does not provide it
+    run: |
+      set -euo pipefail
+      if ! command -v bun >/dev/null 2>&1; then
+        npm install --global --allow-scripts=bun bun@1.4.2
+      fi
+      bun --version
+maintenance:
+  - name: Install locked Bun dependencies
+    run: |
+      set -euo pipefail
+      cd "$(git rev-parse --show-toplevel)"
+      bun install --frozen-lockfile
+  - name: Install repository Git hooks
+    run: |
+      set -euo pipefail
+      cd "$(git rev-parse --show-toplevel)"
+      bun run hooks:install
+knowledge:
+  - name: verify
+    contents: |
+      Canonical local source checks:
+      `bun run typecheck`, `bun run lint`, `bun run test`, `bun run check`,
+      `bun run circular`, `bun run file-size`, `bun run boundaries`, and
+      `bun run verify:package`.
