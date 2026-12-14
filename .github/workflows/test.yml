@@ -157,8 +157,76 @@ jobs:
     permissions:
       contents: read
       actions: write  # dispatch promotion via workflow_dispatch (GITHUB_TOKEN-run chain)
+      pull-requests: read  # exact live-head admission for pull_request runs
     steps:
+      - name: Resolve live PR state
+        id: pr_state
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            if (context.eventName !== 'pull_request') {
+              core.setOutput('state', '');
+              core.setOutput('admission', 'true');
+              return;
+            }
+            const triggeredHead = context.payload.pull_request?.head?.sha || '';
+            core.setOutput('triggered_head', triggeredHead);
+            let admission = 'error';
+            try {
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+              });
+              const liveHead = pr.head?.sha || '';
+              core.setOutput('state', pr.state || '');
+              core.setOutput('live_head', liveHead);
+              if ((pr.state || '') === 'closed') {
+                admission = 'inactive';
+              } else if ((pr.state || '') !== 'open') {
+                admission = 'error';
+              } else if (!triggeredHead || !liveHead) {
+                admission = 'error';
+              } else if (liveHead !== triggeredHead) {
+                admission = 'superseded';
+              } else {
+                admission = 'true';
+              }
+            } catch (error) {
+              core.warning(`pr state lookup failed, fail closed: ${error.message}`);
+              core.setOutput('state', '');
+            }
+            core.setOutput('admission', admission);
+      - name: Reject inactive or superseded PR heads before lane evidence
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_STATE: ${{ steps.pr_state.outputs.state }}
+          LIVE_HEAD: ${{ steps.pr_state.outputs.live_head }}
+          TRIGGERED_HEAD: ${{ steps.pr_state.outputs.triggered_head }}
+          ADMISSION: ${{ steps.pr_state.outputs.admission }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            exit 0
+          fi
+          if [[ "$ADMISSION" = "inactive" ]]; then
+            echo "::notice::PR is $PR_STATE; verification no longer applies"
+            exit 0
+          fi
+          if [[ -z "$LIVE_HEAD" || -z "$TRIGGERED_HEAD" || "$ADMISSION" = "error" ]]; then
+            echo "::error::live/triggered PR head unknown; fail closed"
+            exit 1
+          fi
+          if [[ "$ADMISSION" = "superseded" || "$LIVE_HEAD" != "$TRIGGERED_HEAD" ]]; then
+            echo "::notice::live PR head superseded this triggered head; fail fast"
+            exit 1
+          fi
+          if [[ "$ADMISSION" != "true" ]]; then
+            echo "::error::unexpected PR admission state '$ADMISSION'; fail closed"
+            exit 1
+          fi
       - name: Require every lane green
+        if: steps.pr_state.outputs.admission == 'true'
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
