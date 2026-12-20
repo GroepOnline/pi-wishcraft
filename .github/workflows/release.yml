@@ -43,6 +43,7 @@ jobs:
     permissions:
       contents: read
       actions: write  # test.yml's nested verify job needs actions:write to dispatch promotion
+      pull-requests: read  # test.yml's nested verify job needs pull-requests:read for exact live-head admission
     uses: ./.github/workflows/test.yml
 
   prepare:
