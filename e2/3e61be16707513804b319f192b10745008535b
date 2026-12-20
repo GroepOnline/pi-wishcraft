@@ -1,0 +1,83 @@
+src/extension/ui/deck/navigation.ts
+  s_bfa31dfd07282b::t_a164205b1b1fb8 248,251-252
+  s_bfa31dfd07282b::t_d5907fe1629ea5 215-216
+src/extension/ui/status-line-renderers.ts
+  s_2a24b234652547::t_f2d96d9e059490 261,264,268-272
+src/motion/catalog.ts
+  s_bfa31dfd07282b::t_d792f513305fe0 1-10,12,16-29
+  s_bfa31dfd07282b::t_6b85732beb7a78 65-130,132-136,139,141-144
+  s_bfa31dfd07282b::t_be575c69830bfe 30
+src/extension/ui/deck/component.ts
+  s_bfa31dfd07282b::t_e85ff29a4965af 7
+  s_bfa31dfd07282b::t_a3d153e89324b7 369-370
+  s_bfa31dfd07282b::t_77da9c21c759bc 3
+tests/bash-mode-v2.test.ts
+  s_2a24b234652547::t_9f8a78d1e27242 126
+  s_2a24b234652547::t_f2d96d9e059490 11-12,106-125,127
+  s_2a24b234652547::t_b9bc00492cca3c 128
+src/motion/composer.ts
+  s_bfa31dfd07282b::t_b4a698fa00d5fc 7-11
+  s_bfa31dfd07282b::t_e1c11526c60540 49
+  s_bfa31dfd07282b::t_c48dbb3c8701c6 66,68-69
+  s_bfa31dfd07282b::t_16ceeae43d43ce 60
+src/config/types-appearance.ts
+  s_bfa31dfd07282b::t_42a6ecbdb2d28c 10-17
+  s_bfa31dfd07282b::t_706cdc4aee5cfe 88-106
+  s_bfa31dfd07282b::t_a68ce8207c6fe2 240-241
+src/config/parse.ts
+  s_bfa31dfd07282b::t_a320dbbef38e66 261-266,268
+  s_bfa31dfd07282b::t_0b792f2cc14f17 68-136
+  s_bfa31dfd07282b::t_831bfa2f0ad05b 29
+  s_bfa31dfd07282b::t_6dc36bcda6c7bb 44-53
+  s_bfa31dfd07282b::t_93e0df45e59e18 207-210,212-215,218-221
+tests/gallery.test.ts
+  s_bfa31dfd07282b::t_407aa4d5acf490 55-56,60
+tests/deck.test.ts
+  s_bfa31dfd07282b::t_42dea9b08781df 405-425,427-433
+  s_bfa31dfd07282b::t_3368b415555704 426
+  s_bfa31dfd07282b::t_42cd9c9ea1b748 389
+docs/design/motion-system.md
+  s_bfa31dfd07282b::t_9f24742692cc1b 193-195,200-209
+  s_bfa31dfd07282b::t_e895d68763976d 210
+tests/deck-nav.test.ts
+  s_bfa31dfd07282b::t_09081070679053 6
+  s_bfa31dfd07282b::t_bdb28713b27c6b 21-22
+  s_bfa31dfd07282b::t_cc67333ea91d15 83-86
+  s_bfa31dfd07282b::t_6a79dc97fde88c 408-440
+tests/cinema-band.test.ts
+  s_bfa31dfd07282b::t_d31febc0e80154 27
+  s_bfa31dfd07282b::t_ea956987bcf6b1 108-114
+  s_bfa31dfd07282b::t_9dcd7732d7dae5 7
+src/extension/settings/appearance-write.ts
+  s_bfa31dfd07282b::t_d1aaf5cea11521 138-195
+  s_bfa31dfd07282b::t_8f383f2de35b8d 9-11
+src/extension/ui/deck/cinema-body.ts
+  s_bfa31dfd07282b::t_2cd7e91be45083 229-237
+tests/customization-config.test.ts
+  s_bfa31dfd07282b::t_019fcbf0ed63d3 297-347
+  s_bfa31dfd07282b::t_b18d7435261618 14-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e23e61be16707513804b319f192b10745008535b",
+  "prompts": {},
+  "sessions": {
+    "s_2a24b234652547": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "amethyst-cheque",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    },
+    "s_bfa31dfd07282b": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "almond-kettle",
+        "model": "unknown"
+      },
+      "human_author": "chefgroep <chefadmin@chefgroep.online>"
+    }
+  }
+}
