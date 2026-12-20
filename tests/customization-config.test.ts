@@ -11,6 +11,9 @@ import {
   probeListeningPorts,
 } from "../src/segments/ports.ts";
 import { tpsSamples } from "../src/usage/tps-ring.ts";
+import { getMotion } from "../src/motion/catalog.ts";
+import { composerPreview, draftFromMotion, nudgeComposer } from "../src/motion/composer.ts";
+import { previewStrip } from "../src/motion/gallery.ts";
 
 const PRESETS_FOR_TEST = ["default", "chef"] as const;
 
@@ -290,4 +293,55 @@ test("parsePowerlineConfig parses tps windowMs and per-segment templates", () =>
     ["default", "chef"] as unknown as readonly string[],
   );
   assert.equal(invalidMode.segmentOptions.tps?.mode, undefined);
+});
+
+test("parsePowerlineConfig reloads a persisted composer motion exactly as previewed", () => {
+  const source = getMotion("ember-relay");
+  assert.ok(source);
+  let draft = draftFromMotion(source, "streaming");
+  for (const field of ["intervalMs", "trail", "direction", "ease", "geometry"] as const) {
+    draft = nudgeComposer(draft, field, 1);
+  }
+  assert.notEqual(draft.id, source.id);
+
+  const definition = {
+    name: draft.name,
+    geometry: draft.geometry,
+    intervalMs: draft.intervalMs,
+    trail: draft.trail,
+    direction: draft.direction,
+    ease: draft.ease,
+    fallbackGlyph: draft.fallbackGlyph,
+    colorRole: draft.colorRole,
+    channels: draft.channels,
+    loop: "while-active",
+    description: "Composer round-trip fixture.",
+  };
+  const parsed = parsePowerlineConfig(
+    {
+      appearance: {
+        motion: { streaming: draft.id },
+        customMotions: {
+          [draft.id]: definition,
+          // A settings entry may not overwrite the builtin it was derived from.
+          "ember-relay": definition,
+        },
+      },
+    },
+    PRESETS_FOR_TEST as unknown as readonly string[],
+  );
+
+  assert.equal(parsed.appearance.customMotions?.[draft.id]?.intervalMs, draft.intervalMs);
+  assert.equal(parsed.appearance.customMotions?.["ember-relay"], undefined);
+  const reloaded = getMotion(draft.id);
+  assert.ok(reloaded);
+  assert.equal(reloaded.category, "custom");
+  assert.deepEqual(reloaded.generator, {
+    geometry: draft.geometry,
+    intervalMs: draft.intervalMs,
+    trail: draft.trail,
+    direction: draft.direction,
+    ease: draft.ease,
+  });
+  assert.equal(previewStrip(reloaded, 5, 18), composerPreview(draft, 5, 18));
 });

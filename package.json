@@ -104,5 +104,9 @@
       "./index.ts"
     ],
     "image": "https://raw.githubusercontent.com/GroepOnline/pi-wishcraft/main/banner.png"
+  },
+  "allowScripts": {
+    "protobufjs": true,
+    "@google/genai": true
   }
 }

@@ -212,8 +212,8 @@ export interface ComposerInput {
   data: string;
   composer: ComposerDraft;
   setComposer(next: ComposerDraft | null): void;
-  /** Persist an assignment; returns whether it was written. */
-  apply(event: ComposerDraft["assignEvent"], id: string): boolean;
+  /** Persist the edited draft; returns whether it was written. */
+  apply(draft: ComposerDraft): boolean;
   notify(ok: boolean, okText: string, failText: string): void;
 }
 
@@ -245,11 +245,11 @@ export function handleComposer(input: ComposerInput): void {
     return;
   }
   if (matchesKey(data, "enter")) {
-    const ok = input.apply(composer.assignEvent, composer.id);
+    const ok = input.apply(composer);
     input.notify(
       ok,
-      `Motion ${composer.assignEvent}: ${composer.id}`,
-      `Motion ${composer.id} (not persisted)`,
+      `Motion ${composer.assignEvent}: ${composer.id} (custom motion saved)`,
+      `Motion ${composer.id} (custom motion not persisted)`,
     );
     store.set({ ...store.get(), composerOpen: false, assignEvent: composer.assignEvent });
     input.setComposer(null);

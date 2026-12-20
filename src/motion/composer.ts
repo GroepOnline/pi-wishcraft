@@ -4,6 +4,11 @@
  */
 
 import { clamp } from "../tools/num.ts";
+import {
+  MOTION_EASES,
+  MOTION_GEOMETRIES,
+  customMotionIdFor,
+} from "./catalog.ts";
 import { previewStrip } from "./gallery.ts";
 import type {
   MotionChannel,
@@ -41,19 +46,7 @@ export const COMPOSER_FIELDS = [
 
 export type ComposerField = (typeof COMPOSER_FIELDS)[number];
 
-export const COMPOSER_GEOMETRIES: MotionGeometry[] = [
-  "linear",
-  "orbit",
-  "wave",
-  "bloom",
-  "liquid",
-  "ember",
-  "stitch",
-  "refract",
-  "heat",
-  "write",
-  "path",
-];
+export const COMPOSER_GEOMETRIES: MotionGeometry[] = [...MOTION_GEOMETRIES];
 
 export const COMPOSER_EVENTS: MotionEvent[] = [
   "thinking",
@@ -64,15 +57,16 @@ export const COMPOSER_EVENTS: MotionEvent[] = [
   "compact",
 ];
 
-export const COMPOSER_EASES: MotionEase[] = ["linear", "pulse", "breathe"];
+export const COMPOSER_EASES: MotionEase[] = [...MOTION_EASES];
 
 export function draftFromMotion(
   def: MotionDef,
   assignEvent: MotionEvent = "streaming",
 ): ComposerDraft {
+  const custom = def.category !== "custom";
   return {
-    id: def.id,
-    name: def.name,
+    id: custom ? customMotionIdFor(def.id) : def.id,
+    name: custom ? `${def.name} Custom` : def.name,
     geometry: def.generator?.geometry ?? "linear",
     intervalMs: def.generator?.intervalMs ?? 100,
     trail: def.generator?.trail ?? 2,

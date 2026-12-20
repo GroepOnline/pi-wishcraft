@@ -52,9 +52,12 @@ test("composer draft round-trips and nudges interval", () => {
   assert.ok(ember);
   const draft = draftFromMotion(ember, "thinking");
   assert.equal(draft.assignEvent, "thinking");
+  assert.notEqual(draft.id, ember.id, "a composer draft must not reuse the builtin id");
+  assert.equal(draft.id, "ember-relay-custom");
   const nudged = nudgeComposer(draft, "intervalMs", 1);
   assert.ok(nudged.intervalMs > draft.intervalMs);
   const def = motionFromDraft(nudged);
+  assert.equal(def.id, draft.id);
   assert.equal(def.category, "custom");
   assert.equal(def.generator?.intervalMs, nudged.intervalMs);
   assert.ok(composerPreview(nudged, 0, 12).length >= 8);
