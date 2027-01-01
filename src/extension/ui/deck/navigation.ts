@@ -20,7 +20,7 @@ import {
 } from "../../../motion/composer.ts";
 import { applyOverlayQueryKey } from "../overlay-chrome.ts";
 import { filterDeckRoutes } from "./render.ts";
-import { DECK_ROUTE_DEFS, deckRouteIndex } from "./routes.ts";
+import { getAllDeckRouteDefs, deckRouteIndex } from "./routes.ts";
 import { locateBeat, type CinemaBuffer } from "../../../session/cinema.ts";
 import type { DeckNavState, DeckRoute } from "./types.ts";
 
@@ -151,15 +151,17 @@ export function handleDeckNavigation(
   setRoute: (route: DeckRoute) => void,
 ): void {
   const state = store.get();
+  const routes = getAllDeckRouteDefs();
+  const cursor = routes.findIndex((entry) => entry.id === state.route);
   if (matchesKey(data, "up")) {
-    const next = Math.max(0, state.selectedNav - 1);
-    setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+    const next = Math.max(0, cursor - 1);
+    setRoute(routes[next]?.id ?? state.route);
     store.set({ ...store.get(), navMode: true });
     return;
   }
   if (matchesKey(data, "down")) {
-    const next = Math.min(DECK_ROUTE_DEFS.length - 1, state.selectedNav + 1);
-    setRoute(DECK_ROUTE_DEFS[next]?.id ?? state.route);
+    const next = cursor < 0 ? 0 : Math.min(routes.length - 1, cursor + 1);
+    setRoute(routes[next]?.id ?? state.route);
     store.set({ ...store.get(), navMode: true });
     return;
   }

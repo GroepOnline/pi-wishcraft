@@ -1,5 +1,4 @@
 import type { DeckRoute, DeckRouteDef } from "./types.ts";
-import { DECK_ROUTES } from "./types.ts";
 import { tr } from "../../../i18n/index.ts";
 import { getContributedDeckRoutes } from "../../contrib/registry.ts";
 
@@ -33,14 +32,22 @@ export const BUILTIN_DECK_ROUTE_DEFS: readonly DeckRouteDef[] = [
 export const DECK_ROUTE_DEFS: readonly DeckRouteDef[] = BUILTIN_DECK_ROUTE_DEFS;
 
 export function getAllDeckRouteDefs(): readonly DeckRouteDef[] {
-  const contributed = getContributedDeckRoutes().map((r) => ({
-    id: r.id as DeckRoute,
-    label: r.label,
-    jumpKey: r.jumpKey ?? "",
-    description: r.description ?? "",
-  }));
-  // ponytail: no dedup beyond registry — built-ins win, contributed appended
-  return [...BUILTIN_DECK_ROUTE_DEFS, ...contributed];
+  const routes = [...BUILTIN_DECK_ROUTE_DEFS];
+  const ids = new Set<string>([...routes.map((r) => r.id), "deck", "settings", "config"]);
+  const keys = new Set(routes.map((r) => r.jumpKey));
+  for (const route of getContributedDeckRoutes()) {
+    if (ids.has(route.id)) continue;
+    ids.add(route.id);
+    const jumpKey = route.jumpKey && !keys.has(route.jumpKey) ? route.jumpKey : "";
+    if (jumpKey) keys.add(jumpKey);
+    routes.push({
+      id: route.id as DeckRoute,
+      label: route.label,
+      jumpKey,
+      description: route.description ?? "",
+    });
+  }
+  return routes;
 }
 
 /** Localised label for one route def (English literal as the fallback). */
@@ -55,7 +62,7 @@ export function routeDescription(def: DeckRouteDef): string {
 
 /**
  * Route defs with localised `label`/`description`, for every render path.
- * Order and ids are untouched so cursor math still matches `DECK_ROUTE_DEFS`.
+ * Order and ids match the same dynamic catalog used by navigation.
  */
 export function localizedRouteDefs(): readonly DeckRouteDef[] {
   return getAllDeckRouteDefs().map((def) => ({
@@ -66,8 +73,7 @@ export function localizedRouteDefs(): readonly DeckRouteDef[] {
 }
 
 export function isDeckRoute(value: string): value is DeckRoute {
-  if ((DECK_ROUTES as readonly string[]).includes(value)) return true;
-  return getContributedDeckRoutes().some((r) => r.id === value);
+  return getAllDeckRouteDefs().some((r) => r.id === value);
 }
 
 export function parseDeckRouteArg(args: string | undefined): DeckRoute {
@@ -79,10 +85,22 @@ export function parseDeckRouteArg(args: string | undefined): DeckRoute {
 }
 
 export function deckRouteByJump(key: string): DeckRoute | null {
-  const match = DECK_ROUTE_DEFS.find((route) => route.jumpKey === key);
+  if (!key) return null;
+  const match = getAllDeckRouteDefs().find((route) => route.jumpKey === key);
   return match?.id ?? null;
 }
 
 export function deckRouteIndex(route: DeckRoute): number {
-  return DECK_ROUTE_DEFS.findIndex((entry) => entry.id === route);
+  return getAllDeckRouteDefs().findIndex((entry) => entry.id === route);
+}
+
+/** Contributions are metadata-only; no arbitrary plugin renderer is invoked. */
+export function contributedDeckBody(route: DeckRoute): string[] {
+  if (BUILTIN_DECK_ROUTE_DEFS.some((def) => def.id === route)) return [];
+  const def = getAllDeckRouteDefs().find((entry) => entry.id === route);
+  if (!def) return [tr("deck.contrib.unavailable", "Contribution unavailable")];
+  return [
+    tr("deck.contrib.metadataOnly", "Plugin contribution · metadata only"),
+    ...(def.description ? [routeDescription(def)] : []),
+  ];
 }

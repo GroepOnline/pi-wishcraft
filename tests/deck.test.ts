@@ -695,3 +695,42 @@ test("the hearth is a live route: it leases frames while it is open", async () =
   assert.equal(routeIsLive("hearth"), true, "the fire has to be able to move");
   assert.equal(routeIsLive("home"), false);
 });
+
+test("metadata-only contribution uses one catalog for route, jump, index, navigation and body", async () => {
+  const { registerDeckRoute, clearContributions } = await import("../src/contrib/registry.ts");
+  const { getAllDeckRouteDefs, deckRouteIndex } = await import("../src/extension/ui/deck/routes.ts");
+  const { createDeckNavState, handleDeckNavigation } = await import("../src/extension/ui/deck/navigation.ts");
+  clearContributions();
+  try {
+    assert.equal(registerDeckRoute({ id: "addon", label: "Addon", description: "Metadata details", jumpKey: "g" }), true);
+    assert.equal(registerDeckRoute({ id: "other", label: "Other", jumpKey: "g" }), true);
+    registerDeckRoute({ id: "home", label: "Shadow", jumpKey: "z" });
+    registerDeckRoute({ id: "settings", label: "Alias shadow", jumpKey: "x" });
+    assert.equal(getAllDeckRouteDefs().filter((r) => r.id === "home").length, 1);
+    assert.equal(isDeckRoute("settings"), false);
+    assert.equal(deckRouteByJump("g"), "addon");
+    assert.equal(deckRouteByJump(""), null);
+    assert.equal(deckRouteIndex(parseDeckRouteArg("addon")), DECK_ROUTE_DEFS.length);
+    assert.ok(filterDeckRoutes("Metadata details").includes(parseDeckRouteArg("addon")));
+    let state = createDeckNavState("diagnostics");
+    const store = { get: () => state, set: (next: DeckNavState) => { state = next; } };
+    const setRoute = (route: DeckNavState["route"]) => {
+      state = { ...state, route, selectedNav: deckRouteIndex(route) };
+    };
+    handleDeckNavigation(store, "\x1b[B", setRoute);
+    assert.equal(state.route, "addon");
+    handleDeckNavigation(store, "\x1b[B", setRoute);
+    assert.equal(state.route, "other");
+    handleDeckNavigation(store, "\x1b[A", setRoute);
+    assert.equal(state.route, "addon");
+    const output = stripAnsi(renderDeckFrame(theme as never, 120, snapshot, state, DEFAULT_SHORTCUTS).join("\n"));
+    assert.match(output, /metadata only/i);
+    assert.match(output, /Metadata details/);
+    assert.doesNotMatch(output, /Alias shadow|Shadow/);
+    clearContributions();
+    handleDeckNavigation(store, "\x1b[B", setRoute);
+    assert.equal(state.route, "home", "unregistered route returns to Home");
+  } finally {
+    clearContributions();
+  }
+});

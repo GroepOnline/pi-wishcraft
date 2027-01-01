@@ -344,7 +344,7 @@ export function createDeckComponent(
       return true;
     }
 
-    if (data === "g" && !state.composerOpen) {
+    if (data === "g" && !state.composerOpen && !state.pendingJump) {
       state = { ...state, pendingJump: "g" };
       return true;
     }

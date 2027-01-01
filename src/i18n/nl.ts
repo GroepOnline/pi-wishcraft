@@ -151,11 +151,12 @@ export const NL: Record<string, string> = {
   // ── Shared state words ──────────────────────────────────────────────────
   "common.on": "aan",
   "common.off": "uit",
-
   // ── Deck chrome ─────────────────────────────────────────────────────────
   "deck.nav": "Navigatie",
   "deck.focus": "focus",
   "deck.activeRoute": "Actieve route: {route}",
+  "deck.contrib.metadataOnly": "Pluginbijdrage · alleen metadata",
+  "deck.contrib.unavailable": "Bijdrage niet beschikbaar",
   "deck.home.currentSession": "Huidige sessie",
   "deck.home.nextIntent": "Volgende stap",
   "deck.home.noIntent": "geen wachtende stap",
