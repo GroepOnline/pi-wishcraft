@@ -55,7 +55,8 @@ def context_contract(manifest, dockerfile, ignore):
         raise ValueError("review context for newly introduced npm pack lifecycle inputs")
     local_copy = []
     for line in dockerfile.splitlines():
-        if line.strip().lower().startswith(("copy ", "add ")):
+        words = line.split(maxsplit=1)
+        if words and words[0].lower() in ("copy", "add"):
             parts = shlex.split(line)
             if not any(p.startswith("--from=") for p in parts):
                 local_copy.append(parts[1:])
@@ -97,6 +98,14 @@ class PreviewContextTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             context_contract(self.manifest, self.dockerfile + "\nCOPY tests/ ./tests/\n",
                              self.ignore)
+
+    def test_copy_and_add_use_dockerfile_whitespace(self):
+        for instruction in ("COPY\ttests/ ./tests/", "add\ttests/ ./tests/"):
+            with self.subTest(instruction=instruction), self.assertRaises(ValueError):
+                context_contract(self.manifest, f"{self.dockerfile}\n{instruction}\n",
+                                 self.ignore)
+        context_contract(self.manifest, self.dockerfile.replace("COPY ", "COPY\t"),
+                         self.ignore)
 
     def test_new_prepare_requires_review(self):
         self.manifest["scripts"]["prepare"] = "node scripts/prepare.mjs"
