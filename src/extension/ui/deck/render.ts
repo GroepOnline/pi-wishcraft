@@ -9,7 +9,7 @@ import { config } from "../../core/state.ts";
 import type { PowerlineShortcuts } from "../../core/types.ts";
 import type { ComposerDraft } from "../../../motion/composer.ts";
 import { tr } from "../../../i18n/index.ts";
-import { BUILTIN_DECK_ROUTE_DEFS, localizedRouteDefs } from "./routes.ts";
+import { BUILTIN_DECK_ROUTE_DEFS, contributedDeckBody, localizedRouteDefs } from "./routes.ts";
 import { configDiagnosticLines } from "./config-diagnostic-lines.ts";
 import { portsLines, deckPortsOptions } from "./route-bodies.ts";
 import { headerLine } from "./chrome.ts";
@@ -380,6 +380,9 @@ function centerRouteBody(
       // Config half of the diagnosis: which settings.json wins, which keys
       // are shadowed or typos, which stored values are being discarded.
       body.push(...configDiagnosticLines(process.cwd(), width));
+      break;
+    default:
+      body.push(...contributedDeckBody(state.route));
       break;
   }
   return body.map((line) => truncateToWidth(line, width, "…", true));

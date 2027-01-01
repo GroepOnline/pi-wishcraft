@@ -2,6 +2,8 @@ import type { MotionDef } from "../motion/types.ts";
 
 export type DeckRouteId = string;
 
+/** Metadata-only Deck page. Built-in IDs and aliases take precedence;
+ * conflicting jump keys are ignored, but unique routes stay navigable. */
 export interface ContributedDeckRoute {
   id: DeckRouteId;
   label: string;

@@ -97,10 +97,19 @@ export function registerDeckRoute(route: ContributedDeckRoute): boolean {
   if (route.jumpKey != null && (typeof route.jumpKey !== "string" || !/^[a-z0-9]$/.test(route.jumpKey))) {
     return false;
   }
+  // The page contract is metadata only. Do not retain extra callbacks or
+  // terminal control characters supplied by plugins.
+  const clean = (text: string) => Array.from(text, (char) => {
+    const code = char.codePointAt(0)!;
+    return code < 32 || (code >= 127 && code <= 159) ? " " : char;
+  }).join("").trim();
+  const label = clean(route.label);
+  if (!label) return false;
   deckRoutes.set(route.id, {
-    ...route,
-    label: route.label.trim(),
-    description: route.description?.trim(),
+    id: route.id,
+    label,
+    description: route.description === undefined ? undefined : clean(route.description),
+    jumpKey: route.jumpKey ?? undefined,
   });
   return true;
 }
